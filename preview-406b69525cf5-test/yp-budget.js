@@ -751,6 +751,7 @@ button.yp-b-row.yp-b-sel {
   padding:8px 16px calc(14px + var(--sab, 0px)); transform:translateY(100%); transition:transform .2s ease;
   -webkit-overflow-scrolling:touch;
 }
+.yp-b-edit { overscroll-behavior:contain; }
 .yp-b-edit.on { transform:translateY(0); }
 .yp-b-handle { display:block; width:40px; height:4px; border-radius:2px; background:#d5dbe6; margin:0 auto 10px; }
 .yp-b-edit-title { margin:0 0 14px; text-align:center; font-size:18px; font-weight:600; color:#0b2545; line-height:1.25; }
@@ -1417,6 +1418,7 @@ function openEditSheet(gid, iid){
     <button class="yp-b-cta" id="yp-b-item-save" type="button">Save</button>
     ${isAdd ? '' : '<button class="yp-b-del-link" id="yp-b-item-del" type="button">Delete Item</button>'}`;
   body.append(scrim, sh);
+  try{ ypSheetFollowKeyboard(sh); }catch(e){}
   requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
 
   const nameIn = sh.querySelector('#yp-b-name');
@@ -1535,6 +1537,96 @@ function openEditSheet(gid, iid){
   });
   setTimeout(()=>{ try{ (nameIn && isAdd ? nameIn : amtIn).focus({ preventScroll:true }); }catch(e){} }, 220);
 }
+/* dates161: keep the bottom edit sheet (Budget, Bills, and Choose Your Income) above the phone keyboard.
+   iPhone Safari opens the keyboard OVER the page: the layout never shrinks, only window.visualViewport does.
+   So we lift the sheet by the hidden height, cap its height to what is visible, let its body scroll,
+   and scroll the tapped field (with its label) into view. */
+function ypSheetFollowKeyboard(sh){
+  const vv = window.visualViewport;
+  if(!sh || !vv) return;
+  const doc = sh.ownerDocument, win = doc.defaultView;
+  const timers = [];
+  function place(){
+    if(!sh.isConnected){ off(); return; }
+    const box = sh.offsetParent;
+    const fe = win.frameElement;
+    const fo = fe ? fe.getBoundingClientRect().top : 0;
+    const hr = box ? box.getBoundingClientRect() : { top:0, bottom:win.innerHeight };
+    const top = hr.top + fo, bottom = hr.bottom + fo;
+    const visTop = vv.offsetTop, visBottom = vv.offsetTop + vv.height;
+    const hidden = Math.max(0, Math.round(bottom - visBottom));
+    if(hidden > 40){
+      sh.style.bottom = hidden + 'px';
+      sh.style.maxHeight = Math.max(180, Math.round(visBottom - Math.max(top, visTop) - 12)) + 'px';
+      sh.classList.add('yp-b-kb');
+    }else{
+      sh.style.bottom = ''; sh.style.maxHeight = ''; sh.classList.remove('yp-b-kb');
+    }
+  }
+  function reveal(el){
+    if(!el || !sh.contains(el)) return;
+    place();
+    const field = el.closest('.yp-b-field') || el;
+    const sr = sh.getBoundingClientRect(), fr = field.getBoundingClientRect();
+    if(fr.top < sr.top + 8) sh.scrollTop -= (sr.top + 8 - fr.top);
+    else if(fr.bottom > sr.bottom - 8) sh.scrollTop += (fr.bottom - (sr.bottom - 8));
+  }
+  const onVv = () => { place(); const a = doc.activeElement; if(a && sh.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) reveal(a); };
+  const onFocus = e => { const el = e.target; if(!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return; [60, 300, 600].forEach(ms => timers.push(setTimeout(() => reveal(el), ms))); };
+  const onBlur = () => { timers.push(setTimeout(place, 120)); timers.push(setTimeout(place, 400)); };
+  const onTap = e => { const b = e.target.closest && e.target.closest('.yp-b-date-btn,.yp-bill-freq-select'); const a = doc.activeElement; if(b && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); };
+  function off(){
+    vv.removeEventListener('resize', onVv); vv.removeEventListener('scroll', onVv);
+    sh.removeEventListener('focusin', onFocus); sh.removeEventListener('focusout', onBlur); sh.removeEventListener('click', onTap, true);
+    timers.forEach(clearTimeout);
+  }
+  vv.addEventListener('resize', onVv); vv.addEventListener('scroll', onVv);
+  sh.addEventListener('focusin', onFocus); sh.addEventListener('focusout', onBlur); sh.addEventListener('click', onTap, true);
+  place();
+}
+window.ypSheetFollowKeyboard = ypSheetFollowKeyboard;
+
+/* Centre/full-height game sheets (Real Life income editor etc.): keep the tapped field and its label above the on-screen keyboard.
+   The sheet body scrolls; while the keyboard is up it gets extra bottom padding so the last fields can still be lifted into view. */
+(function(){
+  var vv = window.visualViewport;
+  if(!vv || window.__ypKbBodyScroll) return;
+  window.__ypKbBodyScroll = 1;
+  function isField(el){ return el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type||''); }
+  function kbUp(){ return (window.innerHeight - (vv.offsetTop + vv.height)) > 40; }
+  function reveal(el){
+    try{
+      var sb = el && el.closest && el.closest('#sheetBody');
+      if(!sb) return;
+      var visTop = vv.offsetTop, visBottom = vv.offsetTop + vv.height;
+      var sr = sb.getBoundingClientRect();
+      var pad = Math.max(24, Math.round(sr.bottom - visBottom) + 16);
+      sb.style.paddingBottom = pad + 'px';
+      var r = el.getBoundingClientRect();
+      var top = Math.max(sr.top, visTop);
+      var labelRoom = 64;            /* label sits just above the box */
+      if(r.top - labelRoom < top + 4 || r.bottom > visBottom - 12){
+        sb.scrollTop += Math.round(r.top - (top + labelRoom));
+      }
+    }catch(e){}
+  }
+  function clearPad(){
+    var sb = document.getElementById('sheetBody');
+    if(sb && sb.style.paddingBottom) sb.style.paddingBottom = '';
+  }
+  document.addEventListener('focusin', function(e){
+    if(!isField(e.target) || !e.target.closest('#sheetBody')) return;
+    var el = e.target;
+    [60, 300, 650].forEach(function(ms){ setTimeout(function(){ if(document.activeElement === el && kbUp()) reveal(el); }, ms); });
+  });
+  document.addEventListener('focusout', function(){ setTimeout(function(){ if(!kbUp()) clearPad(); }, 350); });
+  function onVV(){
+    if(kbUp()){ var a = document.activeElement; if(isField(a)) reveal(a); }
+    else clearPad();
+  }
+  vv.addEventListener('resize', onVV);
+  vv.addEventListener('scroll', onVV);
+})();
 /* Slide the sheet down and show the list again. now=true removes it straight away. */
 function closeEditSheet(now, rerender){
   ypCloseDateCal(document);
