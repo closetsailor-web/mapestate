@@ -210,7 +210,9 @@ function ypBillsIsIncome(it){
   return !!(it&&(it.source==='income'||String(it.id||'').indexOf('inc:')===0));
 }
 function ypBillsRemindText(it,label){
-  return ypBillsIsIncome(it)?it.name+' is coming in '+label+'.':it.name+' is due '+label+'.';
+  const name=(typeof ypTitleCase==='function'?ypTitleCase(it&&it.name):String((it&&it.name)||''))||'Payment';
+  const when=String(label||'').replace(/,?\s*\d{4}\s*$/,'').trim();
+  return ypBillsIsIncome(it)?(name+' Comes In '+when):(name+' Is Due '+when);
 }
 function ypBillParseDate(iso){
   const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -543,17 +545,30 @@ function ypBillsEnsure(){
   return ypBillsList();
 }
 /* A reminder for money coming in only lives while that payment is still on Real Life Income. */
+function ypIncomeReminderStillOn(it){
+  const inc=(typeof G!=='undefined'&&G&&G.income)||{};
+  const pid=String((it&&it.id)||'').replace(/^inc:/,'');
+  if(!pid)return false;
+  if(pid==='child-support')return +inc.childSupport>0;
+  const ids=new Set((Array.isArray(inc.payments)?inc.payments:[]).map(p=>p&&String(p.id)));
+  if(ids.has(pid))return true;
+  const rows=inc.rows;
+  if(rows){
+    if(rows.pay&&rows.pay[pid])return true;
+    const lists=[].concat(rows.own||[],rows.oth||[]);
+    if(lists.some(x=>x&&String(x.id)===pid))return true;
+    return false;
+  }
+  try{if(typeof incomePayCat==='function'&&incomePayCat(pid))return false;}catch(e){}
+  return true;
+}
 function ypIncomeRemindersPrune(){
   const store=ypBillsStore();if(!store||!store.items)return;
-  const inc=(typeof G!=='undefined'&&G&&G.income)||{};
-  const ids=new Set((Array.isArray(inc.payments)?inc.payments:[]).map(p=>p&&String(p.id)));
   let changed=false;
   Object.keys(store.items).forEach(id=>{
     const it=store.items[id];
     if(!ypBillsIsIncome(it))return;
-    const pid=id.slice(4);
-    const live=pid==='child-support'?(+inc.childSupport>0):ids.has(pid);
-    if(live)return;
+    if(ypIncomeReminderStillOn(it))return;
     try{ypBillsClearNotify(it);}catch(e){}
     delete store.items[id];changed=true;
   });
@@ -586,6 +601,7 @@ function ypIncomeRemindersSet(rows){
     if(rec.remind)on++;
   });
   if(typeof save==='function')save();
+  if(typeof ypSyncFeed==='function')ypSyncFeed();
   return on;
 }
 function ypBillsRollDues(){
@@ -784,6 +800,28 @@ function ypBillsThisWeekOccurrences(){
   if(!b)return [];
   const rows=[];
   ypBillsRealList().forEach(it=>{
+    ypBillsOccurrencesInRange(it,b.start,b.end).forEach(iso=>{
+      if(iso>=b.today)rows.push(ypBillsOccRow(it,iso,b.today));
+    });
+  });
+  rows.sort((a,b)=>String(a.occDate||'').localeCompare(String(b.occDate||''))||String(a.name||'').localeCompare(String(b.name||'')));
+  return rows;
+}
+function ypBillsIncomeList(){
+  const list=ypBillsList().filter(it=>ypBillsIsIncome(it)&&ypBillParseDate(it.dueDate));
+  list.sort((a,b)=>{
+    const ad=a.dueDate||'',bd=b.dueDate||'';
+    if(ad&&bd&&ad!==bd)return ad<bd?-1:1;
+    return String(a.name||'').localeCompare(String(b.name||''));
+  });
+  return list;
+}
+function ypBillsIncomeThisWeekOccurrences(){
+  ypBillsEnsure();
+  const b=typeof ypBrisbaneWeekBounds==='function'?ypBrisbaneWeekBounds(Date.now()):null;
+  if(!b)return [];
+  const rows=[];
+  ypBillsIncomeList().forEach(it=>{
     ypBillsOccurrencesInRange(it,b.start,b.end).forEach(iso=>{
       if(iso>=b.today)rows.push(ypBillsOccRow(it,iso,b.today));
     });

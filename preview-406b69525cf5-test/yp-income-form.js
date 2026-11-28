@@ -88,6 +88,10 @@
 .inc-fields #inc_pay_list .pay-head{padding:10px 14px 4px;font:700 12px Inter,system-ui,sans-serif;color:var(--mute);text-align:left}
 .inc-fields #inc_pay_amts .inc-pay-amt{margin:8px 0 4px}
 .inc-fields #inc_pay_amts .inc-pay-amt .money13{margin-top:4px}
+.inc-fields #fd-cs .selw{margin-top:8px}
+.inc-fields #fd-cs .selw::after{top:50%}
+.inc-fields #inc_cs_freq{font-size:16px;font-weight:600;min-height:52px}
+
 /* Host sheet layout only (not field styles): give .inc-fields the same
    24px inset / 390px-phone width as the start-of-game .sheet. */
 #sheet.yp-income-sheet{width:100%;max-width:none}
@@ -152,6 +156,28 @@
       others + ' · ' + moneyText(F.yearly) + ' a year<br><small>This is what lands in your account after tax and Medicare. Pay before tax: ' + moneyText(gross) + ' a year' + midNote + '.</small>' + extra;
   }
 
+  /* Take-home line from the shared weekly income (Real Week / Reality Check), not salary-band only. */
+  function sharedConvHTML(weekly, view, opts) {
+    opts = opts || {};
+    weekly = Math.round(Math.abs(+weekly || 0));
+    const F = {
+      weekly: weekly,
+      fortnightly: weekly * 2,
+      monthly: Math.round(weekly * 52 / 12),
+      yearly: weekly * 52
+    };
+    const v = VIEW_ALIAS[view] || view || 'weekly';
+    const others = ['weekly', 'fortnightly', 'monthly'].filter(k => k !== v)
+      .map(k => moneyText(F[k]) + ' ' + VIEW_LBL[k]).join(' · ');
+    const gross = Math.max(0, +opts.yearlyGross || 0);
+    let fine = 'This is what lands in your account after tax and Medicare.';
+    if (gross > 0) {
+      fine += ' Pay before tax: ' + moneyText(gross) + ' a year' + (opts.midNote ? ' (the middle of your band)' : '') + '.';
+    }
+    return 'Your take-home pay is about <b id="inc_per" data-yp-th="' + v + '" data-yp-th-weekly="' + F.weekly + '" data-yp-th-fortnightly="' + F.fortnightly + '" data-yp-th-monthly="' + F.monthly + '" data-yp-th-yearly="' + F.yearly + '">' + moneyText(F[v] || 0) + ' ' + (VIEW_LBL[v] || '') + '</b><br>' +
+      others + ' · ' + moneyText(F.yearly) + ' a year<br><small>' + fine + '</small>' + (opts.extraHTML ? opts.extraHTML : '');
+  }
+
   /* dates158: one weekly-equivalent for money that repeats (Weekly, Fortnightly, Monthly, Quarterly, Every 6 Months, Yearly).
      Same maths as Budget and Bills (toWeekNum), rounded to cents. */
   const INCOME_PER_YEAR = { week: 52, weekly: 52, fortnight: 26, fortnightly: 26, month: 12, monthly: 12, quarter: 4, sixmonths: 2, year: 1, yearly: 1, annual: 1 };
@@ -199,8 +225,19 @@
       const b = bands[k];
       return b ? ('$' + b[0].toLocaleString() + ' – $' + b[1].toLocaleString()) : '';
     }));
-    const optsHtml = bands.map((b, k) => '<option value="' + k + '"' + (k === band ? ' selected' : '') + '>' + labelOf(k) + '</option>').join('');
-    const csVal = cs ? (Math.round(cs * 100) / 100) : '';
+    const hasBand = Number.isInteger(band) && bands[band];
+    const optsHtml = '<option value=""' + (hasBand ? '' : ' selected') + '>Select your income</option>' +
+      bands.map((b, k) => '<option value="' + k + '"' + (hasBand && k === band ? ' selected' : '') + '>' + labelOf(k) + '</option>').join('');
+    const freqAlias = {weekly:'week',week:'week',fortnightly:'fortnight',fortnight:'fortnight',monthly:'month',month:'month',quarter:'quarter',sixmonths:'sixmonths',yearly:'year',year:'year',annual:'year'};
+    const freqChoices = (typeof YP_BILL_FREQ_CHOICES !== 'undefined' && YP_BILL_FREQ_CHOICES) || ['week','fortnight','month','sixmonths','year'];
+    const csFreqRaw = opts.childSupportFreq || (cs && !opts.childSupportAmt ? 'week' : 'week');
+    const csFreq = freqAlias[csFreqRaw] || ((typeof YP_BILL_FREQ !== 'undefined' && YP_BILL_FREQ[csFreqRaw]) ? csFreqRaw : 'week');
+    const csAmt = (opts.childSupportAmt != null && opts.childSupportAmt !== '') ? +opts.childSupportAmt : (cs ? +cs : 0);
+    const csVal = (csAmt > 0) ? String(Math.round(csAmt)) : '';
+    const freqLbl = (k) => (typeof YP_BILL_FREQ !== 'undefined' && YP_BILL_FREQ[k] && YP_BILL_FREQ[k].label) || ({week:'Weekly',fortnight:'Fortnightly',month:'Monthly',sixmonths:'Every 6 Months',year:'Yearly'}[k] || k);
+    const freqEach = {week:'each week',fortnight:'each fortnight',month:'each month',quarter:'each quarter',sixmonths:'every 6 months',year:'each year'};
+    const freqOpts = freqChoices.map(k => '<option value="' + k + '"' + (k === csFreq ? ' selected' : '') + '>' + freqLbl(k) + '</option>').join('');
+    const csHint = 'Type the amount you get ' + (freqEach[csFreq] || 'each week') + '. Leave blank if none.';
     const seg = ['weekly', 'fortnightly', 'monthly'].map(k =>
       '<button type="button" role="radio" data-v="' + k + '" aria-checked="' + (k === view ? 'true' : 'false') + '" onclick="incView(\'' + k + '\')">' + (k[0].toUpperCase() + k.slice(1)) + '</button>'
     ).join('');
@@ -218,7 +255,9 @@
       '<div class="field" id="fd-cs"><div class="inc-k" id="h-cs">Child Support Received</div>' +
       '<label for="inc_cs" class="sr">Child Support Received</label>' +
       '<div class="ctl money"><span class="cur">$</span><input id="inc_cs" inputmode="decimal" placeholder="0" value="' + csVal + '" aria-describedby="inc_m_cs" oninput="incLive()"></div>' +
-      '<p class="msg" id="inc_m_cs">Type the amount you get each week. Leave blank if none.</p></div>' +
+      '<label for="inc_cs_freq" class="sr">How often you get Child Support</label>' +
+      '<div class="selw"><select id="inc_cs_freq" aria-describedby="inc_m_cs" onchange="incLive()">' + freqOpts + '</select></div>' +
+      '<p class="msg" id="inc_m_cs">' + csHint + '</p></div>' +
       '<div class="reveal" id="inc-more">' +
       '<div class="seg" id="inc_view" role="radiogroup" aria-label="Show pay per">' + seg + '</div>' +
       '<div class="conv" id="inc_conv" aria-live="polite"></div>' +
@@ -315,6 +354,7 @@
   root.ypIncomeFigures = figures;
   root.ypIncomeWeekly = incomeWeekly;
   root.ypIncomeConvHTML = convHTML;
+  root.ypIncomeSharedConvHTML = sharedConvHTML;
   root.ypIncomeFieldsHTML = fieldsHTML;
   root.ypIncomeMountBand = mountBand;
   root.ypFlowShareCalc = shareCalc;
