@@ -25,6 +25,11 @@
 .inc-fields .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .inc-fields .field{margin-bottom:14px}
 .inc-fields .inc-k{margin:0 0 6px;font:700 13px/1.3 Inter,system-ui,sans-serif;color:#3d4a63;text-align:center;letter-spacing:.02em}
+.inc-fields .inc-exact{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:10px 0 0;padding:14px 16px;background:var(--field);border:1.5px solid var(--line);border-radius:16px}
+.inc-fields .inc-exact[hidden]{display:none}
+.inc-fields .inc-exact-lab{font:700 15px/1.3 Inter,system-ui,sans-serif;color:var(--txt)}
+.inc-fields .inc-exact-amt{font:700 15px/1.3 Inter,system-ui,sans-serif;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+
 .inc-fields .msg{font-size:13px;margin:6px 4px 0;color:var(--mute);min-height:0;font-weight:400;text-align:left}
 .inc-fields .field.bad .msg{color:var(--err);font-weight:600}
 .inc-fields .selw{position:relative}
@@ -115,10 +120,12 @@
   function bandGross(inc) {
     inc = inc || (typeof INC === 'function' && INC()) || {};
     if (!Number.isInteger(inc.band)) return 0;
-    if (typeof bandMid === 'function') return Math.max(0, +bandMid(inc.band) || 0);
     const bands = (typeof PAY_BANDS !== 'undefined' && PAY_BANDS) || [];
     const b = bands[inc.band];
-    return b ? (b[0] + b[1]) / 2 : 0;
+    const mid = typeof bandMid === 'function' ? Math.max(0, +bandMid(inc.band) || 0) : (b ? (b[0] + b[1]) / 2 : 0);
+    const exact = +inc.exactPay;
+    if (exact > 0 && b && exact >= b[0] && exact <= b[1]) return exact;
+    return mid;
   }
 
   function figures(yearlyGross) {
@@ -160,12 +167,20 @@
   function sharedConvHTML(weekly, view, opts) {
     opts = opts || {};
     weekly = Math.round(Math.abs(+weekly || 0));
-    const F = {
-      weekly: weekly,
-      fortnightly: weekly * 2,
-      monthly: Math.round(weekly * 52 / 12),
-      yearly: weekly * 52
-    };
+    const grossIn = Math.max(0, +((opts && opts.yearlyGross) || 0));
+    const engine = grossIn > 0 ? figures(grossIn) : null;
+    const F = engine && engine.yearly
+      ? { weekly: engine.weekly, fortnightly: engine.fortnightly, monthly: engine.monthly, yearly: engine.yearly }
+      : { weekly: weekly, fortnightly: weekly * 2, monthly: Math.round(weekly * 52 / 12), yearly: weekly * 52 };
+    if (engine && engine.yearly) {
+      const extraWk = weekly - (engine.weekly || 0);
+      if (extraWk > 0) {
+        F.weekly += extraWk;
+        F.fortnightly += extraWk * 2;
+        F.monthly += Math.round(extraWk * 52 / 12);
+        F.yearly += extraWk * 52;
+      }
+    }
     const v = VIEW_ALIAS[view] || view || 'weekly';
     const others = ['weekly', 'fortnightly', 'monthly'].filter(k => k !== v)
       .map(k => moneyText(F[k]) + ' ' + VIEW_LBL[k]).join(' · ');
@@ -246,6 +261,7 @@
       '<div class="inc-fields">' + title +
       '<div class="field" id="fd-band"><div class="inc-k" id="h-band">Yearly Pay</div><label for="inc_band" class="sr">Yearly Pay Before Tax</label>' +
       '<div class="selw"><select id="inc_band" aria-describedby="inc_m_band" onchange="incLive()">' + optsHtml + '</select></div>' +
+      '<div class="inc-exact" id="inc_exact_row" hidden><span class="inc-exact-lab">Exact Pay</span><span class="inc-exact-amt" id="inc_exact_amt"></span></div>' +
       '<p class="msg" id="inc_m_band">Pick the band your yearly pay (before tax) falls in. We then work out your take-home pay.</p></div>' +
       '<div class="field" id="fd-pay"><div class="inc-k" id="h-pay">Payments and Other Income</div>' +
       '<label for="inc_pay_btn" class="sr">Payments and other income</label>' +
