@@ -8,7 +8,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates163";
+window.YP_BUILD="dates164";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1183,7 +1183,12 @@ html.yp-preview #w3dc,html.yp-preview #map canvas#w3dc,body.ypbasemap #w3dc{disp
 body.ypbasemap #map .maplibregl-ctrl-attrib{font-size:10px;max-width:70vw;z-index:5}
 #yp-where,#yp-prop,#yp-rent-list,#yp-rent-detail,#yp-coin-shop,#yp-sale-detail,#yp-pending,#yp-history,#yp-soon,#yp-savings,#yp-apply-review,#yp-history-detail,#yp-living,#yp-away,#yp-start-fresh,#yp-payout,#yp-where-live,#yp-clock-start,#yp-physical,#yp-liquid,#yp-bills,#yp-process-bills,#yp-bill-due,#yp-notify-ask,#yp-money-checkin,#yp-cant-pay,#yp-paydown-result{position:fixed;top:0;left:0;right:0;width:100%;height:100dvh;max-height:100dvh;z-index:48;display:flex;align-items:center;justify-content:center;overflow:hidden;overscroll-behavior:none;touch-action:pan-y;padding:148px 16px 108px;background:rgba(11,37,69,.28);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#14213d}
 #yp-apply-review{z-index:52}
-#yp-agent-bg{display:none;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:51;background:#0b2545 center/cover no-repeat}body:has(#yp-apply-review.yp-steps) #yp-agent-bg{display:block}
+#yp-agent-bg{display:none;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:51;background:#0b2545 center/cover no-repeat}
+#yp-agent-bg.yp-waiting,body:has(#yp-apply-review.yp-clip) #yp-agent-bg,body:has(#yp-apply-review.yp-settle-has-clip) #yp-agent-bg{background-color:transparent}
+#yp-agent-still{display:none;position:fixed;inset:0;z-index:51;background:transparent center/cover no-repeat;pointer-events:none}
+#yp-agent-still.on{display:block}
+body:has(#yp-apply-review.yp-clip) #yp-agent-still,body:has(#yp-apply-review.yp-settle-has-clip) #yp-agent-still{top:var(--yp-clip-top,calc(var(--sat) + 88px));left:0;right:0;bottom:0;height:auto;width:100%}
+#yp-agent-play{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:53;width:auto;min-width:140px;min-height:48px;padding:0 28px;margin:0}#yp-agent-play[hidden]{display:none!important}body:has(#yp-apply-review.yp-steps) #yp-agent-bg{display:block}
 body:has(#yp-apply-review.yp-clip) > header,body:has(#yp-apply-review.yp-settle-has-clip) > header{position:fixed;z-index:54}
 body:has(#yp-apply-review.yp-clip) #yp-agent-bg,body:has(#yp-apply-review.yp-settle-has-clip) #yp-agent-bg{top:var(--yp-clip-top,calc(var(--sat) + 88px));left:0;right:0;bottom:0;height:auto;width:100%}body:has(#yp-apply-review.yp-settle-popup:not(.yp-settle-has-clip)) #yp-agent-bg{display:none}#yp-apply-review.yp-settle-popup:not(.yp-settle-has-clip){align-items:center;background:rgba(11,37,69,.28);padding:148px 16px 108px}#yp-apply-review.yp-settle-popup .yp-listing-media{height:112px;margin:0 0 8px}#yp-apply-review.yp-settle-popup .yp-settle-place{margin:0 0 8px;font:700 14px/1.3 Inter,system-ui,sans-serif;color:#0b2545;text-align:left}#yp-apply-review.yp-settle-popup .yp-settle-place .yp-plink{min-height:0;margin:0;font:700 14px/1.3 Inter,system-ui,sans-serif}#yp-apply-review.yp-settle-popup .yp-step-body{overflow:hidden}#yp-apply-review.yp-settle-popup .yp-flow>div{min-height:28px;padding:4px 0}#yp-apply-review.yp-settle-popup .yp-step-body>p{margin:0 0 8px;font:500 14px/1.35 Inter,system-ui,sans-serif;color:#14213d;text-align:left}#yp-apply-review.yp-steps{align-items:flex-end;padding:96px 16px calc(env(safe-area-inset-bottom) + 20px)}#yp-apply-review.yp-steps .yp-step{max-width:360px}#yp-apply-review .yp-step input{margin:0 0 12px}#yp-apply-review.yp-steps{background:none}#yp-apply-review.yp-chat{display:block;padding:0}.yp-comic{position:absolute;box-sizing:border-box;background:#fff;color:#0b2545;border:3px solid #0b2545;border-radius:22px;padding:10px 14px;box-shadow:3px 4px 0 rgba(11,37,69,.35);animation:ypComic .45s cubic-bezier(.2,1.6,.4,1) both}.yp-comic::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border:3px solid #0b2545;border-width:0 3px 3px 0}.yp-comic-1{left:6%;top:calc(env(safe-area-inset-top) + 50px);max-width:48%;transform-origin:85% 100%}.yp-comic-1.yp-comic-long{max-width:74%}.yp-comic-1::after{right:18%;bottom:-11px;transform:rotate(45deg) skew(10deg,10deg)}.yp-comic-2{left:3%;top:38%;width:46%;max-width:210px;transform-origin:100% 0}.yp-comic-2::after{right:-11px;top:16px;transform:rotate(-45deg) skew(10deg,10deg)}#yp-apply-review.yp-chat.yp-steps .yp-comic p{margin:0;font:800 15px/1.25 Inter,system-ui,sans-serif;color:#0b2545;text-align:left;overflow-wrap:break-word}#yp-apply-review.yp-chat.yp-steps .yp-comic p.yp-comic-amt{font:900 28px/1.1 Inter,system-ui,sans-serif;margin-bottom:6px}#yp-apply-review.yp-chat.yp-steps .yp-comic p.yp-comic-note{font:700 12.5px/1.3 Inter,system-ui,sans-serif;color:#3d4a63;margin-bottom:6px}.yp-pill{display:block;width:100%;min-height:34px;margin-top:6px;border:2px solid #0b2545;border-radius:999px;background:#fff;color:#0b2545;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}.yp-pill-main{background:#b8410a;border-color:#b8410a;color:#fff}@keyframes ypComic{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){.yp-comic{animation:none}}
 #yp-dep{margin:4px 0 10px}#yp-dep .yp-dep-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px}#yp-dep .yp-dep-lab{margin:0;font:800 14px Inter,system-ui,sans-serif;color:#0b2545;flex:0 0 auto}#yp-dep .yp-dep-bank{margin:0;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:0;flex:1 1 auto;text-align:right;white-space:nowrap;font:600 13px Inter,system-ui,sans-serif;color:#3d4a63}#yp-dep .yp-dep-bank-amt{font-weight:800;color:#0b2545}#yp-dep .yp-dep-row{display:flex;gap:8px;margin-bottom:8px}#yp-dep .yp-dep-opt{flex:1;min-height:44px;border:2px solid #0b2545;border-radius:999px;background:#fff;color:#0b2545;font:800 15px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}#yp-dep .yp-dep-opt[aria-pressed=true]{background:#b8410a;border-color:#b8410a;color:#fff}#yp-dep .yp-dep-opt:disabled{opacity:.4}#yp-dep input{margin:0 0 4px}#yp-dep .yp-dep-lim{display:block;margin:0;font-size:12.5px;color:#3d4a63}
@@ -1242,8 +1247,13 @@ body:has(#yp-apply-review.yp-clip) #yp-agent-bg,body:has(#yp-apply-review.yp-set
 #yp-list-search-text.yp-empty{color:#5a6780;font-weight:500}
 #yp-list-search-change{flex:none;color:#b8410a;font:700 14px Inter,system-ui,sans-serif}
 #yp-list-search:focus-visible{outline:3px solid #0a3a8c;outline-offset:3px}
-html.yp-home #yp-list-search,html[data-yp-kind="family"] #yp-list-search{display:none!important}
-#yp-search-area{position:absolute;left:50%;bottom:calc(132px + var(--sab));transform:translateX(-50%);z-index:46;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;cursor:pointer}
+html.yp-home #yp-list-search,html[data-yp-kind="family"] #yp-list-search,html.yp-rent-choice #yp-list-search{display:none!important}
+#yp-search-area{position:absolute;left:50%;bottom:calc(132px + var(--sab));transform:translateX(-50%);z-index:46;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap;max-width:calc(100% - 128px);box-sizing:border-box}
+html.yp-dialog-open #yp-search-area,html.yp-menu-open #yp-search-area,body.sheetopen #yp-search-area{display:none!important}
+#yp-search-area.yp-busy{position:absolute;padding-left:40px;cursor:wait}
+#yp-search-area.yp-busy::before{content:'';position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;box-sizing:border-box;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:ypSpin .7s linear infinite}
+@keyframes ypSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#yp-search-area.yp-busy::before{animation:none;border-color:#fff;border-right-color:transparent}}
 #yp-rent-list .yp-rent-row{display:block;width:100%;min-height:44px;margin:6px 0;border:0;border-radius:12px;background:#e7f0ff;color:#0a3a8c;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 #yp-where-town{display:block;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid rgba(20,33,61,.12);background:#fff;padding:11px 14px;font:500 16px Inter,system-ui,sans-serif;color:#14213d}
 #yp-where-town:focus,#yp-where-town:focus-visible{outline:none;border-color:#0a3a8c;box-shadow:0 0 0 4px rgba(10,58,140,.15)}
@@ -1683,7 +1693,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates163"></script>
+<script src="yp-budget.js?v=dates164"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3377,7 +3387,7 @@ function ypReadPreviewStock(){try{const o=JSON.parse(localStorage.getItem('yp.pr
 function ypActiveTenancy(){return ypReadPreviewStock().rentals.find(r=>r&&r.status==='active'&&r.bondCharged)||null;}
 function ypRestorePlaceName(){if(!G||G.placeName)return;try{const o=JSON.parse(localStorage.getItem('yp.listCentre.v1')||'null');const label=o&&((o.centre&&o.centre.label)||(o.place&&o.place.label));if(label)G.placeName=label;}catch(e){}}
 function ypRentalTown(rental){if(!rental)return '';if(typeof ypDisplaySuburb==='function'){const shown=ypDisplaySuburb(rental);if(shown&&shown!=='Unknown suburb')return shown;}const raw=rental.locality||rental.placeLabel||'';let name=String(raw).trim();if(name.includes(','))name=name.split(',')[0].trim();if(name&&!/\d/.test(name))return name;const key=String(rental.suburbKey||(String(rental.id||'').split(':')[1])||'');const word=key.split(' ').filter(Boolean)[0]||'';return word?word.charAt(0).toUpperCase()+word.slice(1):'';}
-function ypBeginConfirmedTenancy(rental){if(!G)return;rental=rental||ypActiveTenancy();if(!rental)return;const place=ypRentalTown(rental);if(place)G.placeName=place;const months=typeof ypChosenLeaseMonths==='function'?ypChosenLeaseMonths(rental):(LEASE_WKS[rental&&rental.leaseMonths]?+rental.leaseMonths:(LEASE_WKS[G.statusLease]?G.statusLease:12));const signWeek=G.week|0;const rentStart=typeof ypLeaseRentStartWeek==='function'?ypLeaseRentStartWeek(signWeek):signWeek;const start=rental&&rental.startWeek!=null&&Number.isFinite(+rental.startWeek)?(+rental.startWeek|0):rentStart;const end=typeof ypLeaseEndWeek==='function'?ypLeaseEndWeek(start,months):start+(LEASE_WKS[months]||52);const starting=!G.homeChosen&&!G.clockOn;G.housing='rent';G.homeChosen=1;G.clockOn=1;if(starting)G.acc=0;const leaseId=rental.footprintId||rental.id;if(!G.lease||G.lease.broken||G.lease.id!==leaseId)G.lease={id:leaseId,addr:place||rental.placeLabel||rental.locality||'Your rental',rent:Math.round(+rental.weeklyRent||0),months,start,end,m2m:0};if(G.tut){G.tut.home=1;G.tut.done=1;}}
+function ypBeginConfirmedTenancy(rental){if(!G)return;rental=rental||ypActiveTenancy();if(!rental)return;const place=ypRentalTown(rental);if(place)G.placeName=place;const months=typeof ypChosenLeaseMonths==='function'?ypChosenLeaseMonths(rental):(LEASE_WKS[rental&&rental.leaseMonths]?+rental.leaseMonths:(LEASE_WKS[G.statusLease]?G.statusLease:12));const signWeek=G.week|0;const rentStart=typeof ypLeaseRentStartWeek==='function'?ypLeaseRentStartWeek(signWeek):signWeek;const start=rental&&rental.startWeek!=null&&Number.isFinite(+rental.startWeek)?(+rental.startWeek|0):rentStart;const end=typeof ypLeaseEndWeek==='function'?ypLeaseEndWeek(start,months):start+(LEASE_WKS[months]||52);const starting=!G.homeChosen&&!G.clockOn;G.housing='rent';G.homeChosen=1;G.clockOn=1;if(starting)G.acc=0;const leaseId=rental.footprintId||rental.id;if(!G.lease||G.lease.broken||G.lease.id!==leaseId)G.lease={id:leaseId,addr:place||rental.placeLabel||rental.locality||'Your rental',rent:Math.round(+rental.weeklyRent||0),months,start,end,m2m:0};if(G.tut){G.tut.home=1;G.tut.done=1;}if(typeof ypSyncRentChoice==='function')ypSyncRentChoice();}
 function ypResumeTenancyClock(){if(!G||G.homeChosen)return;if(ypActiveTenancy())ypBeginConfirmedTenancy();}
 roomMigrate();ypMigrateSavedClock();ypRestorePlaceName();ypResumeTenancyClock();if(!G.started)G.last=Date.now();window.__ypPendingAwayLast=+G.last||Date.now();
 checkReleases();
@@ -4238,12 +4248,12 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates163"></script>
-<script src="yp-income-form.js?v=dates163"></script>
-<script src="map-preview.js?v=dates163"></script>
-<script src="player-market.js?v=dates163"></script>
-<script src="car-yard.js?v=dates163"></script>
-<script src="overture-layer.js?v=dates163"></script>
-<script src="yp-notify.js?v=dates163"></script>
+<script src="yp-paycalc.js?v=dates164"></script>
+<script src="yp-income-form.js?v=dates164"></script>
+<script src="map-preview.js?v=dates164"></script>
+<script src="player-market.js?v=dates164"></script>
+<script src="car-yard.js?v=dates164"></script>
+<script src="overture-layer.js?v=dates164"></script>
+<script src="yp-notify.js?v=dates164"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
