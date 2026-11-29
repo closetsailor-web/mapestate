@@ -2,6 +2,16 @@
 (function(){
 'use strict';
 
+let bRootDoc = null;
+let bInFlow = false;
+let bTakeHomeOverride = null;
+const TFN_ID = 'total-for-now';
+const TFN_NAME = 'Total For Now';
+
+function bDoc(){ return (bRootDoc && bRootDoc.getElementById) ? bRootDoc : document; }
+function bEl(id){ return bDoc().getElementById(id); }
+
+
 const FREQ_Y = { week:52, weekly:52, fortnight:26, fortnightly:26, month:12, monthly:12, quarter:4, sixmonths:2, year:1, yearly:1, annual:1 };
 /* dates146a: an item's amount is per its Repeat period. Weekly figure = amount x times-a-year / 52. */
 const B_PERIODS = ['week','fortnight','month','quarter','sixmonths','year'];
@@ -538,7 +548,7 @@ function bParse(t){
 
 /* ---------- Modal CSS (matches option-b2 + edit-sheet2, brand colours only) ---------- */
 function ypBudgetInjectCss(){
-  if(document.getElementById('yp-budget-css')) return;
+  if(bEl('yp-budget-css')) return;
   const st = document.createElement('style');
   st.id = 'yp-budget-css';
   st.textContent = `
@@ -872,7 +882,7 @@ button.yp-b-row.yp-b-sel {
   color:#5a6780; font:400 15px Inter,system-ui,sans-serif; cursor:pointer;
 }
 `;
-  document.head.appendChild(st);
+  (bDoc().head || bDoc().documentElement).appendChild(st);
 }
 
 /* ---------- Modal State & Controllers ---------- */
@@ -887,6 +897,9 @@ let bScrollTop = 0;
 const SUM_COLORS = ['#0b2545','#1e4fd8','#b8410a','#3b6fe0','#f08a24'];
 
 function takeHomeWeekly(){
+  if(bTakeHomeOverride != null && isFinite(+bTakeHomeOverride)){
+    return Math.max(0, Math.round(+bTakeHomeOverride));
+  }
   try{
     if(typeof ypRealLifeFigures === 'function'){
       const F = ypRealLifeFigures();
@@ -999,7 +1012,7 @@ function summaryCardHtml(ex){
 }
 
 function setBudgetHead(title, onBack){
-  const sheet = document.getElementById('sheet');
+  const sheet = bEl('sheet');
   if(!sheet) return;
   const head = sheet.querySelector(':scope > .yp-card-head');
   if(!head) return;
@@ -1036,8 +1049,8 @@ function expOpen(from){
 }
 
 function renderBudgetList(){
-  const sheet = document.getElementById('sheet');
-  const body = document.getElementById('sheetBody');
+  const sheet = bEl('sheet');
+  const body = bEl('sheetBody');
   if(!sheet || !body || !bDraft) return;
   sheet.classList.add('yp-budget-sheet');
   setBudgetHead('Budget and Bills', null);
@@ -1100,7 +1113,7 @@ function renderBudgetList(){
       <button class="yp-b-cta" id="exp_save" type="button">Save Budget</button>
     </div>`;
 
-  const sc = document.getElementById('yp-b-scroll');
+  const sc = bEl('yp-b-scroll');
   if(sc && bScrollTop) sc.scrollTop = bScrollTop;
 
   body.querySelectorAll('[data-toggle-gid]').forEach(btn=>{
@@ -1130,14 +1143,14 @@ function renderBudgetList(){
       openEditSheet(btn.getAttribute('data-add-item-gid'), null);
     });
   });
-  const addCatBtn = document.getElementById('yp-b-add-cat');
+  const addCatBtn = bEl('yp-b-add-cat');
   if(addCatBtn){
     addCatBtn.addEventListener('click', ()=>{
       if(sc) bScrollTop = sc.scrollTop;
       openAddCategorySheet();
     });
   }
-  const saveBtn = document.getElementById('exp_save');
+  const saveBtn = bEl('exp_save');
   if(saveBtn){
     saveBtn.addEventListener('click', ()=> window.expSave());
   }
@@ -1359,7 +1372,7 @@ function bWriteBill(id, f){
 }
 
 function openEditSheet(gid, iid){
-  const body = document.getElementById('sheetBody');
+  const body = bEl('sheetBody');
   if(!body || !bDraft) return;
   const own = gid === '__own';
   const grp = own ? null : bDraft.groups.find(g=>g.id===gid);
@@ -1391,7 +1404,7 @@ function openEditSheet(gid, iid){
   if(rowSel){
     rowSel.classList.add('yp-b-sel');
     const grpEl = rowSel.closest('.yp-b-group'); if(grpEl) grpEl.classList.add('yp-b-sel-grp');
-    const sc = document.getElementById('yp-b-scroll');
+    const sc = bEl('yp-b-scroll');
     if(sc){ const top = rowSel.getBoundingClientRect().top - sc.getBoundingClientRect().top; sc.scrollTop = Math.max(0, sc.scrollTop + top - 10); }
   }
 
@@ -1429,7 +1442,7 @@ function openEditSheet(gid, iid){
   const sw = sh.querySelector('#yp-b-remind');
   const leadsEl = sh.querySelector('#yp-b-leads');
   const dateBtn = sh.querySelector('#yp-b-date-btn');
-  const syncDate = ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, host: document.getElementById('sheet') || document.body });
+  const syncDate = ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, host: bEl('sheet') || document.body });
   amtIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   if(nameIn) nameIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   const repIn = sh.querySelector('#yp-b-rep');
@@ -1529,6 +1542,7 @@ function openEditSheet(gid, iid){
       if(idx >= 0) grp.items.splice(idx, 1);
       if(!item.custom){ bDraft.deleted = bDraft.deleted || []; if(!bDraft.deleted.includes(item.id)) bDraft.deleted.push(item.id); }
       if(item.billKey) bDeletedBills.push(item.billKey);
+      dropEmptyTfnGroup();
       bCommitDraft();
       bAfterCommit();
     }
@@ -1611,7 +1625,7 @@ window.ypSheetFollowKeyboard = ypSheetFollowKeyboard;
     }catch(e){}
   }
   function clearPad(){
-    var sb = document.getElementById('sheetBody');
+    var sb = bEl('sheetBody');
     if(sb && sb.style.paddingBottom) sb.style.paddingBottom = '';
   }
   document.addEventListener('focusin', function(e){
@@ -1630,9 +1644,9 @@ window.ypSheetFollowKeyboard = ypSheetFollowKeyboard;
 /* Slide the sheet down and show the list again. now=true removes it straight away. */
 function closeEditSheet(now, rerender){
   ypCloseDateCal(document);
-  const body = document.getElementById('sheetBody');
-  const sh = document.getElementById('yp-b-edit');
-  const scrim = document.getElementById('yp-b-scrim');
+  const body = bEl('sheetBody');
+  const sh = bEl('yp-b-edit');
+  const scrim = bEl('yp-b-scrim');
   const done = ()=>{
     if(sh) sh.remove(); if(scrim) scrim.remove();
     if(body){
@@ -1667,7 +1681,7 @@ function ypBudgetOpenBill(billId){
 }
 
 function openItemSheet(mode, gid, iid){
-  const body = document.getElementById('sheetBody');
+  const body = bEl('sheetBody');
   if(!body || !bDraft) return;
   const grp = bDraft.groups.find(g=>g.id===gid);
   if(!grp) return;
@@ -1705,10 +1719,10 @@ function openItemSheet(mode, gid, iid){
       ${isEdit ? '<button class="yp-b-btn-delete" id="yp-b-item-del" type="button">Delete Item</button>' : ''}
     </div>`;
 
-  const nameIn = document.getElementById('yp-b-name');
-  const amtIn = document.getElementById('yp-b-amt');
-  const convEl = document.getElementById('yp-b-conv');
-  const errEl = document.getElementById('yp-b-err');
+  const nameIn = bEl('yp-b-name');
+  const amtIn = bEl('yp-b-amt');
+  const convEl = bEl('yp-b-conv');
+  const errEl = bEl('yp-b-err');
   const segBtns = [...body.querySelectorAll('.yp-b-seg button')];
 
   function refreshConv(){
@@ -1752,7 +1766,7 @@ function openItemSheet(mode, gid, iid){
   nameIn.addEventListener('input', ()=>{ if(errEl.textContent) errEl.textContent = ''; });
   refreshConv();
 
-  document.getElementById('yp-b-item-save').addEventListener('click', ()=>{
+  bEl('yp-b-item-save').addEventListener('click', ()=>{
     const nm = String(nameIn.value || '').trim();
     if(!nm){
       errEl.textContent = 'Enter a name for this item.';
@@ -1784,7 +1798,7 @@ function openItemSheet(mode, gid, iid){
     renderBudgetList();
   });
 
-  const delBtn = document.getElementById('yp-b-item-del');
+  const delBtn = bEl('yp-b-item-del');
   if(delBtn){
     delBtn.addEventListener('click', ()=>{
       const idx = grp.items.findIndex(x=>x.id===item.id);
@@ -1794,6 +1808,7 @@ function openItemSheet(mode, gid, iid){
         if(!bDraft.deleted.includes(item.id)) bDraft.deleted.push(item.id);
       }
       if(item.billKey) bDeletedBills.push(item.billKey);
+      dropEmptyTfnGroup();
       bOpenSet.add(grp.id);
       renderBudgetList();
     });
@@ -1801,7 +1816,7 @@ function openItemSheet(mode, gid, iid){
 }
 
 function openAddCategorySheet(){
-  const body = document.getElementById('sheetBody');
+  const body = bEl('sheetBody');
   if(!body || !bDraft) return;
   let period = 'week';
   const colors = ['c-blue','c-navy','c-ink','c-mid','c-orange'];
@@ -1834,11 +1849,11 @@ function openAddCategorySheet(){
       <button class="yp-b-cta" id="yp-b-cat-save" type="button">Save</button>
     </div>`;
 
-  const catIn = document.getElementById('yp-b-cat-name');
-  const itemIn = document.getElementById('yp-b-cat-item');
-  const amtIn = document.getElementById('yp-b-cat-amt');
-  const convEl = document.getElementById('yp-b-cat-conv');
-  const errEl = document.getElementById('yp-b-cat-err');
+  const catIn = bEl('yp-b-cat-name');
+  const itemIn = bEl('yp-b-cat-item');
+  const amtIn = bEl('yp-b-cat-amt');
+  const convEl = bEl('yp-b-cat-conv');
+  const errEl = bEl('yp-b-cat-err');
   const segBtns = [...body.querySelectorAll('.yp-b-seg button')];
 
   function refreshConv(){
@@ -1872,7 +1887,7 @@ function openAddCategorySheet(){
   amtIn.addEventListener('input', refreshConv);
   catIn.addEventListener('input', ()=>{ if(errEl.textContent) errEl.textContent = ''; });
 
-  document.getElementById('yp-b-cat-save').addEventListener('click', ()=>{
+  bEl('yp-b-cat-save').addEventListener('click', ()=>{
     const cname = String(catIn.value || '').trim();
     if(!cname){
       errEl.textContent = 'Enter a category name.';
@@ -1911,8 +1926,33 @@ function openAddCategorySheet(){
   });
 }
 
+
+function dropEmptyTfnGroup(){
+  if(!bDraft || !Array.isArray(bDraft.groups)) return;
+  bDraft.groups = bDraft.groups.filter(g=>{
+    if(!g || g.id !== TFN_ID) return true;
+    return Array.isArray(g.items) && g.items.length > 0;
+  });
+  if(bInFlow){
+    try{
+      const inp = bEl('ex-total-for-now');
+      if(inp && !bDraft.groups.some(g=>g && g.id === TFN_ID)) inp.value = '';
+    }catch(e){}
+  }
+}
+
 function expSave(){
   if(!bDraft) return false;
+  if(bInFlow){
+    const savedEx = JSON.parse(JSON.stringify(bDraft));
+    window.__ypStartBudgetEx = savedEx;
+    try{
+      bDoc().dispatchEvent(new CustomEvent('yp-start-budget-saved', { detail: savedEx }));
+    }catch(e){}
+    const wk = Math.round(ypBudgetWeeklyTotal(savedEx));
+    try{ if(typeof toast === 'function') toast('Budget saved: ' + bFmt(wk) + ' a week'); }catch(e){}
+    return true;
+  }
   const syncBills = [];
   bDraft.groups.forEach(g=>(g.items||[]).forEach(it=>{
     if(it._syncBill){ syncBills.push({ billKey: it.billKey || it.id, period: it.period }); delete it._syncBill; }
@@ -1956,13 +1996,171 @@ function expSave(){
   const back = bFrom;
   bFrom = null;
   window.expFrom = null;
-  const sheet = document.getElementById('sheet');
+  const sheet = bEl('sheet');
   if(sheet) sheet.classList.remove('yp-budget-sheet');
   if(back === 'income' && typeof UI !== 'undefined' && UI.income) UI.income();
   else if(back === 'profile' && typeof UI !== 'undefined' && UI.money) UI.money();
   else if(typeof closeSheet === 'function') closeSheet();
   else if(typeof UI !== 'undefined' && UI.close) UI.close();
   return true;
+}
+
+
+function ypBudgetSyncTotalForNow(amount, period){
+  if(!bDraft) return null;
+  period = bPeriod(period);
+  const amt = +amount;
+  const has = isFinite(amt) && amt > 0;
+  bDraft.groups = (bDraft.groups || []).filter(g => g && g.id !== TFN_ID);
+  (bDraft.groups || []).forEach(g=>{
+    if(g && Array.isArray(g.items)) g.items = g.items.filter(it => it && it.id !== TFN_ID && it.billKey !== TFN_ID);
+  });
+  if(has){
+    bDraft.groups.unshift({
+      id: TFN_ID,
+      name: TFN_NAME,
+      icon: 'dots',
+      color: 'c-orange',
+      custom: true,
+      items: [{
+        id: TFN_ID,
+        billKey: TFN_ID,
+        name: TFN_NAME,
+        billName: TFN_NAME,
+        icon: 'dots',
+        amount: cleanNum(amt),
+        period,
+        custom: true
+      }]
+    });
+  }
+  window.expDraft = bDraft;
+  window.__ypStartBudgetEx = JSON.parse(JSON.stringify(bDraft));
+  return bDraft;
+}
+
+function ypBudgetLayoutStartCard(){
+  if(!bInFlow) return;
+  const sheet = bEl('sheet');
+  const doc = bDoc();
+  if(!sheet || !doc.defaultView) return;
+  const vh = doc.defaultView.innerHeight || 0;
+  const scrollEl = doc.getElementById('s-expenses') || doc.scrollingElement;
+  const scrollY = (scrollEl && scrollEl.scrollTop) || 0;
+  const topInDoc = sheet.getBoundingClientRect().top + scrollY;
+  const h = Math.max(520, Math.round(vh - topInDoc - 8));
+  sheet.style.height = h + 'px';
+  sheet.style.maxHeight = h + 'px';
+}
+
+function ypBudgetInjectFlowCss(idoc){
+  if(!idoc) return;
+  if(typeof ypBudgetInjectCss === 'function') ypBudgetInjectCss();
+  if(idoc.getElementById('yp-budget-flow-css')) return;
+  const st = idoc.createElement('style');
+  st.id = 'yp-budget-flow-css';
+  st.textContent = [
+    '.yp-card-head{position:sticky;top:0;left:auto;right:auto;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:0 -22px 12px;padding:6px 8px;background:radial-gradient(120% 160% at 85% 0%,#1a6fff 0%,#0a3fb0 55%,#0b2545 100%);color:#fff;border-radius:24px 24px 0 0}',
+    '.yp-card-head .yp-card-titles{grid-column:1/-1;grid-row:1;min-width:0;text-align:center;padding:0 44px}',
+    '.yp-card-head h2{margin:0;color:#fff;font:700 16px/1.25 Inter,system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.yp-card-head .yp-x{grid-column:3;grid-row:1;justify-self:end;align-self:center;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:#fff;font:700 19px/1 Inter,system-ui,sans-serif;padding:0;cursor:pointer}',
+    '.yp-card-head .yp-x:focus-visible{outline:3px solid #fff;outline-offset:2px}',
+    '#sheet > .yp-card-head{margin:0 0 8px}',
+    '#sheet.yp-budget-sheet > .yp-card-head{margin:0;flex:none}',
+    '#sheetBody{flex:1 1 auto;min-height:0;padding:0;overflow:hidden;display:flex;flex-direction:column}',
+    '#s-expenses.screen.on{height:100%;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '#s-expenses #f-exp{padding-bottom:28px}',
+    '#sheet.yp-budget-sheet.yp-b-in-flow{position:relative !important;left:auto !important;top:auto !important;right:auto !important;bottom:auto !important;transform:none !important;display:flex;flex-direction:column;overflow:hidden;width:100%;max-width:none;margin:10px 0 12px;z-index:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);border-radius:24px;background:#eef1f6;min-height:520px}'
+  ].join('\n');
+  (idoc.head || idoc.documentElement).appendChild(st);
+}
+
+function ypBudgetCloseStartHead(){
+  /* X on the start-flow card must never unmount the form. If an item editor is open, go back to the list. */
+  if(!bInFlow) return;
+  const sheet = bEl('sheet');
+  if(sheet && sheet.querySelector('.yp-b-back')) renderBudgetList();
+}
+
+function ypBudgetMountStartFlow(iframeWindow, opts){
+  opts = opts || {};
+  const idoc = iframeWindow && iframeWindow.document;
+  if(!idoc) return false;
+  const form = idoc.getElementById('f-exp');
+  const tip = form && form.querySelector('p.tip');
+  if(!form || !tip) return false;
+
+  const expList = idoc.getElementById('exp-list');
+  if(expList){ expList.hidden = true; expList.style.display = 'none'; }
+  const flowTotal = form.querySelector('.total');
+  if(flowTotal){ flowTotal.hidden = true; flowTotal.style.display = 'none'; }
+
+  const already = (bInFlow && bRootDoc === idoc && bEl('sheet'));
+  bRootDoc = idoc;
+  bInFlow = true;
+  if(opts.takeHomeWeekly != null && isFinite(+opts.takeHomeWeekly)) bTakeHomeOverride = +opts.takeHomeWeekly;
+  else bTakeHomeOverride = 0;
+
+  ypBudgetInjectFlowCss(idoc);
+
+  let sheet = idoc.getElementById('sheet');
+  if(!sheet){
+    sheet = idoc.createElement('div');
+    sheet.id = 'sheet';
+    sheet.className = 'yp-budget-sheet yp-b-in-flow open';
+    let head;
+    if(typeof ypCardHeader === 'function'){
+      head = ypCardHeader({ title:'Budget and Bills', id:'yp-sheet-x', onClose: ypBudgetCloseStartHead });
+      if(head.ownerDocument !== idoc) head = idoc.adoptNode(head);
+    }else{
+      head = idoc.createElement('header');
+      head.className = 'yp-card-head';
+      head.innerHTML = '<div class="yp-card-titles"><h2>Budget and Bills</h2></div><button type="button" class="yp-x" id="yp-sheet-x" aria-label="Close">\u2715</button>';
+      head.querySelector('.yp-x').addEventListener('click', ev=>{ ev.preventDefault(); ev.stopPropagation(); ypBudgetCloseStartHead(); });
+    }
+    const body = idoc.createElement('div');
+    body.id = 'sheetBody';
+    sheet.append(head, body);
+    tip.parentNode.insertBefore(sheet, tip.nextSibling);
+  }else{
+    sheet.classList.add('yp-budget-sheet', 'yp-b-in-flow', 'open');
+  }
+
+  if(!already || !bDraft){
+    const existing = opts.existingEx;
+    if(existing && existing.v === 2 && Array.isArray(existing.groups)){
+      bDraft = normalizeV2(JSON.parse(JSON.stringify(existing)));
+      bOpenSet = new Set();
+      bDeletedBills = [];
+      bFrom = null;
+      window.expDraft = bDraft;
+    }else{
+      expOpen();
+    }
+  }
+
+  const amt = (typeof opts.getTotalForNow === 'function') ? opts.getTotalForNow() : opts.totalForNow;
+  const freq = (typeof opts.getFreq === 'function') ? opts.getFreq() : opts.freq;
+  ypBudgetSyncTotalForNow(amt, freq || 'week');
+  renderBudgetList();
+  ypBudgetLayoutStartCard();
+
+  if(!idoc.__ypBudgetLayoutBound){
+    idoc.__ypBudgetLayoutBound = 1;
+    const relayout = ()=>ypBudgetLayoutStartCard();
+    idoc.defaultView.addEventListener('resize', relayout);
+  }
+  return true;
+}
+
+function ypBudgetClearStartFlow(){
+  bRootDoc = null;
+  bInFlow = false;
+  bTakeHomeOverride = null;
+}
+
+function ypBudgetGetDraft(){
+  return bDraft ? JSON.parse(JSON.stringify(bDraft)) : null;
 }
 
 window.YP_BUDGET_CATS = YP_BUDGET_CATS;
@@ -2001,4 +2199,11 @@ window.expMonthly = function(d){
   if(!target) return 0;
   return ypBudgetMonthlyTotal(target);
 };
+
+window.ypBudgetSyncTotalForNow = ypBudgetSyncTotalForNow;
+window.ypBudgetMountStartFlow = ypBudgetMountStartFlow;
+window.ypBudgetClearStartFlow = ypBudgetClearStartFlow;
+window.ypBudgetGetDraft = ypBudgetGetDraft;
+window.ypBudgetLayoutStartCard = ypBudgetLayoutStartCard;
+window.ypBudgetSetTakeHomeOverride = function(n){ bTakeHomeOverride = (n == null || !isFinite(+n)) ? null : +n; };
 })();
