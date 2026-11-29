@@ -8,7 +8,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates164";
+window.YP_BUILD="dates165";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1254,6 +1254,22 @@ html.yp-dialog-open #yp-search-area,html.yp-menu-open #yp-search-area,body.sheet
 #yp-search-area.yp-busy::before{content:'';position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;box-sizing:border-box;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:ypSpin .7s linear infinite}
 @keyframes ypSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#yp-search-area.yp-busy::before{animation:none;border-color:#fff;border-right-color:transparent}}
+#yp-map-layers{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(var(--sat) + 88px + 12px);z-index:46;width:56px;height:56px;padding:0;border:2px solid #fff;border-radius:14px;background:#fff;box-shadow:var(--shadow,0 10px 30px rgba(11,37,69,.16));cursor:pointer;overflow:hidden}
+html.yp-map-on:not(.yp-home):not(.yp-rent-choice):not([data-yp-kind="family"]) #yp-map-layers{top:calc(var(--sat) + 88px + 60px)}
+#yp-map-layers:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px}
+#yp-map-layers-img{position:absolute;inset:0;background:#c9dcea center/cover no-repeat}
+#yp-map-layers-img.yp-fallback{background-color:#d7e0ea}
+#yp-map-layers-cap{position:absolute;left:0;right:0;bottom:0;padding:2px 0 3px;background:rgba(255,255,255,.92);color:#0b2545;font:700 10px/1 Inter,system-ui,sans-serif;text-align:center}
+html.yp-dialog-open #yp-map-layers,html.yp-menu-open #yp-map-layers,html.yp-home #yp-map-layers,body.sheetopen #yp-map-layers{display:none!important}
+html.yp-region-open #yp-search-area,html.yp-region-open .fab,html.yp-region-open #yp-list-search,html.yp-region-open #yp-chosen-note{display:none!important}
+html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibregl-ctrl-bottom-right,html.yp-region-open #map .maplibregl-ctrl-attrib{z-index:47!important}
+#yp-region-view{position:absolute;inset:0;z-index:40;background:#c9dcea;overflow:hidden;touch-action:none}
+#yp-region-view[hidden]{display:none!important}
+#yp-region-view-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-origin:center center;will-change:transform}
+#yp-region-view-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+#yp-region-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#yp-region-attrib{position:absolute;left:8px;bottom:calc(var(--sab) + 76px);z-index:47;max-width:calc(100vw - 72px);padding:2px 6px;font-size:10px;line-height:1.3;background:rgba(255,255,255,.92);border-radius:8px;color:#14213d;pointer-events:auto}
+#yp-region-attrib a{color:inherit}
 #yp-rent-list .yp-rent-row{display:block;width:100%;min-height:44px;margin:6px 0;border:0;border-radius:12px;background:#e7f0ff;color:#0a3a8c;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 #yp-where-town{display:block;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid rgba(20,33,61,.12);background:#fff;padding:11px 14px;font:500 16px Inter,system-ui,sans-serif;color:#14213d}
 #yp-where-town:focus,#yp-where-town:focus-visible{outline:none;border-color:#0a3a8c;box-shadow:0 0 0 4px rgba(10,58,140,.15)}
@@ -1693,7 +1709,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates164"></script>
+<script src="yp-budget.js?v=dates165"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -4248,12 +4264,12 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates164"></script>
-<script src="yp-income-form.js?v=dates164"></script>
-<script src="map-preview.js?v=dates164"></script>
-<script src="player-market.js?v=dates164"></script>
-<script src="car-yard.js?v=dates164"></script>
-<script src="overture-layer.js?v=dates164"></script>
-<script src="yp-notify.js?v=dates164"></script>
+<script src="yp-paycalc.js?v=dates165"></script>
+<script src="yp-income-form.js?v=dates165"></script>
+<script src="map-preview.js?v=dates165"></script>
+<script src="player-market.js?v=dates165"></script>
+<script src="car-yard.js?v=dates165"></script>
+<script src="overture-layer.js?v=dates165"></script>
+<script src="yp-notify.js?v=dates165"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
