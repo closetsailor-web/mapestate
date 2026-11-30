@@ -1112,11 +1112,8 @@ function ypOpenMoneyCheckIn(week){
     hero.append(num,lbl,note);
   }else{
     num.textContent='No Bills Due';
-    const note=document.createElement('p');
-    note.className='yp-wrap-note';
-    note.id='yp-money-checkin-summary';
-    note.textContent=isLast?'No bills were due last week.':'No bills are due this week.';
-    hero.append(num,note);
+    num.classList.add('yp-checkin-nobills');
+    hero.append(num);
   }
   card.appendChild(hero);
   const bud=document.createElement('section');
@@ -1519,6 +1516,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 
 #yp-money-checkin .yp-wrap-hero{margin:10px 0 4px;padding:14px 14px 12px;border:1px solid #e3e8f0;border-radius:18px;background:#fff;text-align:center}
 #yp-money-checkin .yp-wrap-num{margin:0;font:750 44px/1.05 Inter,system-ui,sans-serif;color:#0b2545;letter-spacing:-1px}
+#yp-money-checkin .yp-wrap-num.yp-checkin-nobills{font-size:29px}
 #yp-money-checkin .yp-wrap-num span{font-size:22px;font-weight:750;letter-spacing:-.4px;color:#5a6780}
 #yp-money-checkin .yp-wrap-lbl{margin:2px 0 0;font:700 15px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
 #yp-money-checkin .yp-wrap-note{margin:8px 0 0;font:400 15px/1.45 Inter,system-ui,sans-serif;color:#14213d}
