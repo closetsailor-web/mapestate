@@ -1142,11 +1142,18 @@ function ypOpenMoneyCheckIn(week){
     yes.setAttribute('aria-pressed',latest.budget===true?'true':'false');
     no.setAttribute('aria-pressed',latest.budget===false?'true':'false');
   };
+  const openBudget=()=>{
+    shut({});
+    const ui=typeof ypGameUI==='function'?ypGameUI():(typeof UI!=='undefined'?UI:null);
+    if(ui&&typeof ui.expenses==='function')ui.expenses();
+  };
   const answer=(stayed)=>{
+    const alreadyNo=(ypHabitsCheckInRecord(target.start)||{}).budget===false;
     if(isLast)ypHabitsMarkCheckIn(target.start,{budget:!!stayed,done:true});
     else if(ypBillParseDate(target.start))ypHabitsMarkCheckIn(target.start,{budget:!!stayed,done:true});
     paintChosen();
     if(stayed){shut({});return;}
+    if(alreadyNo){openBudget();return;}
     showNote();
     paintHistory();
   };
@@ -1173,9 +1180,7 @@ function ypOpenMoneyCheckIn(week){
     go.type='button';go.className='hwb';go.id='yp-money-checkin-review';go.textContent='Review Budget';
     go.addEventListener('click',e=>{
       e.preventDefault();
-      shut({});
-      const ui=typeof ypGameUI==='function'?ypGameUI():(typeof UI!=='undefined'?UI:null);
-      if(ui&&typeof ui.expenses==='function')ui.expenses();
+      openBudget();
     });
     noteWrap.append(lab,f,go);
     noteWrap.hidden=false;
