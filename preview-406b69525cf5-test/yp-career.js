@@ -10,13 +10,19 @@
  *     remind   true when Remind Me is on; leads is any mix of EXP_LEADS keys (w3, w2, w1), lead is the first one.
  *     Older saves with bill keys: 'week' becomes 'w1'; '3days' and 'day' are dropped; nothing left gives ['w1'].
  *     Items saved before expiry dates have only {id,name,at} and still work.
+ *     renewals optional [{on:'YYYY-MM-DD',exp:'YYYY-MM-DD'|null}], oldest first. One is added on Save after Renew
+ *              on the list row opens Edit with Date Renewed, with the date picked in Date Renewed (on) and the Expiry Date saved with
+ *              it (exp). expires stays the next due date and the reminders count from it.
+ *              Renew shows only once the first chosen reminder (or the missed-expiry notice) has fired for
+ *              the current expires, and not again for an expires a renewal was already saved with (expCanRenew).
+ *              Edit shows Last Renewed (latest on) and Renewal History (every one). A renewal Save stays on Edit.
  * Expiry reminders use the 'expiryDue' notify type. yp-notify.js calls ypCareerExpirySync / ypCareerExpiryFire;
  * a career save runs the sync too. Nothing here is added to Budget and Bills.
  * A typed occupation is kept as a suggestion on this device only. It is never added to the list. */
 (function(){
 'use strict';
 var OCC=null,OCC_LOADING=null;
-var ui={screen:'occ',occOpen:null,path:[],ticketEdit:null,licenceEdit:null};
+var ui={screen:'occ',occOpen:null,path:[],ticketEdit:null,licenceEdit:null,renewFrom:null};
 
 function career(){
   if(typeof G==='undefined'||!G)return {occupation:null,industry:null,tickets:[],licenses:[]};
@@ -78,6 +84,16 @@ function expMsg(t,past){
   return name+(past?' Expired ':' Expires ')+when;
 }
 function expItems(){var c=career();return c.tickets.concat(c.licenses).filter(function(t){return t&&t.id;});}
+/* Renewed / Renew: only after the first chosen reminder (or the missed-expiry notice) fired for this expires */
+function expCanRenew(t){
+  if(!t||!t.id||!t.remind||!expParse(t.expires))return false;
+  var rs=Array.isArray(t.renewals)?t.renewals:[];
+  if(rs.length&&rs[rs.length-1]&&rs[rs.length-1].exp===t.expires)return false;
+  var n=typeof ypNotifyState==='function'?ypNotifyState():null,fired=(n&&n.fired)||{};
+  var base=EXP_TYPE+':'+t.id+':'+t.expires,first=expLeads(t)[0];
+  return !!(fired[base]||fired[base+'@'+first]||(first==='w1'&&fired[base+'@week']));
+}
+function expFmt(d){return d.getDate()+' '+E_MONTHS[d.getMonth()]+' '+d.getFullYear();}
 function expCancel(id){
   if(typeof ypNotifyCancel!=='function'||!id)return;
   ypNotifyCancel(EXP_TYPE,id);
@@ -283,7 +299,16 @@ function heldSection(sec,L){
   sec.appendChild(el('h3','yp-cr-h',L.title));
   var list=el('div','yp-cr-tree');list.id=L.idp+'-list';
   if(!items.length&&ui[L.edit]==null)list.appendChild(el('p','yp-cr-hint','Add any '+L.plural+' you hold.'));
-  items.forEach(function(t){if(ui[L.edit]===t.id)return;var b=row(t.name,{run:function(){ui[L.edit]=t.id;render();}});b.dataset.tid=t.id;b.setAttribute('aria-label','Edit '+t.name);var sub=expSub(t);if(sub)b.querySelector('.yp-b-copy').appendChild(sub);list.appendChild(b);});
+  items.forEach(function(t){
+    if(ui[L.edit]===t.id)return;
+    var b=row(t.name,{run:function(){ui.renewFrom=null;ui[L.edit]=t.id;render();}});b.dataset.tid=t.id;b.setAttribute('aria-label','Edit '+t.name);var sub=expSub(t);if(sub)b.querySelector('.yp-b-copy').appendChild(sub);
+    if(!expCanRenew(t)){list.appendChild(b);return;}
+    /* Renew on the right: the row becomes a div holding the Edit button and the Renew chip */
+    var wrap=el('div','yp-b-item yp-b-row yp-cr-row yp-cr-row-renew');b.className='yp-cr-row-main';
+    var rn=el('button','yp-b-chip','Renew');rn.type='button';rn.id=L.idp+'-row-renew-'+t.id;rn.setAttribute('aria-label','Renew '+t.name);
+    rn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();ui.renewFrom=t.id;ui[L.edit]=t.id;render();});
+    wrap.append(b,rn);list.appendChild(wrap);
+  });
   if(ui[L.edit]!=null){
     var editing=items.find(function(t){return t.id===ui[L.edit];});
     var f=el('div','yp-cr-edit');
@@ -293,11 +318,9 @@ function heldSection(sec,L){
     /* Expiry Date: the Budget and Bills date button and calendar */
     var dLab=el('label','yp-cr-sub','Expiry Date');dLab.htmlFor=L.idp+'-date-btn';
     var dHead=el('div','yp-cr-occ-head');dHead.appendChild(dLab);
-    if(editing){
-      var ren=el('a','yp-link','Renewed');ren.href='#';ren.id=L.idp+'-renewed';ren.setAttribute('aria-label','Renewed, enter the new expiry date');
-      ren.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dBtn.click();});
-      dHead.appendChild(ren);
-    }
+    /* Date Renewed shows only when the item was opened with Renew on the list */
+    var renewedTap=false,rWrap=null,rIn=null,rdLab=null,fromRenew=!!editing&&ui.renewFrom===editing.id;
+    ui.renewFrom=null;
     var dWrap=el('div','yp-bill-date-wrap yp-b-date');
     var dIn=el('input');dIn.type='hidden';dIn.id=L.idp+'-date';dIn.value=editing&&expParse(editing.expires)?editing.expires:'';
     var dBtn=el('button','yp-b-date-btn');dBtn.type='button';dBtn.id=L.idp+'-date-btn';dBtn.setAttribute('aria-haspopup','dialog');dBtn.setAttribute('aria-label','Expiry Date');
@@ -305,6 +328,18 @@ function heldSection(sec,L){
     dWrap.append(dIn,dBtn);
     if(typeof ypBindDateField==='function')ypBindDateField({dateIn:dIn,dateWrap:dWrap,dateBtn:dBtn,errEl:err,host:document.getElementById('yp-living')||document.body});
     dBtn.addEventListener('click',function(){var cal=document.querySelector('#yp-cal-scrim .yp-cal');if(cal)cal.setAttribute('aria-label','Choose Expiry Date');});
+    /* Date Renewed: same date button and calendar as Expiry Date */
+    if(fromRenew){
+      rdLab=el('label','yp-cr-sub','Date Renewed');rdLab.htmlFor=L.idp+'-renewed-date-btn';
+      rWrap=el('div','yp-bill-date-wrap yp-b-date');
+      rIn=el('input');rIn.type='hidden';rIn.id=L.idp+'-renewed-date';rIn.value='';
+      var rBtn=el('button','yp-b-date-btn');rBtn.type='button';rBtn.id=L.idp+'-renewed-date-btn';rBtn.setAttribute('aria-haspopup','dialog');rBtn.setAttribute('aria-label','Date Renewed');
+      rBtn.appendChild(el('span','yp-b-date-txt','Not Set'));
+      rWrap.append(rIn,rBtn);
+      if(typeof ypBindDateField==='function')ypBindDateField({dateIn:rIn,dateWrap:rWrap,dateBtn:rBtn,errEl:err,host:document.getElementById('yp-living')||document.body});
+      rBtn.addEventListener('click',function(){var cal=document.querySelector('#yp-cal-scrim .yp-cal');if(cal)cal.setAttribute('aria-label','Choose Date Renewed');});
+    }
+    if(fromRenew&&rWrap)renewedTap=true;
     /* Remind Me: the Budget and Bills switch and lead chips */
     var remind=!!(editing&&editing.remind),leadSet=expLeads(editing||{}),defs=expLeadDefs();
     var rRow=el('div','yp-b-remind');
@@ -325,18 +360,34 @@ function heldSection(sec,L){
       if(c[L.key].some(function(t){return t.id!==ui[L.edit]&&key(t.name)===key(name);})){err.textContent='That one is already on your list.';return;}
       var expires=expParse(dIn.value)?dIn.value:null;
       if(remind&&!expires){err.textContent='Set an expiry date to get a reminder.';dBtn.focus();return;}
+      var renOn=editing&&renewedTap&&rIn&&expParse(rIn.value)?rIn.value:null;
+      if(editing&&renewedTap&&!renOn){err.textContent='Pick the date you renewed it.';var rb=document.getElementById(L.idp+'-renewed-date-btn');if(rb)rb.focus();return;}
       var leadKeys=Object.keys(defs).filter(function(k){return leadSet.indexOf(k)>=0;});
       if(remind&&!leadKeys.length){err.textContent='Pick at least one time to be reminded.';return;}
       if(!leadKeys.length)leadKeys=['w1'];
       var it=editing;
       if(!it){it={id:L.pre+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:name,at:Date.now()};c[L.key].push(it);}
       it.name=name;it.expires=expires;it.remind=remind;it.leads=leadKeys;it.lead=leadKeys[0];
-      store();ui[L.edit]=null;render();
+      if(renOn){if(!Array.isArray(it.renewals))it.renewals=[];it.renewals.push({on:renOn,exp:expires});}
+      store();if(!renOn)ui[L.edit]=null;render();
     });
     input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();saveB.click();}});
     var other=el('button','yp-b-btn-delete',editing?'Remove':'Cancel');other.type='button';other.id=L.idp+(editing?'-remove':'-cancel');
     other.addEventListener('click',function(){if(editing){try{expCancel(editing.id);}catch(e){}c[L.key]=c[L.key].filter(function(t){return t.id!==editing.id;});store();}ui[L.edit]=null;render();});
-    f.append(lab,input,dHead,dWrap,rRow,chips,err,saveB,other);list.appendChild(f);
+    f.append(lab,input,dHead,dWrap);if(renewedTap)f.append(rdLab,rWrap);f.append(rRow,chips,err,saveB,other);
+    if(editing&&Array.isArray(editing.renewals)&&editing.renewals.length){
+      /* Last Renewed (latest only), then Renewal History (every one, oldest first); dates as on the date button (d Mon yyyy) */
+      var ons=editing.renewals.map(function(r){return expParse(r&&r.on);}).filter(Boolean);
+      if(ons.length){
+        var last=el('div');last.id=L.idp+'-last-renewed';
+        last.append(el('h4','yp-cr-sub','Last Renewed'),el('p','yp-cr-status',expFmt(ons[ons.length-1])));
+        var hist=el('div');hist.id=L.idp+'-history';
+        hist.appendChild(el('h4','yp-cr-sub','Renewal History'));
+        ons.forEach(function(d){hist.appendChild(el('p','yp-cr-status','Last Renewed '+expFmt(d)));});
+        f.append(last,hist);
+      }
+    }
+    list.appendChild(f);
     setTimeout(function(){if(!input.isConnected)return;input.focus();if(f.scrollIntoView)f.scrollIntoView({block:'center'});},0);
   }else{
     var add=el('button','yp-b-add-in');add.type='button';add.id=L.idp+'-add';add.innerHTML='<span class="yp-b-plus">'+PLUS+'</span>Add Item';
@@ -415,6 +466,9 @@ function css(){
     P+'.yp-cr-back .yp-b-copy strong{font-weight:600;color:#0a3a8c}',
     P+'.yp-cr-row.yp-cr-on .yp-b-copy strong{font-weight:600;color:#0a3a8c}',
     P+'.yp-cr-tree>.yp-cr-row:first-child{border-top:0}',
+    P+'.yp-cr-tree>div.yp-cr-row-renew{width:100%;box-sizing:border-box;min-height:48px;padding:8px 10px}',
+    P+'.yp-cr-row-renew>.yp-cr-row-main{flex:1;min-width:0;display:flex;align-items:center;border:0;background:transparent;padding:0;margin:0;font-family:inherit;text-align:left;color:inherit;cursor:pointer;min-height:32px}',
+    P+'.yp-cr-row-renew>.yp-b-chip{flex:none}',
     P+'.yp-cr-occ-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}',
     P+'.yp-cr-occ-head h3.yp-cr-h{margin:14px 0 8px}',
     P+'.yp-cr-sec:first-child .yp-cr-occ-head h3.yp-cr-h{margin-top:4px}',
@@ -442,7 +496,7 @@ function css(){
   document.head.appendChild(s);
 }
 
-function shut(){var p=document.getElementById('yp-living');if(p&&p.dataset.ypFin==='career')p.remove();ui.ticketEdit=null;ui.licenceEdit=null;if(typeof ypUseHome==='function')ypUseHome();}
+function shut(){var p=document.getElementById('yp-living');if(p&&p.dataset.ypFin==='career')p.remove();ui.ticketEdit=null;ui.licenceEdit=null;ui.renewFrom=null;if(typeof ypUseHome==='function')ypUseHome();}
 
 function openCareer(screen){
   css();
@@ -450,7 +504,7 @@ function openCareer(screen){
   if(typeof ypUseHome==='function')ypUseHome();
   ['yp-living','yp-property-menu','yp-section-menu','yp-soon'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});
   document.documentElement.classList.remove('yp-menu-open');
-  ui.screen=SCREENS[screen]?screen:'occ';ui.occOpen=null;ui.path=[];ui.ticketEdit=null;ui.licenceEdit=null;career();
+  ui.screen=SCREENS[screen]?screen:'occ';ui.occOpen=null;ui.path=[];ui.ticketEdit=null;ui.licenceEdit=null;ui.renewFrom=null;career();
   var panel=el('div');panel.id='yp-living';panel.dataset.ypFin='career';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','yp-cr-title');
   var card=el('div','card yp-listing');card.addEventListener('click',function(e){e.stopPropagation();});
   card.appendChild(ypCardHeader({title:SCREENS[ui.screen].title,titleId:'yp-cr-title',id:'yp-cr-x',onClose:shut}));
