@@ -1398,7 +1398,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-process-bills .yp-hist-mark{width:28px;text-align:center;font:700 22px/1 Inter,system-ui,sans-serif}
 #yp-process-bills .yp-hist-tick{color:#2e7d32}
 #yp-process-bills .yp-hist-dash{color:#8a94a6;font-weight:400}
-#yp-money-checkin .yp-pay-hint{margin:8px 0 0;font:400 15px/1.5 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}
+#yp-money-checkin .yp-pay-hint{margin:8px 0 0;font:400 15px/1.5 Inter,system-ui,sans-serif;color:#14213d;text-align:left}
 #yp-money-checkin .yp-pay-sec{margin:18px 0 8px}
 #yp-money-checkin .yp-pay-title{margin:0 0 8px;font:600 16px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
 #yp-money-checkin .yp-checkin-summary{margin:0 0 10px;font:500 15px/1.45 Inter,system-ui,sans-serif;color:#14213d}
@@ -1415,7 +1415,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-process-bills #yp-process-streak{margin:10px 0 4px}
 #yp-process-bills #yp-process-streak .yp-pay-hint{margin:0}
 
-#yp-money-checkin .yp-wrap-hero{margin:10px 0 4px;padding:14px 14px 12px;border:1.5px solid #ffd2b8;border-radius:18px;background:#fff8f3;text-align:center}
+#yp-money-checkin .yp-wrap-hero{margin:10px 0 4px;padding:14px 14px 12px;border:1px solid #e3e8f0;border-radius:18px;background:#fff;text-align:center}
 #yp-money-checkin .yp-wrap-num{margin:0;font:750 44px/1.05 Inter,system-ui,sans-serif;color:#0b2545;letter-spacing:-1px}
 #yp-money-checkin .yp-wrap-num span{font-size:22px;font-weight:750;letter-spacing:-.4px;color:#5a6780}
 #yp-money-checkin .yp-wrap-lbl{margin:2px 0 0;font:700 15px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
