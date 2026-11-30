@@ -123,10 +123,11 @@ const YP_BUDGET_CATS = [
     { id:'buy-now-pay-later', name:'Buy Now Pay Later', icon:'card' }
   ]},
   { id:'savings', name:'Savings', icon:'pig', color:'c-ink', items:[
+    { id:'house-deposit', name:'House Deposit', icon:'pig' },
+    { id:'car-deposit', name:'Car Deposit', icon:'pig' },
     { id:'emergency-fund', name:'Emergency Fund', icon:'pig' },
     { id:'superannuation', name:'Superannuation', icon:'pig' },
     { id:'holiday-savings', name:'Holiday Savings', icon:'pig' },
-    { id:'house-deposit', name:'House Deposit', icon:'pig' },
     { id:'general-savings', name:'General Savings', icon:'pig' }
   ]},
   { id:'personal-care', name:'Personal Care', icon:'person', color:'c-mid', items:[
@@ -346,7 +347,7 @@ function normalizeV2(ex){
       items
     });
   });
-  return ensureHousingRent(out);
+  return ensureFixedLines(out);
 }
 
 
@@ -377,9 +378,35 @@ function ensureHousingRent(ex){
   return ex;
 }
 
+/* Savings always opens with House Deposit (never deleted, brought back if missing), then Car Deposit at $0 unless the player deleted it. Values are kept. */
+const YP_BUDGET_KEEP_ITEM = 'house-deposit';
+function ypBudgetCanDelete(it){ return !(it && !it.custom && it.id === YP_BUDGET_KEEP_ITEM); }
+function ensureSavingsTop(ex){
+  if(!ex || !Array.isArray(ex.groups)) return ex;
+  const def = YP_BUDGET_CATS.find(g=>g.id === 'savings');
+  let grp = ex.groups.find(g=>g && g.id === 'savings');
+  if(!grp){
+    grp = { id:'savings', name:def.name, icon:def.icon, color:def.color, custom:false, items:[] };
+    ex.groups.push(grp);
+  }
+  grp.items = Array.isArray(grp.items) ? grp.items : [];
+  ex.deleted = (Array.isArray(ex.deleted) ? ex.deleted : []).filter(id=>id !== YP_BUDGET_KEEP_ITEM);
+  const line = id=>{
+    const i = grp.items.findIndex(it=>it && it.id === id && !it.custom);
+    if(i >= 0) return grp.items.splice(i, 1)[0];
+    const d = def.items.find(it=>it.id === id);
+    return { id, billKey:id, name:d.name, icon:d.icon, amount:0, period:'week', custom:false };
+  };
+  const top = [line(YP_BUDGET_KEEP_ITEM)];
+  if(!ex.deleted.includes('car-deposit')) top.push(line('car-deposit'));
+  grp.items = top.concat(grp.items);
+  return ex;
+}
+function ensureFixedLines(ex){ return ensureSavingsTop(ensureHousingRent(ex)); }
+
 function ypBudgetMigrateEx(rawEx, fallbackMonthlyExp){
   if(rawEx && rawEx.v === 2 && Array.isArray(rawEx.groups)){
-    return ensureHousingRent(normalizeV2(rawEx));
+    return ensureFixedLines(normalizeV2(rawEx));
   }
   const ex = cloneDefaults();
   const findGroup = id => ex.groups.find(g=>g.id===id);
@@ -412,7 +439,7 @@ function ypBudgetMigrateEx(rawEx, fallbackMonthlyExp){
         });
       }
     });
-    return ensureHousingRent(ex);
+    return ensureFixedLines(ex);
   }
 
   /* Legacy v1 { freq, items, yearly } */
@@ -458,7 +485,7 @@ function ypBudgetMigrateEx(rawEx, fallbackMonthlyExp){
       it.period = isYr ? 'year' : 'week';
       it.amount = isYr ? cleanNum(raw) : cleanNum(toWeekNum(raw, oldFreq));
     });
-    return ensureHousingRent(ex);
+    return ensureFixedLines(ex);
   }
 
   /* Bare fallback from G.income.exp monthly lump */
@@ -471,7 +498,7 @@ function ypBudgetMigrateEx(rawEx, fallbackMonthlyExp){
       ot.amount = cleanNum(toWeekNum(mo, 'month'));
     }
   }
-  return ensureHousingRent(ex);
+  return ensureFixedLines(ex);
 }
 
 function ypBudgetEnsureEx(g){
@@ -479,7 +506,7 @@ function ypBudgetEnsureEx(g){
   if(!root) return null;
   if(!root.income) return null;
   if(root.income.ex && root.income.ex.v === 2 && Array.isArray(root.income.ex.groups)){
-    ensureHousingRent(root.income.ex);
+    ensureFixedLines(root.income.ex);
     return root.income.ex;
   }
   if(root.income.ex || (+root.income.exp > 0)){
@@ -1498,7 +1525,7 @@ function openEditSheet(gid, iid){
     <div class="yp-b-chips yp-b-leads" id="yp-b-leads" role="group" aria-label="Remind Me When"${remind?'':' hidden'}>${Object.keys(leads).map(k=>`<button type="button" class="yp-b-chip" data-lead="${k}" aria-pressed="${leadSet.indexOf(k)>=0?'true':'false'}">${esc(leads[k].label)}</button>`).join('')}</div>
     <p class="yp-b-err" id="yp-b-err" role="alert"></p>
     <button class="yp-b-cta" id="yp-b-item-save" type="button">Save</button>
-    ${isAdd ? '' : '<button class="yp-b-del-link" id="yp-b-item-del" type="button">Delete Item</button>'}`;
+    ${isAdd || !ypBudgetCanDelete(item) ? '' : '<button class="yp-b-del-link" id="yp-b-item-del" type="button">Delete Item</button>'}`;
   body.append(scrim, sh);
   try{ ypSheetFollowKeyboard(sh); }catch(e){}
   requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
@@ -1786,7 +1813,7 @@ function openItemSheet(mode, gid, iid){
     </div>
     <div class="yp-b-foot">
       <button class="yp-b-cta" id="yp-b-item-save" type="button">Save</button>
-      ${isEdit ? '<button class="yp-b-btn-delete" id="yp-b-item-del" type="button">Delete Item</button>' : ''}
+      ${isEdit && ypBudgetCanDelete(item) ? '<button class="yp-b-btn-delete" id="yp-b-item-del" type="button">Delete Item</button>' : ''}
     </div>`;
 
   const nameIn = bEl('yp-b-name');
