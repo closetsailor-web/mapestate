@@ -210,10 +210,26 @@ function indBox(d,onChange){
 }
 function occSection(sec){
   var c=career(),o=c.occupation;
-  sec.appendChild(el('h3','yp-cr-h','What do you do?'));
-  if(o && o.kind==='list' && !OCC) loadOcc().then(function(){render();});
-  if(o) sec.appendChild(occBox(o,true));
+  var head=el('div','yp-cr-occ-head');
+  head.appendChild(el('h3','yp-cr-h','What do you do?'));
   var open=o?!!ui.occOpen:true;
+  if(o&&!open){
+    var a=el('a','yp-link','Change');a.href='#';a.id='yp-cr-occOpen';a.setAttribute('aria-label','Change your occupation');
+    a.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      ui.occOpen=true;render();
+      var body=document.getElementById('yp-cr-body');
+      var t=(body&&body.querySelector('#yp-cr-occ h3.yp-cr-h'))||document.getElementById('yp-occ-search')||document.getElementById('yp-cr-occ');
+      if(body&&t){
+        var br=body.getBoundingClientRect(),tr=t.getBoundingClientRect();
+        body.scrollTop=Math.max(0,body.scrollTop+(tr.top-br.top)-8);
+      }else if(t&&t.scrollIntoView)t.scrollIntoView({block:'start'});
+    });
+    head.appendChild(a);
+  }
+  sec.appendChild(head);
+  if(o && o.kind==='list' && !OCC) loadOcc().then(function(){render();});
+  if(o&&!open) sec.appendChild(occBox(o,false));
   if(open){
     occSearch(sec);occBrowse(sec);
   }
@@ -351,6 +367,10 @@ function css(){
     P+'.yp-cr-back .yp-b-copy strong{font-weight:600;color:#0a3a8c}',
     P+'.yp-cr-row.yp-cr-on .yp-b-copy strong{font-weight:600;color:#0a3a8c}',
     P+'.yp-cr-tree>.yp-cr-row:first-child{border-top:0}',
+    P+'.yp-cr-occ-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}',
+    P+'.yp-cr-occ-head h3.yp-cr-h{margin:14px 0 8px}',
+    P+'.yp-cr-sec:first-child .yp-cr-occ-head h3.yp-cr-h{margin-top:4px}',
+    P+'.yp-cr-occ-head .yp-link{flex:none;font-size:15px;font-weight:700;line-height:1.25;padding:8px 0 8px 12px}',
     P+'.yp-cr-chosen{position:relative;margin:0 0 8px;padding:10px 12px 22px}',
     P+'.yp-cr-chosen>b{white-space:normal;font-size:20px;line-height:1.2;margin:2px 0 4px}',
     P+'.yp-cr-chosen .bnote{font-size:12px;line-height:1.35}',
