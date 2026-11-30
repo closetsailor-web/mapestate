@@ -618,6 +618,8 @@ function ypBudgetInjectCss(){
   padding:2px 4px; margin:0 0 8px; box-shadow:none;
 }
 .yp-b-group.closed { padding-bottom:2px; }
+/* Opened category: same fill and thin edge as the Living Arrangement section boxes (.yp-own-card). Inset edge so the box doesn't shift. */
+.yp-b-group.open { background:#f6f8fb; box-shadow:inset 0 0 0 1px rgba(20,33,61,.08); }
 .yp-b-group.closed .yp-b-items { display:none; }
 .yp-b-group-h {
   width:100%; border:0; background:transparent; display:flex; align-items:center;
