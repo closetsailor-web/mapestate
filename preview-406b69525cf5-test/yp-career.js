@@ -311,7 +311,7 @@ function profTickets(sec){profNames(sec,LISTS.tickets);}
 function profLicences(sec){profNames(sec,LISTS.licenses);}
 
 var SCREENS={
-  occ:{title:'Current Occupation',parts:[['yp-cr-occ',occSection],['yp-cr-ind',indSection]]},
+  occ:{title:'Occupation & Industry',parts:[['yp-cr-occ',occSection],['yp-cr-ind',indSection]]},
   held:{title:'Tickets and Licences',parts:[['yp-cr-tickets',ticketSection],['yp-cr-licences',licenceSection]]},
   profile:{title:'Career Profile',parts:[['yp-prof-occ',profOcc],['yp-prof-ind',profInd],['yp-prof-tickets',profTickets],['yp-prof-licences',profLicences]]}
 };
