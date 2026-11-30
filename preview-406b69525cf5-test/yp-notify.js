@@ -1116,19 +1116,22 @@ function ypOpenMoneyCheckIn(week){
     hero.append(num);
   }
   card.appendChild(hero);
+  /* A real bill counts as set up only once it has a due date. Budget category rows with no date are not set up. */
+  const realBills=(typeof ypBillsRealList==='function'?ypBillsRealList():[]);
+  const hasBills=realBills.some(it=>!!ypBillParseDate(it&&it.dueDate));
+  const noneDue=!review.due;
   const bud=document.createElement('section');
   bud.className='yp-pay-sec';
   bud.id='yp-money-checkin-budget';
   const budTitle=document.createElement('h3');
   budTitle.className='yp-pay-title';
   budTitle.id='yp-money-checkin-budget-title';
-  budTitle.textContent='Did You Stay In Your Budget?';
+  if(!hasBills)budTitle.textContent='Would You Like To Set Up Your Bills Now?';
+  else if(noneDue){
+    budTitle.textContent='No bills due';
+    bud.classList.add('yp-checkin-none-due');
+  }else budTitle.textContent='Did You Stay On Top Of Your Bills?';
   bud.appendChild(budTitle);
-  const budHint=document.createElement('p');
-  budHint.className='yp-pay-hint';
-  budHint.id='yp-money-checkin-budget-hint';
-  budHint.textContent='This is just for you. There is no right or wrong answer.';
-  bud.appendChild(budHint);
   const actions=document.createElement('div');
   actions.className='yp-checkin-actions';
   const rec=ypHabitsCheckInRecord(target.start)||{};
@@ -1174,7 +1177,7 @@ function ypOpenMoneyCheckIn(week){
     f.addEventListener('change',()=>{saveNote();paintHistory();});
     f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();f.blur();}});
     const go=document.createElement('button');
-    go.type='button';go.className='hwb';go.id='yp-money-checkin-review';go.textContent='Review Budget';
+    go.type='button';go.className='hwb';go.id='yp-money-checkin-review';go.textContent='Review Bills';
     go.addEventListener('click',e=>{
       e.preventDefault();
       openBudget();
@@ -1210,7 +1213,7 @@ function ypOpenMoneyCheckIn(week){
       const mark=document.createElement('span');
       mark.className='yp-checkin-meta '+(r.budget?'yp-checkin-tick':'yp-checkin-cross');
       mark.textContent=r.budget?'\u2713':'\u2715';
-      mark.setAttribute('aria-label',r.budget?'Stayed in budget':'Did not stay in budget');
+      mark.setAttribute('aria-label',r.budget?'Stayed on top of your bills':'Did not stay on top of your bills');
       mark.setAttribute('role','img');
       row.append(name,mark);
       if(typeof r.note==='string'&&r.note.trim()){
@@ -1224,17 +1227,26 @@ function ypOpenMoneyCheckIn(week){
   };
   const yes=document.createElement('button');
   yes.type='button';yes.className='hwb';yes.id='yp-money-checkin-yes';yes.textContent='Yes';
-  yes.addEventListener('click',e=>{e.preventDefault();answer(true);});
   const no=document.createElement('button');
   no.type='button';no.className='hwx';no.id='yp-money-checkin-no';no.textContent='No';
-  no.addEventListener('click',e=>{e.preventDefault();answer(false);});
-  actions.append(yes,no);
-  bud.appendChild(actions);
-  noteWrap.hidden=true;
-  bud.appendChild(noteWrap);
+  if(!hasBills){
+    yes.addEventListener('click',e=>{e.preventDefault();openBudget();});
+    no.addEventListener('click',e=>{e.preventDefault();shut({dismiss:true});});
+    actions.append(yes,no);
+    bud.appendChild(actions);
+  }else if(!noneDue){
+    yes.addEventListener('click',e=>{e.preventDefault();answer(true);});
+    no.addEventListener('click',e=>{e.preventDefault();answer(false);});
+    actions.append(yes,no);
+    bud.appendChild(actions);
+    noteWrap.hidden=true;
+    bud.appendChild(noteWrap);
+  }
   card.appendChild(bud);
-  if(rec.budget===true||rec.budget===false)paintChosen();
-  if(rec.budget===false)showNote();
+  if(hasBills&&!noneDue){
+    if(rec.budget===true||rec.budget===false)paintChosen();
+    if(rec.budget===false)showNote();
+  }
   paintHistory();
   card.appendChild(hist);
   const close=document.createElement('button');
@@ -1491,6 +1503,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-money-checkin .yp-pay-hint{margin:8px 0 0;font:400 15px/1.5 Inter,system-ui,sans-serif;color:#14213d;text-align:left}
 #yp-money-checkin .yp-pay-sec{margin:18px 0 8px}
 #yp-money-checkin .yp-pay-title{margin:0 0 8px;font:600 16px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
+#yp-money-checkin .yp-checkin-none-due .yp-pay-title{text-align:center}
 #yp-money-checkin .yp-checkin-summary{margin:0 0 10px;font:500 15px/1.45 Inter,system-ui,sans-serif;color:#14213d}
 #yp-money-checkin .yp-checkin-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:2px;padding:10px 0;border-bottom:1px solid #e3e8f0}
 #yp-money-checkin .yp-checkin-name{margin:0;font:400 16px/1.35 Inter,system-ui,sans-serif;color:#14213d;overflow-wrap:anywhere}
