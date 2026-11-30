@@ -1,17 +1,16 @@
 /* Your Plot — Reality > Career > Occupation.
- * Occupation list and industry divisions are bundled files (data/career/*.json), fetched once like the
+ * Occupation list is a bundled file (data/career/occupations.json), fetched once like the
  * suburb list. Search is over the bundled occupation names only. Nothing is sent anywhere.
+ * Industry is no longer in the game. An older G.career.industry value is left in the save and is not shown or edited.
  * Save fields (in G, persisted by save()):
  *   G.career.occupation  {kind:'list',code,name,chain:[{level,code,name} x5]} or {kind:'suggestion',name}
- *   G.career.industry    {kind:'list',code,name,chain:[{level:'Division',code,name}]}
- *                        (an older {kind:'suggestion',name} may still be saved; it can no longer be typed)
  *   G.career.tickets     [{id,name,at}]  player-typed only
  *   G.career.licenses    [{id,name,at}]  player-typed only
  * A typed occupation is kept as a suggestion on this device only. It is never added to the list. */
 (function(){
 'use strict';
-var OCC=null,OCC_LOADING=null,IND=null,IND_LOADING=null;
-var ui={screen:'occ',occOpen:null,indOpen:null,path:[],ticketEdit:null,licenceEdit:null};
+var OCC=null,OCC_LOADING=null;
+var ui={screen:'occ',occOpen:null,path:[],ticketEdit:null,licenceEdit:null};
 
 function career(){
   if(typeof G==='undefined'||!G)return {occupation:null,industry:null,tickets:[],licenses:[]};
@@ -46,15 +45,6 @@ function loadOcc(){
   }).catch(function(){OCC_LOADING=null;return null;});
   return OCC_LOADING;
 }
-function loadInd(){
-  if(IND)return Promise.resolve(IND);if(IND_LOADING)return IND_LOADING;
-  IND_LOADING=fetch('data/career/industries.json').then(function(r){return r.ok?r.json():null;}).then(function(o){
-    if(!o||!Array.isArray(o.d))throw new Error('no list');
-    var by={};o.d.forEach(function(d){by[d[0]]={code:d[0],name:d[1]};});
-    IND={list:o.d.map(function(d){return by[d[0]];}),by:by,shares:o.s||{}};return IND;
-  }).catch(function(){IND_LOADING=null;return null;});
-  return IND_LOADING;
-}
 function key(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 
 /* Same ranking as suburb search: exact, starts with, a word starts with. Occupations only. */
@@ -80,24 +70,6 @@ function suggestOcc(text){
   career().occupation={kind:'suggestion',name:name,at:Date.now()};
   store();ui.occOpen=false;ui.path=[];render();
 }
-function pickInd(code){
-  var d=IND&&IND.by[code];if(!d)return;
-  career().industry={kind:'list',code:d.code,name:d.name,chain:[{level:'Division',code:d.code,name:d.name}],at:Date.now()};
-  store();ui.indOpen=false;render();
-}
-function indMatches(text){
-  var q=key(text);if(q.length<2||!IND)return [];
-  var out=[];
-  IND.list.forEach(function(d){var k=key(d.name),r=-1;if(k===q)r=0;else if(k.indexOf(q)===0)r=1;else if(k.split(' ').some(function(w){return w.indexOf(q)===0;}))r=2;if(r>=0)out.push({d:d,r:r});});
-  out.sort(function(a,b){return a.r-b.r||a.d.name.localeCompare(b.d.name);});
-  return out.slice(0,8).map(function(x){return x.d;});
-}
-function indSuggestions(){
-  var o=career().occupation;if(!IND||!o||o.kind!=='list')return [];
-  var s=IND.shares[o.code]||[];
-  return s.slice(0,8).map(function(x){return IND.by[x[0]];}).filter(Boolean);
-}
-
 /* ---------- DOM helpers ---------- */
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 var CHEV='<svg class="yp-b-chev yp-cr-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -147,32 +119,6 @@ function occSearch(host){
   if(!OCC)loadOcc().then(function(){if(input.isConnected&&input.value.trim())run();});
 }
 
-/* Same search field as the occupation search, over the 19 industry divisions only. No own-industry entry. */
-function indSearch(host){
-  var wrap=el('div','yp-cr-searchwrap');
-  var input=el('input','yp-cr-search');input.id='yp-ind-search';input.type='text';input.maxLength=100;input.autocomplete='off';input.setAttribute('autocorrect','off');input.setAttribute('autocapitalize','words');input.spellcheck=false;input.enterKeyHint='search';
-  input.placeholder='Search your industry';input.setAttribute('aria-label','Search your industry');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls','yp-ind-matches');input.setAttribute('aria-expanded','false');
-  var box=el('div','yp-cr-sugg');box.id='yp-ind-matches';box.setAttribute('role','listbox');box.setAttribute('aria-label','Industry suggestions');
-  var status=el('p','yp-cr-status');status.id='yp-ind-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  var items=[],active=-1;
-  function paint(){[].forEach.call(box.children,function(b,i){b.classList.toggle('on',i===active);b.setAttribute('aria-selected',i===active?'true':'false');});}
-  function run(){
-    var text=input.value.trim();active=-1;items=indMatches(text);box.replaceChildren();
-    items.forEach(function(d,i){var b=el('button',null,d.name);b.type='button';b.id='yp-ind-opt-'+i;b.setAttribute('role','option');b.dataset.code=d.code;b.addEventListener('click',function(){pickInd(d.code);});box.appendChild(b);});
-    input.setAttribute('aria-expanded',items.length?'true':'false');
-    if(text.length<2){status.textContent=text?'Keep typing\u2026':'';return;}
-    if(!IND){status.textContent='Loading\u2026';return;}
-    if(items.length){status.textContent='';return;}
-    status.textContent='No matching industry.';
-  }
-  input.addEventListener('input',run);
-  input.addEventListener('keydown',function(e){
-    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&items.length){e.preventDefault();active=e.key==='ArrowDown'?(active+1)%items.length:(active-1+items.length)%items.length;paint();return;}
-    if(e.key==='Enter'&&items.length){e.preventDefault();pickInd(items[active>=0?active:0].code);}
-  });
-  wrap.append(input,box,status);host.appendChild(wrap);
-}
-
 function occBrowse(host){
   var list=el('div','yp-cr-tree');list.id='yp-occ-tree';
   if(!OCC){list.appendChild(el('p','yp-cr-status','Loading…'));host.appendChild(list);return;}
@@ -195,9 +141,6 @@ function occBox(o,onChange){
   var n=o.kind==='list'&&OCC&&OCC.by[o.code];
   if(n&&n.overview) notes=[n.overview].concat(notes);
   return chosenBox('Your Occupation',o.name,notes,'occOpen',onChange);
-}
-function indBox(d,onChange){
-  return chosenBox('Your Industry',d.name,d.kind==='suggestion'?['Your own entry']:null,'indOpen',onChange);
 }
 function occSection(sec){
   var c=career(),o=c.occupation;
@@ -224,26 +167,6 @@ function occSection(sec){
   if(open){
     occSearch(sec);occBrowse(sec);
   }
-}
-
-function indSection(sec){
-  var c=career(),d=c.industry;
-  sec.appendChild(el('h3','yp-cr-h','Industry'));
-  if(d)sec.appendChild(indBox(d,true));
-  var open=d?!!ui.indOpen:true;if(!open)return;
-  if(!IND){sec.appendChild(el('p','yp-cr-status','Loading…'));return;}
-  indSearch(sec);
-  var sug=indSuggestions();
-  if(sug.length){
-    sec.appendChild(el('h4','yp-cr-sub','Suggested for Your Occupation'));
-    var s=el('div','yp-cr-sugg yp-cr-indsugg');s.id='yp-ind-suggestions';
-    sug.forEach(function(x){var b=el('button',d&&d.code===x.code?'on':null,x.name);b.type='button';b.dataset.code=x.code;b.addEventListener('click',function(){pickInd(x.code);});s.appendChild(b);});
-    sec.appendChild(s);
-  }
-  sec.appendChild(el('h4','yp-cr-sub','All Industries'));
-  var list=el('div','yp-cr-tree');list.id='yp-ind-list';
-  IND.list.forEach(function(x){var b=row(x.name,{on:d&&d.code===x.code,run:function(){pickInd(x.code);}});b.dataset.code=x.code;list.appendChild(b);});
-  sec.appendChild(list);
 }
 
 var LISTS={
@@ -301,19 +224,13 @@ function profOcc(sec){
   if(o)sec.appendChild(occBox(o,ypOpenOccupation));
   else sec.appendChild(el('p','yp-cr-hint','No occupation saved yet.'));
 }
-function profInd(sec){
-  var d=career().industry;
-  sec.appendChild(el('h3','yp-cr-h','Industry'));
-  if(d)sec.appendChild(indBox(d,ypOpenOccupation));
-  else sec.appendChild(el('p','yp-cr-hint','No industry saved yet.'));
-}
 function profTickets(sec){profNames(sec,LISTS.tickets);}
 function profLicences(sec){profNames(sec,LISTS.licenses);}
 
 var SCREENS={
-  occ:{title:'Occupation & Industry',parts:[['yp-cr-occ',occSection],['yp-cr-ind',indSection]]},
+  occ:{title:'Occupation',parts:[['yp-cr-occ',occSection]]},
   held:{title:'Tickets and Licences',parts:[['yp-cr-tickets',ticketSection],['yp-cr-licences',licenceSection]]},
-  profile:{title:'Career Profile',parts:[['yp-prof-occ',profOcc],['yp-prof-ind',profInd],['yp-prof-tickets',profTickets],['yp-prof-licences',profLicences]]}
+  profile:{title:'Career Profile',parts:[['yp-prof-occ',profOcc],['yp-prof-tickets',profTickets],['yp-prof-licences',profLicences]]}
 };
 
 function render(){
@@ -323,7 +240,7 @@ function render(){
   body.replaceChildren();
   (SCREENS[ui.screen]||SCREENS.occ).parts.forEach(function(p){var s=el('section','yp-cr-sec');s.id=p[0];p[1](s);body.appendChild(s);});
   body.scrollTop=keep;
-  if(focusId==='yp-occ-search'||focusId==='yp-ind-search'){var i=document.getElementById(focusId);if(i)i.focus();}
+  if(focusId==='yp-occ-search'){var i=document.getElementById(focusId);if(i)i.focus();}
 }
 
 function css(){
@@ -380,7 +297,7 @@ function openCareer(screen){
   if(typeof ypUseHome==='function')ypUseHome();
   ['yp-living','yp-property-menu','yp-section-menu','yp-soon'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});
   document.documentElement.classList.remove('yp-menu-open');
-  ui.screen=SCREENS[screen]?screen:'occ';ui.occOpen=null;ui.indOpen=null;ui.path=[];ui.ticketEdit=null;ui.licenceEdit=null;career();
+  ui.screen=SCREENS[screen]?screen:'occ';ui.occOpen=null;ui.path=[];ui.ticketEdit=null;ui.licenceEdit=null;career();
   var panel=el('div');panel.id='yp-living';panel.dataset.ypFin='career';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','yp-cr-title');
   var card=el('div','card yp-listing');card.addEventListener('click',function(e){e.stopPropagation();});
   card.appendChild(ypCardHeader({title:SCREENS[ui.screen].title,titleId:'yp-cr-title',id:'yp-cr-x',onClose:shut}));
@@ -392,7 +309,7 @@ function openCareer(screen){
   document.body.appendChild(panel);
   if(typeof ypFitWhereToScreen==='function')ypFitWhereToScreen(panel);
   render();
-  Promise.all([loadOcc(),loadInd()]).then(function(){if(body.isConnected)render();});
+  loadOcc().then(function(){if(body.isConnected)render();});
   return panel;
 }
 function ypOpenOccupation(){return openCareer('occ');}
