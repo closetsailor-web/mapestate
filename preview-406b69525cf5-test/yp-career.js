@@ -4,8 +4,14 @@
  * Industry is no longer in the game. An older G.career.industry value is left in the save and is not shown or edited.
  * Save fields (in G, persisted by save()):
  *   G.career.occupation  {kind:'list',code,name,chain:[{level,code,name} x5]} or {kind:'suggestion',name}
- *   G.career.tickets     [{id,name,at}]  player-typed only
- *   G.career.licenses    [{id,name,at}]  player-typed only
+ *   G.career.tickets     [{id,name,at,expires,remind,leads,lead}]  player-typed only
+ *   G.career.licenses    [{id,name,at,expires,remind,leads,lead}]  player-typed only
+ *     expires  'YYYY-MM-DD' or null (no expiry date set)
+ *     remind   true when Remind Me is on; leads is any mix of EXP_LEADS keys (w3, w2, w1), lead is the first one.
+ *     Older saves with bill keys: 'week' becomes 'w1'; '3days' and 'day' are dropped; nothing left gives ['w1'].
+ *     Items saved before expiry dates have only {id,name,at} and still work.
+ * Expiry reminders use the 'expiryDue' notify type. yp-notify.js calls ypCareerExpirySync / ypCareerExpiryFire;
+ * a career save runs the sync too. Nothing here is added to Budget and Bills.
  * A typed occupation is kept as a suggestion on this device only. It is never added to the list. */
 (function(){
 'use strict';
@@ -19,9 +25,105 @@ function career(){
   if(!Array.isArray(G.career.licenses))G.career.licenses=[];
   if(!('occupation' in G.career))G.career.occupation=null;
   if(!('industry' in G.career))G.career.industry=null;
+  G.career.tickets.concat(G.career.licenses).forEach(expMigrate);
   return G.career;
 }
-function store(){try{if(typeof save==='function')save();}catch(e){}}
+function store(){try{ypCareerExpirySync();}catch(e){}try{if(typeof save==='function')save();}catch(e){}}
+
+/* ---------- Expiry dates and reminders (same engine as bill reminders in yp-notify.js) ---------- */
+var EXP_TYPE='expiryDue';
+var BELL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+var E_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var E_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function expParse(iso){var m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3],12);return (d.getMonth()===+m[2]-1&&d.getDate()===+m[3])?d:null;}
+function expToday(){
+  try{if(typeof ypBrisbaneYmd==='function')return ypBrisbaneYmd(Date.now());}catch(e){}
+  var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+/* Tickets and Licences have their own lead times (not the Budget and Bills ones) */
+var EXP_LEADS={w3:{label:'21 Days Prior',ms:21*86400000},w2:{label:'14 Days Prior',ms:14*86400000},w1:{label:'7 Days Prior',ms:7*86400000}};
+var EXP_OLD_LEADS=['week','3days','day'];
+function expLeadDefs(){return EXP_LEADS;}
+function expLeads(t){
+  var raw=(t&&Array.isArray(t.leads)?t.leads:[]).map(function(k){return k==='week'?'w1':k;});
+  var out=Object.keys(EXP_LEADS).filter(function(k){return raw.indexOf(k)>=0;});return out.length?out:['w1'];
+}
+/* Older items saved with bill lead keys get the new keys on load, sync and save */
+function expMigrate(t){
+  if(!t||!(Array.isArray(t.leads)||t.lead))return;
+  var ls=expLeads(t);
+  if(!Array.isArray(t.leads)||t.leads.join()!==ls.join()||t.lead!==ls[0]){t.leads=ls;t.lead=ls[0];}
+}
+/* Row and Career Profile wording, like bDueText in yp-budget.js */
+function expText(iso){
+  var d=expParse(iso),t=expParse(expToday());if(!d||!t)return '';
+  var days=Math.round((d-t)/86400000),yr=d.getFullYear()!==t.getFullYear()?' '+d.getFullYear():'';
+  if(days===0)return 'Expires Today';
+  if(days>0&&days<7)return 'Expires '+E_DAYS[d.getDay()];
+  if(days>0)return 'Expires '+d.getDate()+' '+E_MONTHS[d.getMonth()]+yr;
+  return 'Expired '+d.getDate()+' '+E_MONTHS[d.getMonth()]+yr;
+}
+function expSub(t){
+  if(!t||!expParse(t.expires))return null;
+  var sm=el('small','yp-b-due');
+  if(t.remind)sm.insertAdjacentHTML('beforeend',BELL_SVG);
+  sm.appendChild(el('span',null,expText(t.expires)));
+  return sm;
+}
+/* Notification line, like ypBillsRemindText: 'White Card Expires Tue 12 Jan' */
+function expMsg(t,past){
+  var label=(typeof ypBillDateLabel==='function'&&ypBillDateLabel(t.expires))||t.expires;
+  var when=String(label||'').replace(/,?\s*\d{4}\s*$/,'').trim();
+  var name=(typeof ypTitleCase==='function'?ypTitleCase(t.name):String(t.name||''))||'Licence';
+  return name+(past?' Expired ':' Expires ')+when;
+}
+function expItems(){var c=career();return c.tickets.concat(c.licenses).filter(function(t){return t&&t.id;});}
+function expCancel(id){
+  if(typeof ypNotifyCancel!=='function'||!id)return;
+  ypNotifyCancel(EXP_TYPE,id);
+  Object.keys(expLeadDefs()).concat(EXP_OLD_LEADS).forEach(function(k){ypNotifyCancel(EXP_TYPE,id+'@'+k);});
+}
+/* In-app notice when a chosen lead time has come, or one notice for a missed expiry (like ypBillsFireOccurrence) */
+function ypCareerExpiryFire(){
+  if(typeof G==='undefined'||!G||typeof ypNotifyEvent!=='function'||typeof ypBillDueWall!=='function')return;
+  if(typeof ypNotifyTypeOn==='function'&&!ypNotifyTypeOn(EXP_TYPE))return;
+  var n=typeof ypNotifyState==='function'?ypNotifyState():null,fired=(n&&n.fired)||{},defs=expLeadDefs(),today=expToday();
+  expItems().forEach(function(t){
+    if(!t.remind||!expParse(t.expires))return;
+    var wall=ypBillDueWall(t.expires);if(!Number.isFinite(wall))return;
+    var base=EXP_TYPE+':'+t.id+':'+t.expires,leads=expLeads(t);
+    var keyOf=function(k){return base+'@'+k;},sent=function(k){return !!fired[keyOf(k)]||(k==='w1'&&!!fired[base+'@week']);};
+    if(t.expires<today){
+      if(fired[base]||leads.some(sent))return;
+      ypNotifyEvent(EXP_TYPE,expMsg(t,true),t.id,{key:base});return;
+    }
+    var now=Date.now(),due=leads.filter(function(k){return now>=wall-defs[k].ms;});
+    if(!due.length)return;
+    var pick=due.reduce(function(a,k){return defs[k].ms<defs[a].ms?k:a;},due[0]),changed=false;
+    due.forEach(function(k){if(k!==pick&&!fired[keyOf(k)]&&n){n.fired[keyOf(k)]=1;changed=true;}});
+    if(sent(pick)){if(changed&&typeof save==='function')save();return;}
+    ypNotifyEvent(EXP_TYPE,expMsg(t,false),t.id,{key:keyOf(pick)});
+  });
+}
+/* Device notifications, like ypBillsScheduleAll: one per chosen lead still ahead, else at the expiry date */
+function ypCareerExpirySync(){
+  if(typeof G==='undefined'||!G||typeof ypNotifySchedule!=='function'||typeof ypBillDueWall!=='function')return;
+  try{ypCareerExpiryFire();}catch(e){}
+  var items=expItems(),ids={},defs=expLeadDefs();
+  items.forEach(function(t){ids[t.id]=1;});
+  var n=typeof ypNotifyState==='function'?ypNotifyState():null;
+  if(n&&n.schedules)Object.keys(n.schedules).forEach(function(k){var s=n.schedules[k];if(s&&s.type===EXP_TYPE&&!ids[s.id])ypNotifyCancel(EXP_TYPE,s.key);});
+  items.forEach(function(t){
+    expCancel(t.id);
+    if(!t.remind||!expParse(t.expires)||(typeof ypNotifyTypeOn==='function'&&!ypNotifyTypeOn(EXP_TYPE)))return;
+    try{
+      var wall=ypBillDueWall(t.expires);if(!Number.isFinite(wall))return;
+      var msg=expMsg(t,false),label=(typeof YP_NOTIFY_TYPES!=='undefined'&&YP_NOTIFY_TYPES[EXP_TYPE]&&YP_NOTIFY_TYPES[EXP_TYPE].label)||'Expiry Due',any=false,now=Date.now();
+      expLeads(t).forEach(function(k){var at=wall-defs[k].ms;if(at>now+1000){any=true;ypNotifySchedule(EXP_TYPE,t.id+'@'+k,at,label,msg,t.id);}});
+      if(!any&&wall>now+1000)ypNotifySchedule(EXP_TYPE,t.id,wall,label,msg,t.id);
+    }catch(e){}
+  });
+}
 
 function loadOcc(){
   if(OCC)return Promise.resolve(OCC);if(OCC_LOADING)return OCC_LOADING;
@@ -136,11 +238,14 @@ function occBrowse(host){
   host.appendChild(list);
 }
 
-function occBox(o,onChange){
+function occNotes(o){
   var notes=o.kind==='list'?(o.chain||[]).slice(0,-1).map(function(x){return x.name;}):['Your own entry'];
   var n=o.kind==='list'&&OCC&&OCC.by[o.code];
   if(n&&n.overview) notes=[n.overview].concat(notes);
-  return chosenBox('Your Occupation',o.name,notes,'occOpen',onChange);
+  return notes;
+}
+function occBox(o,onChange){
+  return chosenBox('Your Occupation',o.name,occNotes(o),'occOpen',onChange);
 }
 function occSection(sec){
   var c=career(),o=c.occupation;
@@ -178,25 +283,60 @@ function heldSection(sec,L){
   sec.appendChild(el('h3','yp-cr-h',L.title));
   var list=el('div','yp-cr-tree');list.id=L.idp+'-list';
   if(!items.length&&ui[L.edit]==null)list.appendChild(el('p','yp-cr-hint','Add any '+L.plural+' you hold.'));
-  items.forEach(function(t){if(ui[L.edit]===t.id)return;var b=row(t.name,{run:function(){ui[L.edit]=t.id;render();}});b.dataset.tid=t.id;b.setAttribute('aria-label','Edit '+t.name);list.appendChild(b);});
+  items.forEach(function(t){if(ui[L.edit]===t.id)return;var b=row(t.name,{run:function(){ui[L.edit]=t.id;render();}});b.dataset.tid=t.id;b.setAttribute('aria-label','Edit '+t.name);var sub=expSub(t);if(sub)b.querySelector('.yp-b-copy').appendChild(sub);list.appendChild(b);});
   if(ui[L.edit]!=null){
     var editing=items.find(function(t){return t.id===ui[L.edit];});
     var f=el('div','yp-cr-edit');
     var lab=el('label','yp-cr-sub',(editing?'Edit ':'Add ')+L.one);lab.htmlFor=L.idp+'-name';
     var input=el('input','yp-cr-search');input.id=L.idp+'-name';input.type='text';input.maxLength=80;input.autocomplete='off';input.setAttribute('autocapitalize','words');input.placeholder=L.one+' name';input.value=editing?editing.name:'';
     var err=el('p','yp-cr-status');err.id=L.idp+'-err';
+    /* Expiry Date: the Budget and Bills date button and calendar */
+    var dLab=el('label','yp-cr-sub','Expiry Date');dLab.htmlFor=L.idp+'-date-btn';
+    var dHead=el('div','yp-cr-occ-head');dHead.appendChild(dLab);
+    if(editing){
+      var ren=el('a','yp-link','Renewed');ren.href='#';ren.id=L.idp+'-renewed';ren.setAttribute('aria-label','Renewed, enter the new expiry date');
+      ren.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dBtn.click();});
+      dHead.appendChild(ren);
+    }
+    var dWrap=el('div','yp-bill-date-wrap yp-b-date');
+    var dIn=el('input');dIn.type='hidden';dIn.id=L.idp+'-date';dIn.value=editing&&expParse(editing.expires)?editing.expires:'';
+    var dBtn=el('button','yp-b-date-btn');dBtn.type='button';dBtn.id=L.idp+'-date-btn';dBtn.setAttribute('aria-haspopup','dialog');dBtn.setAttribute('aria-label','Expiry Date');
+    dBtn.appendChild(el('span','yp-b-date-txt','Not Set'));
+    dWrap.append(dIn,dBtn);
+    if(typeof ypBindDateField==='function')ypBindDateField({dateIn:dIn,dateWrap:dWrap,dateBtn:dBtn,errEl:err,host:document.getElementById('yp-living')||document.body});
+    dBtn.addEventListener('click',function(){var cal=document.querySelector('#yp-cal-scrim .yp-cal');if(cal)cal.setAttribute('aria-label','Choose Expiry Date');});
+    /* Remind Me: the Budget and Bills switch and lead chips */
+    var remind=!!(editing&&editing.remind),leadSet=expLeads(editing||{}),defs=expLeadDefs();
+    var rRow=el('div','yp-b-remind');
+    var rLab=el('span','yp-b-remind-lab','Remind Me');rLab.id=L.idp+'-remind-lab';
+    var sw=el('button','switch'+(remind?' on':''));sw.type='button';sw.id=L.idp+'-remind';sw.setAttribute('aria-labelledby',rLab.id);sw.setAttribute('aria-pressed',remind?'true':'false');
+    rRow.append(rLab,sw);
+    var chips=el('div','yp-b-chips yp-b-leads');chips.id=L.idp+'-leads';chips.setAttribute('role','group');chips.setAttribute('aria-label','Remind Me When');chips.hidden=!remind;
+    Object.keys(defs).forEach(function(k){
+      var cb=el('button','yp-b-chip',defs[k].label);cb.type='button';cb.dataset.lead=k;cb.setAttribute('aria-pressed',leadSet.indexOf(k)>=0?'true':'false');
+      cb.addEventListener('click',function(){var i=leadSet.indexOf(k);if(i>=0)leadSet.splice(i,1);else leadSet.push(k);cb.setAttribute('aria-pressed',String(i<0));err.textContent='';});
+      chips.appendChild(cb);
+    });
+    sw.addEventListener('click',function(){remind=!remind;sw.classList.toggle('on',remind);sw.setAttribute('aria-pressed',String(remind));chips.hidden=!remind;err.textContent='';});
     var saveB=el('button','yp-b-cta','Save');saveB.type='button';saveB.id=L.idp+'-save';
     saveB.addEventListener('click',function(){
       var name=input.value.replace(/\s+/g,' ').trim().slice(0,80);
       if(name.length<2){err.textContent='Type a name first.';return;}
       if(c[L.key].some(function(t){return t.id!==ui[L.edit]&&key(t.name)===key(name);})){err.textContent='That one is already on your list.';return;}
-      if(editing)editing.name=name;else c[L.key].push({id:L.pre+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:name,at:Date.now()});
+      var expires=expParse(dIn.value)?dIn.value:null;
+      if(remind&&!expires){err.textContent='Set an expiry date to get a reminder.';dBtn.focus();return;}
+      var leadKeys=Object.keys(defs).filter(function(k){return leadSet.indexOf(k)>=0;});
+      if(remind&&!leadKeys.length){err.textContent='Pick at least one time to be reminded.';return;}
+      if(!leadKeys.length)leadKeys=['w1'];
+      var it=editing;
+      if(!it){it={id:L.pre+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:name,at:Date.now()};c[L.key].push(it);}
+      it.name=name;it.expires=expires;it.remind=remind;it.leads=leadKeys;it.lead=leadKeys[0];
       store();ui[L.edit]=null;render();
     });
     input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();saveB.click();}});
     var other=el('button','yp-b-btn-delete',editing?'Remove':'Cancel');other.type='button';other.id=L.idp+(editing?'-remove':'-cancel');
-    other.addEventListener('click',function(){if(editing){c[L.key]=c[L.key].filter(function(t){return t.id!==editing.id;});store();}ui[L.edit]=null;render();});
-    f.append(lab,input,err,saveB,other);list.appendChild(f);
+    other.addEventListener('click',function(){if(editing){try{expCancel(editing.id);}catch(e){}c[L.key]=c[L.key].filter(function(t){return t.id!==editing.id;});store();}ui[L.edit]=null;render();});
+    f.append(lab,input,dHead,dWrap,rRow,chips,err,saveB,other);list.appendChild(f);
     setTimeout(function(){if(!input.isConnected)return;input.focus();if(f.scrollIntoView)f.scrollIntoView({block:'center'});},0);
   }else{
     var add=el('button','yp-b-add-in');add.type='button';add.id=L.idp+'-add';add.innerHTML='<span class="yp-b-plus">'+PLUS+'</span>Add Item';
@@ -214,7 +354,7 @@ function profNames(sec,L){
   sec.appendChild(el('h3','yp-cr-h',L.title));
   if(!items.length){sec.appendChild(el('p','yp-cr-hint','No '+L.plural+' added yet.'));return;}
   var list=el('div','yp-cr-tree');list.id='yp-prof-'+L.key;
-  items.forEach(function(t){var b=row(t.name,{run:ypOpenTicketsLicences});b.dataset.tid=t.id;list.appendChild(b);});
+  items.forEach(function(t){var b=row(t.name,{run:ypOpenTicketsLicences});b.dataset.tid=t.id;var sub=expSub(t);if(sub)b.querySelector('.yp-b-copy').appendChild(sub);list.appendChild(b);});
   sec.appendChild(list);
 }
 function profOcc(sec){
@@ -285,6 +425,19 @@ function css(){
     P+'.yp-cr-chosen .yp-link{position:absolute;right:12px;bottom:8px;margin:0;font-size:12px;font-weight:700;line-height:1;text-decoration:underline}',
     P+'.yp-cr-edit{padding:8px 0 0}',
     P+'.yp-cr-edit .yp-b-cta{margin-top:10px}',
+    /* Same 22px under the reminder buttons as Budget and Bills, only while they are showing */
+    P+'.yp-cr-edit .yp-b-leads{margin-bottom:22px}',
+    /* Expiry Date button and Remind Me switch: same rule bodies as #sheet.yp-budget-sheet in yp-budget.js */
+    P+'.yp-cr-edit .yp-b-date-btn{-webkit-appearance:none;appearance:none;display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%;box-sizing:border-box;height:48px!important;min-height:48px!important;max-height:48px;margin:0!important;padding:0 14px!important;background:#f4f7fb!important;border:1px solid #dfe5ef!important;border-radius:16px!important;font:400 15px/1.2 Inter,system-ui,sans-serif!important;font-weight:400!important;color:#14213d;text-align:left;cursor:pointer;gap:0}',
+    P+'.yp-cr-edit .yp-b-date-btn:focus,'+P+'.yp-cr-edit .yp-b-date-btn:focus-visible{outline:none;border-color:#0a3a8c!important}',
+    P+'.yp-cr-edit .yp-b-date-txt{display:block;line-height:1.2}',
+    P+'.yp-cr-edit .yp-bill-date-empty .yp-b-date-txt{color:#5a6780}',
+    P+'.yp-cr-edit .yp-b-date input[type=hidden]{display:none}',
+    P+'.yp-cr-edit .yp-b-remind .switch{position:relative;width:50px;height:30px;border-radius:15px;background:#d5dbe6;border:0;cursor:pointer;flex:none}',
+    P+'.yp-cr-edit .yp-b-remind .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}',
+    P+'.yp-cr-edit .yp-b-remind .switch.on{background:#0a3a8c}',
+    P+'.yp-cr-edit .yp-b-remind .switch.on::after{left:23px}',
+    P+'.yp-cr-edit .yp-b-remind{margin:10px 0 8px}',
   ].join('\n');
   document.head.appendChild(s);
 }
@@ -325,9 +478,65 @@ function ypOpenCareerMenu(anchor){
   ],a);
 }
 
+
+function cssFeedOcc(){
+  if(document.getElementById('yp-feed-occ-css'))return;
+  var s=document.createElement('style');s.id='yp-feed-occ-css';
+  s.textContent=[
+    '#yp-feed .yp-feed-occ{position:relative;padding:10px 12px 12px}',
+    '#yp-feed .yp-feed-occ>b{white-space:normal;font-size:20px;line-height:1.2;margin:2px 0 4px}',
+    '#yp-feed .yp-feed-occ .bnote{font-size:12px;line-height:1.35}',
+    '#yp-feed .yp-feed-occ .yp-link{position:static;display:inline-block;margin:8px 0 0;font-size:12px;font-weight:700;line-height:1;text-decoration:underline}',
+    '#yp-feed .yp-feed-occ.yp-feed-occ-collapsed .yp-feed-occ-overview{-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;display:-webkit-box;overflow:hidden}',
+    '#yp-feed .yp-feed-occ.yp-feed-occ-collapsed .bnote:not(.yp-feed-occ-overview){display:none}'
+  ].join('\n');
+  document.head.appendChild(s);
+}
+function ypFeedOccupationBox(){
+  cssFeedOcc();
+  var o=career().occupation;
+  if(!o)return null;
+  if(o.kind==='list'&&!OCC){
+    loadOcc().then(function(){
+      var feed=document.getElementById('yp-feed');
+      if(feed)feed.dataset.key='';
+      if(typeof ypSyncFeed==='function')ypSyncFeed();
+    });
+  }
+  var notes=occNotes(o);
+  var box=el('div','banswer yp-cr-chosen yp-feed-occ yp-feed-occ-collapsed');
+  box.id='yp-feed-occ';
+  box.setAttribute('aria-label','Your Occupation');
+  box.appendChild(el('div',null,'Your Occupation'));
+  box.appendChild(el('b',null,o.name));
+  notes.forEach(function(t,i){
+    box.appendChild(el('div',i===0?'bnote yp-feed-occ-overview':'bnote',t));
+  });
+  if(notes.length){
+    var a=el('a','yp-link','Read More');
+    a.href='#';
+    a.id='yp-feed-occ-more';
+    a.setAttribute('aria-expanded','false');
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      var open=!box.classList.contains('yp-feed-occ-collapsed');
+      open=!open;
+      box.classList.toggle('yp-feed-occ-collapsed',!open);
+      a.textContent=open?'Read Less':'Read More';
+      a.setAttribute('aria-expanded',open?'true':'false');
+    });
+    box.appendChild(a);
+  }
+  return box;
+}
+
 window.ypOpenCareerMenu=ypOpenCareerMenu;
 window.ypOpenOccupation=ypOpenOccupation;
 window.ypOpenTicketsLicences=ypOpenTicketsLicences;
 window.ypOpenCareerProfile=ypOpenCareerProfile;
 window.ypCareerStore=career;
+window.ypFeedOccupationBox=ypFeedOccupationBox;
+window.ypCareerExpirySync=ypCareerExpirySync;
+window.ypCareerExpiryFire=ypCareerExpiryFire;
 })();

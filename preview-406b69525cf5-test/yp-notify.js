@@ -6,6 +6,7 @@
 const YP_NOTIFY_TYPES={
   billDue:{label:'Bill Due',icon:'bell',col:'#b8410a'},
   regoDue:{label:'Rego Due',icon:'car',col:'#b8410a'},
+  expiryDue:{label:'Expiry Due',icon:'bell',col:'#b8410a'},
   incomeDue:{label:'Payment Coming In',icon:'dollar',col:'#164ea3'},
   houseSettling:{label:'House Settling',icon:'key',col:'#0b2545'},
   houseSettled:{label:'House Settled',icon:'key',col:'#f47b20'},
@@ -13,9 +14,9 @@ const YP_NOTIFY_TYPES={
   financeApproved:{label:'Finance Approved',icon:'bank',col:'#0b2545'}
 };
 const YP_NOTIFY_LEADS={
-  week:{label:'A Week Before',ms:7*86400000},
-  '3days':{label:'3 Days Before',ms:3*86400000},
-  day:{label:'1 Day Before',ms:86400000}
+  week:{label:'7 Days Prior',ms:7*86400000},
+  '3days':{label:'3 Days Prior',ms:3*86400000},
+  day:{label:'1 Day Prior',ms:86400000}
 };
 /* dates146a: a bill can remind at any mix of lead times. Stored as it.leads (array); it.lead stays the first one. */
 function ypBillLeads(it){
@@ -2646,6 +2647,7 @@ function ypNotifySync(){
   ypBillsEnsure();
   ypBillsFireDue();
   ypBillsScheduleAll();
+  try{if(typeof ypCareerExpirySync==='function')ypCareerExpirySync();}catch(e){}
   ypNotifyWatchSettlements();
   /* restore any saved web timers after reload */
   const n=ypNotifyState();
@@ -2665,6 +2667,7 @@ function ypNotifyTick(){
   try{
     ypBillsEnsure();
     ypBillsFireDue();
+    try{if(typeof ypCareerExpiryFire==='function')ypCareerExpiryFire();}catch(e){}
     ypNotifyWatchSettlements();
     ypNotifyWatchRentals();
     ypBillsMaybePrompt();

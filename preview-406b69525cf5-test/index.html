@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates185";
+window.YP_BUILD="dates186";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1749,7 +1749,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates185"></script>
+<script src="yp-budget.js?v=dates186"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3419,7 +3419,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* v24 simple borrowing summary (age-13 reading level). Presentation only: numbers come straight from bank(). */
 function ypBankAfford(b){b=b||{};const power=+b.power||0,repay=power>0?power/annuity(CFG.rateIP,BANK.termY*12):0,boost=+b.boost||0;if(b.kind==='real'||b.ypKind==='real'){if(typeof ypRealMonthMoney==='function'){const m=ypRealMonthMoney();return {income:m.income,expenses:m.expenses,left:m.left,power,repay,boost};}const income=(+b.net||0)/12,expenses=(+b.hem||0)+(+b.existing||0),left=b.surplus;return {income,expenses,left,power,repay,boost};}if(typeof ypGameMonthMoney==='function'){const m=ypGameMonthMoney();return {income:m.income,expenses:m.expenses,left:m.left,power,repay,boost};}const income=(+b.net||0)/12,expenses=(+b.hem||0)+(+b.existing||0),left=b.surplus;return {income,expenses,left,power,repay,boost};}
 function borrowSimple(b,pre,kind){kind=kind==='real'||(b&&(b.kind==='real'||b.ypKind==='real'))?'real':'game';const a=ypBankAfford(Object.assign({},b||{},{kind})),L=(t,v,c)=>`<div><dt>${t}</dt><dd style="${c||''}">${v}</dd></div>`;
-  const box=typeof ypBorrowBoxHTML==='function'?ypBorrowBoxHTML({kind,idPrefix:pre+'_bp'}):(a.power>0?`<div class="banswer${kind==='real'?' yp-week-save':''}"><div>${kind==='real'?'Personal Borrowing Power':'Game Borrowing Power'}</div><b id="${pre}_bp">${fmt(a.power)}</b></div>`:`<div class="banswer${kind==='real'?' yp-week-save':''}"><div class="bhome">Save more for a deposit</div></div>`);
+  const box=typeof ypBorrowBoxHTML==='function'?ypBorrowBoxHTML({kind,idPrefix:pre+'_bp'}):`<div class="banswer${kind==='real'?' yp-week-save':''}"><div>${kind==='real'?'Personal Borrowing Power':'Game Borrowing Power'}</div><b id="${pre}_bp">${fmt(a.power)}</b>${a.power>0?'':`<div class="bhome">Your bills and spending use up your income each week, so there's nothing left over for a loan yet.</div>`}</div>`;
   return `<dl class="yp-flow">${L('Income',fmt(a.income))}${L('Expenses',fmt(a.expenses))}${L('Left over',fmt(a.left),a.left<0?'color:#c0672b':'color:#1a478a')}</dl>
   ${box}`;}
 /* v24 budget editor: one screen, used from the tutorial, Income and Profile */
@@ -4316,13 +4316,13 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates185"></script>
-<script src="yp-income-form.js?v=dates185"></script>
-<script src="map-preview.js?v=dates185"></script>
-<script src="player-market.js?v=dates185"></script>
-<script src="car-yard.js?v=dates185"></script>
-<script src="overture-layer.js?v=dates185"></script>
-<script src="yp-notify.js?v=dates185"></script>
-<script src="yp-career.js?v=dates185"></script>
+<script src="yp-paycalc.js?v=dates186"></script>
+<script src="yp-income-form.js?v=dates186"></script>
+<script src="map-preview.js?v=dates186"></script>
+<script src="player-market.js?v=dates186"></script>
+<script src="car-yard.js?v=dates186"></script>
+<script src="overture-layer.js?v=dates186"></script>
+<script src="yp-notify.js?v=dates186"></script>
+<script src="yp-career.js?v=dates186"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

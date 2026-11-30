@@ -871,6 +871,8 @@ button.yp-b-row.yp-b-sel {
 .yp-b-chip[aria-pressed=true] { background:#0a3a8c; border-color:#0a3a8c; color:#fff; font-weight:600; }
 .yp-b-leads { margin:-2px 0 4px; }
 .yp-b-leads[hidden] { display:none; }
+/* Reminder buttons only: a little smaller so the three stay on one line */
+.yp-b-leads .yp-b-chip { padding:0 8px; font-size:12px; }
 .yp-b-remind { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin:0 0 8px; }
 .yp-b-remind-lab { font-size:16px; font-weight:600; color:#14213d; }
 #sheet.yp-budget-sheet .yp-b-remind .switch { position:relative; width:50px; height:30px; border-radius:15px; background:#d5dbe6; border:0; cursor:pointer; flex:none; }
@@ -881,6 +883,9 @@ button.yp-b-row.yp-b-sel {
   display:block; width:100%; min-height:44px; margin:6px 0 0; border:0; background:none;
   color:#5a6780; font:400 15px Inter,system-ui,sans-serif; cursor:pointer;
 }
+/* Delete Item confirm sits above the edit sheet */
+.yp-b-scrim.yp-b-confirm-scrim { z-index:8; }
+.yp-b-edit.yp-b-confirm { z-index:9; }
 `;
   (bDoc().head || bDoc().documentElement).appendChild(st);
 }
@@ -1371,6 +1376,58 @@ function bWriteBill(id, f){
   return { bill:b, turnedOn: b.remind && !was };
 }
 
+/* Delete Item asks first. The player types remove (any capitals, spaces trimmed) and only then does the delete run. */
+function bIsRemoveWord(v){ return String(v == null ? '' : v).trim().toLowerCase() === 'remove'; }
+function bCloseConfirmDelete(now){
+  const sh = bEl('yp-b-del-sheet');
+  const scrim = bEl('yp-b-del-scrim');
+  if(!sh && !scrim) return;
+  const done = ()=>{ if(sh) sh.remove(); if(scrim) scrim.remove(); };
+  if(now){ done(); return; }
+  if(sh) sh.classList.remove('on');
+  if(scrim) scrim.classList.remove('on');
+  setTimeout(done, 200);
+}
+function bConfirmDelete(onConfirm){
+  const body = bEl('sheetBody');
+  if(!body) return;
+  bCloseConfirmDelete(true);
+  try{ const a = document.activeElement; if(a && body.contains(a) && a.blur) a.blur(); }catch(e){}
+  const scrim = document.createElement('div');
+  scrim.className = 'yp-b-scrim yp-b-confirm-scrim'; scrim.id = 'yp-b-del-scrim';
+  const sh = document.createElement('div');
+  sh.className = 'yp-b-edit yp-b-confirm'; sh.id = 'yp-b-del-sheet';
+  sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  sh.setAttribute('aria-labelledby', 'yp-b-del-title'); sh.setAttribute('aria-describedby', 'yp-b-del-lead');
+  sh.innerHTML = `<span class="yp-b-handle" aria-hidden="true"></span>
+    <h3 class="yp-b-edit-title" id="yp-b-del-title">Are you sure you want to delete?</h3>
+    <p class="yp-b-edit-lead" id="yp-b-del-lead">Type “remove” to confirm.</p>
+    <div class="yp-b-field"><input class="yp-b-input" id="yp-b-del-word" type="text" aria-label="Type remove to confirm" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="40"></div>
+    <p class="yp-b-err" id="yp-b-del-err" role="alert"></p>
+    <button class="yp-b-cta" id="yp-b-del-ok" type="button">Delete Item</button>
+    <button class="yp-b-del-link" id="yp-b-del-cancel" type="button">Cancel</button>`;
+  body.append(scrim, sh);
+  try{ ypSheetFollowKeyboard(sh); }catch(e){}
+  requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
+  const wordIn = sh.querySelector('#yp-b-del-word');
+  const errEl = sh.querySelector('#yp-b-del-err');
+  const tryDelete = ()=>{
+    if(!bIsRemoveWord(wordIn.value)){
+      errEl.textContent = "That doesn't match. Type “remove” to confirm.";
+      wordIn.focus();
+      return;
+    }
+    bCloseConfirmDelete(true);
+    onConfirm();
+  };
+  wordIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
+  wordIn.addEventListener('keydown', ev=>{ if(ev.key === 'Enter'){ ev.preventDefault(); tryDelete(); } });
+  sh.querySelector('#yp-b-del-ok').addEventListener('click', tryDelete);
+  sh.querySelector('#yp-b-del-cancel').addEventListener('click', ()=>bCloseConfirmDelete());
+  scrim.addEventListener('click', ()=>bCloseConfirmDelete());
+  setTimeout(()=>{ try{ wordIn.focus({ preventScroll:true }); }catch(e){} }, 220);
+}
+
 function openEditSheet(gid, iid){
   const body = bEl('sheetBody');
   if(!body || !bDraft) return;
@@ -1395,7 +1452,7 @@ function openEditSheet(gid, iid){
   const title = isAdd ? 'Add Item' : 'Edit ' + (item.name || 'Item');
   const choices = B_REPEAT_CHOICES.slice();
   if(repeat === 'sixmonths') choices.splice(4, 0, 'sixmonths');
-  const leads = (typeof YP_NOTIFY_LEADS !== 'undefined' && YP_NOTIFY_LEADS) || { week:{label:'A Week Before'}, '3days':{label:'3 Days Before'}, day:{label:'1 Day Before'} };
+  const leads = (typeof YP_NOTIFY_LEADS !== 'undefined' && YP_NOTIFY_LEADS) || { week:{label:'7 Days Prior'}, '3days':{label:'3 Days Prior'}, day:{label:'1 Day Prior'} };
 
   closeEditSheet(true);
   try{ if(typeof ypBillsInjectCss === 'function') ypBillsInjectCss(); }catch(e){}
@@ -1534,7 +1591,7 @@ function openEditSheet(gid, iid){
     closeEditSheet(false, true);
   });
   const delBtn = sh.querySelector('#yp-b-item-del');
-  if(delBtn) delBtn.addEventListener('click', ()=>{
+  if(delBtn) delBtn.addEventListener('click', ()=>bConfirmDelete(()=>{
     if(own){
       if(typeof ypBillsDeleteCustom === 'function') ypBillsDeleteCustom(item.id);
     }else{
@@ -1548,7 +1605,7 @@ function openEditSheet(gid, iid){
     }
     bOpenSet.add(gid);
     closeEditSheet(false, true);
-  });
+  }));
   setTimeout(()=>{ try{ (nameIn && isAdd ? nameIn : amtIn).focus({ preventScroll:true }); }catch(e){} }, 220);
 }
 /* dates161: keep the bottom edit sheet (Budget, Bills, and Choose Your Income) above the phone keyboard.
@@ -1644,6 +1701,7 @@ window.ypSheetFollowKeyboard = ypSheetFollowKeyboard;
 /* Slide the sheet down and show the list again. now=true removes it straight away. */
 function closeEditSheet(now, rerender){
   ypCloseDateCal(document);
+  bCloseConfirmDelete(true);
   const body = bEl('sheetBody');
   const sh = bEl('yp-b-edit');
   const scrim = bEl('yp-b-scrim');
@@ -1800,7 +1858,7 @@ function openItemSheet(mode, gid, iid){
 
   const delBtn = bEl('yp-b-item-del');
   if(delBtn){
-    delBtn.addEventListener('click', ()=>{
+    delBtn.addEventListener('click', ()=>bConfirmDelete(()=>{
       const idx = grp.items.findIndex(x=>x.id===item.id);
       if(idx >= 0) grp.items.splice(idx, 1);
       if(!item.custom){
@@ -1811,7 +1869,7 @@ function openItemSheet(mode, gid, iid){
       dropEmptyTfnGroup();
       bOpenSet.add(grp.id);
       renderBudgetList();
-    });
+    }));
   }
 }
 
@@ -1941,8 +1999,25 @@ function dropEmptyTfnGroup(){
   }
 }
 
+/* Save Budget brings back a built-in category the player emptied with Delete Item: its default items return at $0, as on a fresh budget.
+   Categories that still have items, and the player's own items, are left as they are. */
+function bRestoreEmptyCats(){
+  if(!bDraft || !Array.isArray(bDraft.groups)) return;
+  const defs = cloneDefaults().groups;
+  const back = [];
+  bDraft.groups.forEach(g=>{
+    if(!g || g.custom || (Array.isArray(g.items) && g.items.length)) return;
+    const def = defs.find(d=>d.id === g.id);
+    if(!def) return;
+    g.items = def.items;
+    def.items.forEach(it=>back.push(it.id));
+  });
+  if(back.length) bDraft.deleted = (bDraft.deleted || []).filter(id=>back.indexOf(id) < 0);
+}
+
 function expSave(){
   if(!bDraft) return false;
+  bRestoreEmptyCats();
   if(bInFlow){
     const savedEx = JSON.parse(JSON.stringify(bDraft));
     window.__ypStartBudgetEx = savedEx;
