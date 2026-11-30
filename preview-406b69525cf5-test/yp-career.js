@@ -210,12 +210,11 @@ function indBox(d,onChange){
 }
 function occSection(sec){
   var c=career(),o=c.occupation;
-  sec.appendChild(el('h3','yp-cr-h','Occupation'));
+  sec.appendChild(el('h3','yp-cr-h','What do you do?'));
   if(o && o.kind==='list' && !OCC) loadOcc().then(function(){render();});
   if(o) sec.appendChild(occBox(o,true));
   var open=o?!!ui.occOpen:true;
   if(open){
-    if(!o)sec.appendChild(el('p','yp-cr-hint','Search or browse to choose your current occupation.'));
     occSearch(sec);occBrowse(sec);
   }
 }
@@ -305,7 +304,7 @@ function profTickets(sec){profNames(sec,LISTS.tickets);}
 function profLicences(sec){profNames(sec,LISTS.licenses);}
 
 var SCREENS={
-  occ:{title:'Occupation',parts:[['yp-cr-occ',occSection],['yp-cr-ind',indSection]]},
+  occ:{title:'Current Occupation',parts:[['yp-cr-occ',occSection],['yp-cr-ind',indSection]]},
   held:{title:'Tickets and Licences',parts:[['yp-cr-tickets',ticketSection],['yp-cr-licences',licenceSection]]},
   profile:{title:'Career Profile',parts:[['yp-prof-occ',profOcc],['yp-prof-ind',profInd],['yp-prof-tickets',profTickets],['yp-prof-licences',profLicences]]}
 };
