@@ -2270,7 +2270,7 @@ function ypRealLifeMoney(){
   let liv=0;
   if(ex&&ex.v===2&&typeof ypBudgetActiveItems==='function'){
     ypBudgetActiveItems(ex).forEach(it=>{
-      if(!(it.weekly>0))return;
+      if(!(it.weekly>0)||it.isSavings)return;
       const freq=(typeof YP_BILL_FREQ!=='undefined'&&YP_BILL_FREQ[it.period])?it.period:'week';
       const unit=(typeof YP_BILL_FREQ!=='undefined'&&YP_BILL_FREQ[freq]&&YP_BILL_FREQ[freq].unit)||(freq==='year'?'a year':'a week');
       budgetRows.push({id:'exp:'+it.billKey,label:it.billName||it.name,hint:f(Math.round(it.amount))+' '+unit,amount:it.weekly});
@@ -2454,8 +2454,28 @@ function ypRealWeekCard(){const card=document.createElement('section');card.clas
  const openEdit=e=>{e.preventDefault();e.stopPropagation();if(typeof ypOpenBills==='function')ypOpenBills();};
  edit.addEventListener('click',openEdit);
  links.append(proc,edit);
- list.appendChild(links);
  billsDd.appendChild(list);
+ /* Savings: same heading and rows as Bills, one per Budget Savings line over $0; hidden when there are none. Sits inside the Bills block so it shares its layout. */
+ const saveRows=(typeof ypBillsSavingsList==='function'?ypBillsSavingsList():[]);
+ if(saveRows.length){
+  const saveLab=document.createElement('div');saveLab.textContent='Savings';saveLab.className='yp-week-bills-lab';saveLab.id='yp-real-savings-lab';
+  const saveList=document.createElement('div');saveList.className='yp-week-bills-list';saveList.id='yp-real-savings';
+  saveRows.forEach((it,i)=>{
+   const btn=document.createElement('button');btn.type='button';btn.className='yp-week-bill-row';if(i===0)btn.id='yp-real-savings-btn';
+   const name=document.createElement('span');name.className='yp-week-bill-name';name.textContent=(typeof ypTitleCase==='function'?ypTitleCase:s=>s)(String(it.name||'Savings').split(' · ')[0]);
+   const meta=document.createElement('span');meta.className='yp-week-bill-meta';
+   const when=document.createElement('span');when.className='yp-week-bill-when';
+   when.textContent=it.dueDate&&typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.dueDate):'Each Week';
+   const amt=document.createElement('span');amt.className='yp-week-bill-amt';
+   amt.textContent=moneyTxt(it.amount);
+   meta.append(when,document.createTextNode(' '),amt);
+   btn.append(name,meta);
+   btn.addEventListener('click',openEdit);
+   saveList.appendChild(btn);
+  });
+  saveList.appendChild(links);
+  billsDd.append(saveLab,saveList);
+ }else list.appendChild(links);
  rows.append(billsDt,billsDd);
  card.appendChild(rows);
  try{card.appendChild(ypWeekBorrowBox('real','yp-week-real-bp'));}catch(e){}

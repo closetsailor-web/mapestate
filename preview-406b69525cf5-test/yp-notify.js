@@ -455,7 +455,7 @@ function ypBillsSyncFromExpenses(){
       const amt=freq===per?Math.round(raw):Math.round((+it.weekly||0)*52/(perYear[freq]||52));
       const name=it.billName||it.name||it.id;
       const rec=ypBillsUpsert({id,source:'expense',kind:'bill',name,amount:amt,freq,notifyType:'billDue'});
-      if(rec)delete rec.amountUser;
+      if(rec){delete rec.amountUser;if(it.isSavings)rec.savings=1;else delete rec.savings;}
     });
     Object.keys(store.items).forEach(id=>{
       if(id.indexOf('exp:')===0&&!liveIds.has(id)){
@@ -670,11 +670,14 @@ function ypBillsList(){
   });
   return list;
 }
+/* Budget Savings lines are not bills: kept for their dates, but never listed, processed or reminded as bills. */
+function ypBillsIsSavings(it){return !!(it&&it.savings);}
+function ypBillsSavingsList(){return ypBillsList().filter(it=>ypBillsIsSavings(it)&&+it.amount>0);}
 function ypBillsRealList(){
   const ex=(typeof G!=='undefined'&&G&&G.income&&G.income.ex)||null;
   const cats=(ex&&ex.v===2&&typeof ypBudgetActiveItems==='function')?ypBudgetActiveItems(ex).map(it=>it.billKey):((typeof EXP13!=='undefined'&&Array.isArray(EXP13))?EXP13.map(r=>r[0]):Object.keys(YP_BILL_EXP_NAMES));
   const order=new Map(cats.map((k,i)=>['exp:'+k,i]));
-  const real=ypBillsList().filter(it=>!ypBillsIsGame(it)&&!ypBillsIsIncome(it));
+  const real=ypBillsList().filter(it=>!ypBillsIsGame(it)&&!ypBillsIsIncome(it)&&!ypBillsIsSavings(it));
   real.sort((a,b)=>{
     const ae=a.source==='expense',be=b.source==='expense';
     if(ae&&be){
@@ -2550,7 +2553,7 @@ function ypBillsOccurrence(it,iso){
   return null;
 }
 function ypBillsFireOccurrence(it,iso,past){
-  if(!it||ypBillsIsGame(it)||!it.remind)return false;
+  if(!it||ypBillsIsGame(it)||ypBillsIsSavings(it)||!it.remind)return false;
   const rec=ypBillsOccurrence(it,iso);
   if(!rec)return false;
   if(!ypNotifyTypeOn(rec.type))return false;

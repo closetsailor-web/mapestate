@@ -497,9 +497,18 @@ function ypBudgetGroupWeekly(grp){
   if(!grp || !Array.isArray(grp.items)) return 0;
   return grp.items.reduce((s, it)=>s + ypBudgetItemWeekly(it), 0);
 }
+/* Savings lines are money put aside, not spending, so they never count as expenses. */
+function ypBudgetIsSavingsGroup(g){
+  return !!g && g.id === 'savings';
+}
+/* Savings shows first in Budget and Bills; the other categories keep their saved order. */
+function ypBudgetGroupsInOrder(groups){
+  const list = Array.isArray(groups) ? groups : [];
+  return list.filter(ypBudgetIsSavingsGroup).concat(list.filter(g=>!ypBudgetIsSavingsGroup(g)));
+}
 function ypBudgetWeeklyTotal(ex){
   const v2 = (ex && ex.v === 2 && Array.isArray(ex.groups)) ? ex : ypBudgetMigrateEx(ex, 0);
-  return v2.groups.reduce((s, g)=>s + ypBudgetGroupWeekly(g), 0);
+  return v2.groups.reduce((s, g)=>ypBudgetIsSavingsGroup(g) ? s : s + ypBudgetGroupWeekly(g), 0);
 }
 function ypBudgetMonthlyTotal(ex){
   return ypBudgetWeeklyTotal(ex) * 52 / 12;
@@ -519,7 +528,8 @@ function ypBudgetActiveItems(ex){
         period: bPeriod(it.period),
         weekly: wk,
         groupId: g.id,
-        groupName: g.name
+        groupName: g.name,
+        isSavings: ypBudgetIsSavingsGroup(g)
       });
     });
   });
@@ -1061,7 +1071,7 @@ function renderBudgetList(){
   setBudgetHead('Budget and Bills', null);
 
   const totalWk = ypBudgetWeeklyTotal(bDraft);
-  const groupsHtml = bDraft.groups.map(g=>{
+  const groupsHtml = ypBudgetGroupsInOrder(bDraft.groups).map(g=>{
     const isOpen = bOpenSet.has(g.id);
     const gWk = ypBudgetGroupWeekly(g);
     const itemsHtml = (g.items || []).map(it=>{
@@ -2248,6 +2258,7 @@ window.ypBudgetGroupWeekly = ypBudgetGroupWeekly;
 window.ypBudgetWeeklyTotal = ypBudgetWeeklyTotal;
 window.ypBudgetMonthlyTotal = ypBudgetMonthlyTotal;
 window.ypBudgetActiveItems = ypBudgetActiveItems;
+window.ypBudgetIsSavingsGroup = ypBudgetIsSavingsGroup;
 window.ypBudgetSummarySlices = summarySlices;
 window.ypBudgetTakeHomeWeekly = takeHomeWeekly;
 window.ypBudgetRender = renderBudgetList;
