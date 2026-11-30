@@ -4,7 +4,7 @@
  * Save fields (in G, persisted by save()):
  *   G.career.occupation  {kind:'list',code,name,chain:[{level,code,name} x5]} or {kind:'suggestion',name}
  *   G.career.industry    {kind:'list',code,name,chain:[{level:'Division',code,name}]}
- *                        or {kind:'suggestion',name}  (typed own industry, this device only)
+ *                        (an older {kind:'suggestion',name} may still be saved; it can no longer be typed)
  *   G.career.tickets     [{id,name,at}]  player-typed only
  *   G.career.licenses    [{id,name,at}]  player-typed only
  * A typed occupation is kept as a suggestion on this device only. It is never added to the list. */
@@ -85,11 +85,6 @@ function pickInd(code){
   career().industry={kind:'list',code:d.code,name:d.name,chain:[{level:'Division',code:d.code,name:d.name}],at:Date.now()};
   store();ui.indOpen=false;render();
 }
-function suggestInd(text){
-  var name=String(text||'').replace(/\s+/g,' ').trim().slice(0,100);if(name.length<2)return;
-  career().industry={kind:'suggestion',name:name,at:Date.now()};
-  store();ui.indOpen=false;render();
-}
 function indMatches(text){
   var q=key(text);if(q.length<2||!IND)return [];
   var out=[];
@@ -152,34 +147,30 @@ function occSearch(host){
   if(!OCC)loadOcc().then(function(){if(input.isConnected&&input.value.trim())run();});
 }
 
-/* Same field and no-match own entry as the occupation search, over the industry list only. */
+/* Same search field as the occupation search, over the 19 industry divisions only. No own-industry entry. */
 function indSearch(host){
   var wrap=el('div','yp-cr-searchwrap');
   var input=el('input','yp-cr-search');input.id='yp-ind-search';input.type='text';input.maxLength=100;input.autocomplete='off';input.setAttribute('autocorrect','off');input.setAttribute('autocapitalize','words');input.spellcheck=false;input.enterKeyHint='search';
   input.placeholder='Search your industry';input.setAttribute('aria-label','Search your industry');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls','yp-ind-matches');input.setAttribute('aria-expanded','false');
   var box=el('div','yp-cr-sugg');box.id='yp-ind-matches';box.setAttribute('role','listbox');box.setAttribute('aria-label','Industry suggestions');
   var status=el('p','yp-cr-status');status.id='yp-ind-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  var own=el('div','yp-cr-own');own.id='yp-ind-own';own.hidden=true;
   var items=[],active=-1;
   function paint(){[].forEach.call(box.children,function(b,i){b.classList.toggle('on',i===active);b.setAttribute('aria-selected',i===active?'true':'false');});}
   function run(){
-    var text=input.value.trim();active=-1;items=indMatches(text);box.replaceChildren();own.hidden=true;own.replaceChildren();
+    var text=input.value.trim();active=-1;items=indMatches(text);box.replaceChildren();
     items.forEach(function(d,i){var b=el('button',null,d.name);b.type='button';b.id='yp-ind-opt-'+i;b.setAttribute('role','option');b.dataset.code=d.code;b.addEventListener('click',function(){pickInd(d.code);});box.appendChild(b);});
     input.setAttribute('aria-expanded',items.length?'true':'false');
     if(text.length<2){status.textContent=text?'Keep typing\u2026':'';return;}
     if(!IND){status.textContent='Loading\u2026';return;}
     if(items.length){status.textContent='';return;}
     status.textContent='No matching industry.';
-    var hint=el('p','yp-cr-hint','Can\u2019t find it? Save what you typed as your own industry.');
-    var b=el('button',null,'Save \u201c'+text.slice(0,100)+'\u201d');b.type='button';b.id='yp-ind-save-own';b.addEventListener('click',function(){suggestInd(input.value);});
-    own.append(hint,b);own.hidden=false;
   }
   input.addEventListener('input',run);
   input.addEventListener('keydown',function(e){
     if((e.key==='ArrowDown'||e.key==='ArrowUp')&&items.length){e.preventDefault();active=e.key==='ArrowDown'?(active+1)%items.length:(active-1+items.length)%items.length;paint();return;}
     if(e.key==='Enter'&&items.length){e.preventDefault();pickInd(items[active>=0?active:0].code);}
   });
-  wrap.append(input,box,status,own);host.appendChild(wrap);
+  wrap.append(input,box,status);host.appendChild(wrap);
 }
 
 function occBrowse(host){
