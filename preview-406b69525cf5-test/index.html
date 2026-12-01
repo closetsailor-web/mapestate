@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates193";
+window.YP_BUILD="dates194";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1750,7 +1750,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates193"></script>
+<script src="yp-budget.js?v=dates194"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3101,7 +3101,6 @@ const UI={el:document.getElementById('sheet'),body:document.getElementById('shee
     this.open(`<h2>Real Life</h2>
     ${ypIncomeFieldsHTML({title:'Personal Income',band:i.band,view:vw,childSupportAmt:(typeof ypChildSupportEntry==='function'?ypChildSupportEntry(i).amount:i.childSupportAmt),childSupportFreq:(typeof ypChildSupportEntry==='function'?ypChildSupportEntry(i).freq:i.childSupportFreq)})}
     <div id="inc_err" role="alert" style="color:#c0672b;font-size:14px;min-height:16px;margin-top:6px"></div><div class="fin" id="inc_out"></div>
-    <button type="button" class="yp-paycalc-link" id="inc_paycalc" onclick="typeof ypPayCalcOpen==='function'&&ypPayCalcOpen()">Pay Calculator</button>
     <div class="cta" style="position:static;background:none"><button class="btn buy" id="inc_save" onclick="incSave(true)">Save</button></div><button class="btn sec" onclick="typeof ypIncomePayClose==='function'&&ypIncomePayClose(true);UI.el.classList.remove('open');document.body.classList.remove('sheetopen')">Close</button>`);this.el.classList.add('yp-income-sheet');this.el.style.zIndex=60;if(typeof ypIncomeMountBand==='function')ypIncomeMountBand(document.getElementById('inc_band'));if(typeof ypIncomePayMount==='function')ypIncomePayMount();incLive();},
   money(){const g=goalCalc(),h=housing(),hb=(m,t)=>`<button class="${h===m?'on':''}" onclick="setHousing('${m}')">${t}</button>`;this.open(`<h2>Profile: My Money</h2><div class="sub">@${esc(uname())}</div><div class="pcard"><div class="ctitle">Where I live</div><div class="row seg">${hb('rent','Renting')}${h==='family'?hb('family','Room share'):''}${hb('home','My own home')}</div><button class="btn sec" id="choosehome" onclick="leaseLock()?toast(leaseMsg()):chooseHome()">Choose a different home on the map</button>
     ${!G.homeChosen&&h!=='home'?(G.clockOn?'<div class="sub">No home right now. You pay $200 a week board until you find a place to live.</div>':'<div class="sub">No home chosen yet.</div>'):h==='rent'?`<div class="sub">Home: <b>${esc(ensureLease().addr)}</b></div><select id="lease_m" ${leaseLock()?'disabled':''} onchange="setLease(this.value)" style="width:100%;font-size:16px;padding:8px;margin-top:4px">${leaseOpts()}</select><div class="sub">${fmt(ensureLease().rent)}/wk. ${leaseLock()?esc(leaseMsg()):'Your lease has ended, so you can choose a new lease length.'}</div>`:h==='family'?`<div id="board_ro" style="font-size:13px">Board you pay each week: <b>${fmt(boardWk())}</b> <small>(set by the room owner)</small></div><div class="sub">No rent. You still pay the same living costs as everyone ($400 a week) on top of your board.</div>`:`<div class="sub">You live in ${esc(pname(myHome()))}, so you pay no rent.</div>`}
@@ -3211,11 +3210,10 @@ function onboard(step,legacy){const el=document.getElementById('picker');
     📍 You start on <b>${esc(st)}</b>, ${esc(g.subs[ls[0].si].name)}: ${ls.length} lots, ${ls.filter(l=>l.type==='vacant').length} of them vacant land${wet?`, ${wet} near the water`:''}. Buy or build here, and the streets next door open up as you go.</div>
     <button class="btn buy" id="gostreet" onclick="startStreet()">Go to ${esc(st)} ›</button>`;el.style.display='block';}
 const numIn=x=>String(x==null?'':x).replace(/[$,\s]/g,'').replace(/^aud/i,''); // v24: accept '72,000', '$72000', ' 72 000 '
-function incRead(){const g=id=>document.getElementById(id),cur=INC(),bandEl=g('inc_band'),bandRaw=bandEl?bandEl.value:null,bi=bandEl?((bandRaw===''||bandRaw==null||!Number.isInteger(+bandRaw)||!(typeof PAY_BANDS!=='undefined'&&PAY_BANDS[+bandRaw]))?null:+bandRaw):cur.band,debtEl=g('inc_debt'),dv=debtEl?numIn(debtEl.value.trim()):null,csIn=g('inc_cs'),csv=csIn?numIn(csIn.value.trim()):'',err=[];
+function incRead(){const g=id=>document.getElementById(id),cur=INC(),bandEl=g('inc_band'),bandRaw=bandEl?bandEl.value:null,bi=bandEl?((bandRaw===''||bandRaw==null||!Number.isInteger(+bandRaw)||!(typeof PAY_BANDS!=='undefined'&&PAY_BANDS[+bandRaw]))?null:+bandRaw):cur.band,debtEl=g('inc_debt'),dv=debtEl?numIn(debtEl.value.trim()):null,err=[];
   if(dv!==null){if(dv!==''&&!isFinite(+dv))err.push('Numbers only');else if(+dv<0)err.push('No negative amounts');else if(+dv>INC_MAX.debt)err.push('Monthly amounts capped at $50,000');}
-  let childSupportAmt=cur.childSupportAmt||0,childSupportFreq=cur.childSupportFreq||'week',childSupport=cur.childSupport||0;if(csIn){const freqEl=g('inc_cs_freq');if(csv!==''&&!isFinite(+csv))err.push('Numbers only');else if(+csv<0)err.push('No negative amounts');else if(+csv>5e4)err.push('Amounts capped at $50,000');else if(csv===''){childSupportAmt=0;childSupport=0;}else{childSupportAmt=Math.min(5e4,Math.round(+csv*100)/100);childSupportFreq=typeof ypNormIncFreq==='function'?ypNormIncFreq(freqEl&&freqEl.value):'week';childSupport=typeof ypIncomeAmtToWeek==='function'?ypIncomeAmtToWeek(childSupportAmt,childSupportFreq):childSupportAmt;}}
-  let payments=cur.payments,payAmt=cur.payAmt||{},rows=cur.rows;
-  if(g('pay-wrap')&&typeof ypIncomePaySync==='function'){const src=Object.assign({},cur);ypIncomePaySync(src);payments=src.payments;payAmt=src.payAmt;rows=src.rows;}
+  let childSupportAmt=cur.childSupportAmt||0,childSupportFreq=cur.childSupportFreq||'week',childSupport=cur.childSupport||0,payments=cur.payments,payAmt=cur.payAmt||{},rows=cur.rows;
+  if((g('pay-wrap')||g('cs-wrap')||g('oth-wrap'))&&typeof ypIncomePaySync==='function'){const src=Object.assign({},cur);ypIncomePaySync(src);payments=src.payments;payAmt=src.payAmt;rows=src.rows;childSupport=src.childSupport;childSupportAmt=src.childSupportAmt;childSupportFreq=src.childSupportFreq||childSupportFreq;}
   const src=(typeof G!=='undefined'&&G&&G.income)||cur||{};const exactKeep=(Number.isInteger(bi)&&bi===src.band&&isFinite(+src.exactPay)&&+src.exactPay>0)?Math.round(+src.exactPay*100)/100:0;const raw=Object.assign({},G.income||{},{band:bi,view:(G.income&&G.income.view)||cur.view,amt:exactKeep||((Number.isInteger(bi)&&typeof PAY_BANDS!=='undefined'&&PAY_BANDS[bi])?bandMid(bi):0),exactPay:exactKeep,freq:'annual',partner:0,other:0,exp:cur.exp,debt:dv===null?cur.debt:dv,childSupport,childSupportAmt,childSupportFreq,payments,payAmt,rows,set:true,bandStep:PAY_BAND_STEP});
   return{o:incClean(raw),raw,err};}
 let incViewSel=null;function incView(v){incViewSel=v;G.income=Object.assign({},G.income||INC(),{view:v});save();document.querySelectorAll('#inc_view button').forEach(b=>{const on=b.dataset.v===v;b.className=on?'on':'';b.setAttribute('aria-checked',on?'true':'false');});incLive();}
@@ -3224,7 +3222,7 @@ function incLive(){const{o,err}=incRead(),old=G.income,oldPend=G.payPend;G.incom
   const v=INC().view,mid=(Number.isInteger(o.band)&&typeof PAY_BANDS!=='undefined'&&PAY_BANDS[o.band])?bandMid(o.band):0,gross=(Number.isInteger(o.band)&&typeof PAY_BANDS!=='undefined'&&PAY_BANDS[o.band])?(typeof ypRealBandGross==='function'?ypRealBandGross(o):mid):0,blk=raiseBlock(o.band);
   const midNote=Number.isInteger(o.band)&&gross>0&&!(+o.exactPay>0)&&Math.abs(gross-mid)<1;
   const exactRow=document.getElementById('inc_exact_row'),exactAmt=document.getElementById('inc_exact_amt');
-  if(exactRow){const ex=+o.exactPay;if(ex>0){exactRow.hidden=false;if(exactAmt)exactAmt.textContent='$' + Math.round(ex).toLocaleString('en-AU') + ' a year';}else exactRow.hidden=true;}const convEl=document.getElementById('inc_conv');const share=typeof ypRealLifeFigures==='function'?ypRealLifeFigures():null;const incomeWk=share?Math.round(+share.incomeWk||0):0;if(convEl){if(incomeWk>0&&typeof ypIncomeSharedConvHTML==='function')convEl.innerHTML=ypIncomeSharedConvHTML(incomeWk,v,{yearlyGross:gross,midNote});else if(typeof ypIncomeConvHTML==='function')convEl.innerHTML=ypIncomeConvHTML(gross,v,{midNote});}const showConv=incomeWk>0||!!(Number.isInteger(o.band)&&gross>0);if(convEl)convEl.hidden=!showConv;const mb=document.getElementById('inc_m_band'),mpay=document.getElementById('inc_m_pay');if(mb)mb.hidden=!!(Number.isInteger(o.band)&&gross>0);if(mpay)mpay.hidden=showConv;const csHint=document.getElementById('inc_m_cs'),freqEl=document.getElementById('inc_cs_freq');if(csHint&&freqEl){const each={week:'each week',fortnight:'each fortnight',month:'each month',quarter:'each quarter',sixmonths:'every 6 months',year:'each year'};const fk=typeof ypNormIncFreq==='function'?ypNormIncFreq(freqEl.value):freqEl.value;csHint.textContent='Type the amount you get '+(each[fk]||'each week')+'. Leave blank if none.';}
+  if(exactRow){const ex=+o.exactPay;if(ex>0){exactRow.hidden=false;if(exactAmt)exactAmt.textContent='$' + Math.round(ex).toLocaleString('en-AU') + ' a year';}else exactRow.hidden=true;}const convEl=document.getElementById('inc_conv');const share=typeof ypRealLifeFigures==='function'?ypRealLifeFigures():null;const incomeWk=share?Math.round(+share.incomeWk||0):0;if(convEl){if(incomeWk>0&&typeof ypIncomeSharedConvHTML==='function')convEl.innerHTML=ypIncomeSharedConvHTML(incomeWk,v,{yearlyGross:gross,midNote});else if(typeof ypIncomeConvHTML==='function')convEl.innerHTML=ypIncomeConvHTML(gross,v,{midNote});}const showConv=incomeWk>0||!!(Number.isInteger(o.band)&&gross>0);if(convEl)convEl.hidden=!showConv;const mb=document.getElementById('m-band')||document.getElementById('inc_m_band');if(mb)mb.hidden=!!(Number.isInteger(o.band)&&gross>0);
   document.getElementById('inc_err').textContent=blk||err.join(' · ');document.getElementById('inc_save').disabled=!!(blk||err.length);
   document.getElementById('inc_out').innerHTML=`<div id="inc_simple">${bs}</div>${G.payPend?`<small><br>Pay rise to ${fmt(G.payPend.g)}/yr arrives from week ${G.payPend.wk+1}.</small>`:''}`;return err;}
 /* v27 anti-cheat: a raise is one band up at a time, at most once every 26 game weeks. A cut is always allowed and applies now. Free during setup. */
@@ -4302,13 +4300,13 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates193"></script>
-<script src="yp-income-form.js?v=dates193"></script>
-<script src="map-preview.js?v=dates193"></script>
-<script src="player-market.js?v=dates193"></script>
-<script src="car-yard.js?v=dates193"></script>
-<script src="overture-layer.js?v=dates193"></script>
-<script src="yp-notify.js?v=dates193"></script>
-<script src="yp-career.js?v=dates193"></script>
+<script src="yp-paycalc.js?v=dates194"></script>
+<script src="yp-income-form.js?v=dates194"></script>
+<script src="map-preview.js?v=dates194"></script>
+<script src="player-market.js?v=dates194"></script>
+<script src="car-yard.js?v=dates194"></script>
+<script src="overture-layer.js?v=dates194"></script>
+<script src="yp-notify.js?v=dates194"></script>
+<script src="yp-career.js?v=dates194"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

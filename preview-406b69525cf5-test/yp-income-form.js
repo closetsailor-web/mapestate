@@ -75,16 +75,43 @@
 .inc-fields .conv b,
 .inc-fields #inc_conv b,
 .inc-fields #inc-conv b{color:var(--txt);font-weight:700}
-.inc-fields #fd-cs .selw{margin-top:8px}
-.inc-fields #fd-cs .selw::after{top:50%}
-.inc-fields #inc_cs_freq{font-size:16px;font-weight:600;min-height:52px}
-
 /* Host sheet layout only (not field styles): give .inc-fields the same
    24px inset / 390px-phone width as the start-of-game .sheet. */
 #sheet.yp-income-sheet{width:100%;max-width:none}
 #sheet.yp-income-sheet #sheetBody{padding:28px 24px 24px}
 .inc-fields .reveal{animation:none}
-.inc-fields .yp-paycalc-link,button.yp-paycalc-link{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:8px 0 16px;color:#0a3a8c;font:700 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline;display:block;width:100%;text-align:center}
+
+/* Start-of-game Choose Your Income section styles, scoped to the in-game
+   income sheet so headings, hints, dividers and Calculate Pay Here match. */
+#sheet.yp-income-sheet .inc-fields .inc-k{
+  font-size:20px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-weight:700;letter-spacing:-.4px
+}
+#sheet.yp-income-sheet #h-pay,
+#sheet.yp-income-sheet #h-cs,
+#sheet.yp-income-sheet #h-oth{padding-top:12px}
+#sheet.yp-income-sheet #inc-pay-rule,
+#sheet.yp-income-sheet #inc-cs-rule,
+#sheet.yp-income-sheet #inc-oth-rule,
+#sheet.yp-income-sheet #inc-total-rule{
+  display:block;height:1px;background:var(--line);margin:16px 0 0;padding:0;border:0;font-size:0;gap:0
+}
+#sheet.yp-income-sheet #inc-pay-rule::before,
+#sheet.yp-income-sheet #inc-pay-rule::after,
+#sheet.yp-income-sheet #inc-cs-rule::before,
+#sheet.yp-income-sheet #inc-cs-rule::after,
+#sheet.yp-income-sheet #inc-oth-rule::before,
+#sheet.yp-income-sheet #inc-oth-rule::after,
+#sheet.yp-income-sheet #inc-total-rule::before,
+#sheet.yp-income-sheet #inc-total-rule::after{content:none;display:none}
+#sheet.yp-income-sheet #inc-paycalc.btn.primary,
+#sheet.yp-income-sheet .inc-fields .btn.primary.compact{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:fit-content;min-height:46px;padding:10px 22px;margin:12px auto 0;
+  font-weight:600;font-size:18px;box-shadow:none;border-radius:999px;border:0;
+  background:linear-gradient(135deg,#b8410a,#b8410a);color:#fff;cursor:pointer;
+  text-decoration:none;box-sizing:border-box
+}
 `;
 
   function injectCss() {
@@ -216,7 +243,6 @@
     opts = opts || {};
     const band = opts.band;
     const view = opts.view || 'weekly';
-    const cs = opts.childSupport;
     const bands = opts.bands || (typeof PAY_BANDS !== 'undefined' ? PAY_BANDS : []);
     const labelOf = opts.bandLabel || (typeof bandLabel === 'function' ? bandLabel : (k => {
       const b = bands[k];
@@ -225,16 +251,6 @@
     const hasBand = Number.isInteger(band) && bands[band];
     const optsHtml = '<option value=""' + (hasBand ? '' : ' selected') + '>Select your income</option>' +
       bands.map((b, k) => '<option value="' + k + '"' + (hasBand && k === band ? ' selected' : '') + '>' + labelOf(k) + '</option>').join('');
-    const freqAlias = {weekly:'week',week:'week',fortnightly:'fortnight',fortnight:'fortnight',monthly:'month',month:'month',quarter:'quarter',sixmonths:'sixmonths',yearly:'year',year:'year',annual:'year'};
-    const freqChoices = (typeof YP_BILL_FREQ_CHOICES !== 'undefined' && YP_BILL_FREQ_CHOICES) || ['week','fortnight','month','sixmonths','year'];
-    const csFreqRaw = opts.childSupportFreq || (cs && !opts.childSupportAmt ? 'week' : 'week');
-    const csFreq = freqAlias[csFreqRaw] || ((typeof YP_BILL_FREQ !== 'undefined' && YP_BILL_FREQ[csFreqRaw]) ? csFreqRaw : 'week');
-    const csAmt = (opts.childSupportAmt != null && opts.childSupportAmt !== '') ? +opts.childSupportAmt : (cs ? +cs : 0);
-    const csVal = (csAmt > 0) ? String(Math.round(csAmt)) : '';
-    const freqLbl = (k) => (typeof YP_BILL_FREQ !== 'undefined' && YP_BILL_FREQ[k] && YP_BILL_FREQ[k].label) || ({week:'Weekly',fortnight:'Fortnightly',month:'Monthly',sixmonths:'Every 6 Months',year:'Yearly'}[k] || k);
-    const freqEach = {week:'each week',fortnight:'each fortnight',month:'each month',quarter:'each quarter',sixmonths:'every 6 months',year:'each year'};
-    const freqOpts = freqChoices.map(k => '<option value="' + k + '"' + (k === csFreq ? ' selected' : '') + '>' + freqLbl(k) + '</option>').join('');
-    const csHint = 'Type the amount you get ' + (freqEach[csFreq] || 'each week') + '. Leave blank if none.';
     const seg = ['weekly', 'fortnightly', 'monthly'].map(k =>
       '<button type="button" role="radio" data-v="' + k + '" aria-checked="' + (k === view ? 'true' : 'false') + '" onclick="incView(\'' + k + '\')">' + (k[0].toUpperCase() + k.slice(1)) + '</button>'
     ).join('');
@@ -242,17 +258,26 @@
     return (
       '<div class="inc-fields">' + title +
       '<div class="field" id="fd-band"><div class="inc-k" id="h-band">Yearly Pay</div><label for="inc_band" class="sr">Yearly Pay Before Tax</label>' +
-      '<div class="selw"><select id="inc_band" aria-describedby="inc_m_band" onchange="incLive()">' + optsHtml + '</select></div>' +
+      '<div class="selw"><select id="inc_band" aria-describedby="m-band" onchange="incLive()">' + optsHtml + '</select></div>' +
       '<div class="inc-exact" id="inc_exact_row" hidden><span class="inc-exact-lab">Exact Pay</span><span class="inc-exact-amt" id="inc_exact_amt"></span></div>' +
-      '<p class="msg" id="inc_m_band">Pick the band your yearly pay (before tax) falls in. We then work out your take-home pay.</p></div>' +
-      '<div class="field" id="fd-pay"><div class="inc-k" id="h-pay">Payments and Other Income</div>' +
-      '<div class="ypb" id="pay-wrap" role="group" aria-labelledby="h-pay"></div></div>' +
-      '<div class="field" id="fd-cs"><div class="inc-k" id="h-cs">Child Support Received</div>' +
-      '<label for="inc_cs" class="sr">Child Support Received</label>' +
-      '<div class="ctl money"><span class="cur">$</span><input id="inc_cs" inputmode="decimal" placeholder="0" value="' + csVal + '" aria-describedby="inc_m_cs" oninput="incLive()"></div>' +
-      '<label for="inc_cs_freq" class="sr">How often you get Child Support</label>' +
-      '<div class="selw"><select id="inc_cs_freq" aria-describedby="inc_m_cs" onchange="incLive()">' + freqOpts + '</select></div>' +
-      '<p class="msg" id="inc_m_cs">' + csHint + '</p></div>' +
+      '<p class="msg" id="m-band">Pick the band your yearly pay (before tax) falls in. We then work out your take-home pay. <b>OR</b></p>' +
+      '<button type="button" class="btn primary compact" id="inc-paycalc" onclick="typeof ypPayCalcOpen===\'function\'&&ypPayCalcOpen()">Calculate Pay Here</button>' +
+      '<div class="or" id="inc-pay-rule" aria-hidden="true"></div></div>' +
+      '<div class="field" id="fd-pay">' +
+      '<div class="inc-k" id="h-pay">Oz Gov Payments</div>' +
+      '<p class="msg" id="m-pay">Choose any entitled payments you receive and how often.</p>' +
+      '<div class="ypb" id="pay-wrap" role="group" aria-labelledby="h-pay"></div>' +
+      '<div class="or" id="inc-cs-rule" aria-hidden="true"></div></div>' +
+      '<div class="field" id="fd-cs">' +
+      '<div class="inc-k" id="h-cs">Child Support Received</div>' +
+      '<p class="msg" id="m-cs">Enter any child support you receive and how often.</p>' +
+      '<div class="ypb" id="cs-wrap" role="group" aria-labelledby="h-cs"></div>' +
+      '<div class="or" id="inc-oth-rule" aria-hidden="true"></div></div>' +
+      '<div class="field" id="fd-oth">' +
+      '<div class="inc-k" id="h-oth">Other Income</div>' +
+      '<p class="msg" id="m-oth">Add any other income you receive and how often.</p>' +
+      '<div class="ypb" id="oth-wrap" role="group" aria-labelledby="h-oth"></div>' +
+      '<div class="or" id="inc-total-rule" aria-hidden="true"></div></div>' +
       '<div class="reveal" id="inc-more">' +
       '<div class="seg" id="inc_view" role="radiogroup" aria-label="Show pay per">' + seg + '</div>' +
       '<div class="conv" id="inc_conv" aria-live="polite"></div>' +
@@ -273,7 +298,7 @@
     btn.setAttribute('aria-haspopup', 'listbox');
     btn.setAttribute('aria-expanded', 'false');
     btn.setAttribute('aria-controls', 'inc_band_list');
-    btn.setAttribute('aria-describedby', 'inc_m_band');
+    btn.setAttribute('aria-describedby', 'm-band');
     btn.setAttribute('aria-label', 'Yearly Pay');
     const list = document.createElement('div');
     list.id = 'inc_band_list';
@@ -358,6 +383,27 @@
     return { amount: Math.max(0, Math.round((+amount || 0) * 100) / 100), freq: 'week', dueDate: '', remind: false, leads: ['week'] };
   }
 
+  function migrateChildSupportRow(inc, rows) {
+    if (!rows || rows.cs) return;
+    let amount = 0, freq = 'week', dueDate = '', remind = false, leads = ['week'];
+    try {
+      const ent = typeof ypChildSupportEntry === 'function' ? ypChildSupportEntry(inc) : null;
+      if (ent && +ent.amount > 0) { amount = +ent.amount; freq = ent.freq || 'week'; }
+    } catch (e) {}
+    if (!(amount > 0) && +inc.childSupportAmt > 0) { amount = +inc.childSupportAmt; freq = inc.childSupportFreq || 'week'; }
+    if (!(amount > 0) && +inc.childSupport > 0) { amount = +inc.childSupport; freq = 'week'; }
+    if (!(amount > 0)) return;
+    try {
+      const it = typeof ypBillsGet === 'function' && (ypBillsGet('inc:child-support') || ypBillsGet('child-support'));
+      if (it) {
+        dueDate = it.dueDate || '';
+        remind = !!it.remind;
+        leads = Array.isArray(it.leads) && it.leads.length ? it.leads.slice() : (it.lead ? [it.lead] : ['week']);
+      }
+    } catch (e) {}
+    rows.cs = { amount: Math.round(amount * 100) / 100, freq: freq || 'week', dueDate, remind, leads };
+  }
+
   function ypIncomeEnsurePayRows(inc) {
     inc = inc && typeof inc === 'object' ? inc : {};
     if (inc.rows && inc.rows.pay && typeof inc.rows.pay === 'object' && !Array.isArray(inc.rows.pay)) {
@@ -366,6 +412,7 @@
       inc.rows.open = inc.rows.open && typeof inc.rows.open === 'object' ? inc.rows.open : {};
       inc.rows.seq = +inc.rows.seq || 0;
       if (inc.rows.cs === undefined) inc.rows.cs = null;
+      migrateChildSupportRow(inc, inc.rows);
       return inc.rows;
     }
     const rows = { pay: {}, cs: null, own: [], oth: [], seq: 0, open: {} };
@@ -390,6 +437,7 @@
         if (m) rows.seq = Math.max(rows.seq, +m[1]);
       }
     });
+    migrateChildSupportRow(inc, rows);
     inc.rows = rows;
     return rows;
   }
@@ -419,6 +467,14 @@
     const payments = ypIncomePayList(rows);
     const payAmt = {};
     payments.forEach(p => { payAmt[p.id] = p.week; });
+    if (rows.cs && +rows.cs.amount > 0) {
+      inc.childSupportAmt = Math.round(+rows.cs.amount * 100) / 100;
+      inc.childSupportFreq = rows.cs.freq || 'week';
+      inc.childSupport = Math.min(5e4, rowWk(rows.cs));
+    } else {
+      inc.childSupportAmt = 0;
+      inc.childSupport = 0;
+    }
     const cs = Math.max(0, +inc.childSupport || 0);
     inc.rows = rows;
     inc.payments = payments;
