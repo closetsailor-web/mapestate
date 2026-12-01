@@ -264,7 +264,7 @@
       '<button type="button" class="btn primary compact" id="inc-paycalc" onclick="typeof ypPayCalcOpen===\'function\'&&ypPayCalcOpen()">Calculate Pay Here</button>' +
       '<div class="or" id="inc-pay-rule" aria-hidden="true"></div></div>' +
       '<div class="field" id="fd-pay">' +
-      '<div class="inc-k" id="h-pay">Oz Gov Payments</div>' +
+      '<div class="inc-k" id="h-pay">Government Payments</div>' +
       '<p class="msg" id="m-pay">Choose any entitled payments you receive and how often.</p>' +
       '<div class="ypb" id="pay-wrap" role="group" aria-labelledby="h-pay"></div>' +
       '<div class="or" id="inc-cs-rule" aria-hidden="true"></div></div>' +
