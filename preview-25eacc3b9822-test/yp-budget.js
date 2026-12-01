@@ -2054,6 +2054,25 @@ function bRestoreEmptyCats(){
   if(back.length) bDraft.deleted = (bDraft.deleted || []).filter(id=>back.indexOf(id) < 0);
 }
 
+function ypBudgetDismissStartSheet(wk){
+  const sheet = bEl('sheet');
+  if(sheet){
+    sheet.classList.remove('yp-budget-sheet', 'open');
+    sheet.hidden = true;
+    sheet.style.display = 'none';
+    sheet.style.height = '';
+    sheet.style.maxHeight = '';
+  }
+  const tot = bDoc().querySelector('#f-exp .total');
+  const expTotal = bEl('exp-total');
+  if(expTotal && wk != null) expTotal.textContent = bFmt(wk) + ' a week';
+  if(tot){
+    tot.hidden = false;
+    tot.style.display = '';
+    try{ tot.scrollIntoView({block:'nearest'}); }catch(e){}
+  }
+}
+
 function expSave(){
   if(!bDraft) return false;
   bRestoreEmptyCats();
@@ -2065,6 +2084,8 @@ function expSave(){
     }catch(e){}
     const wk = Math.round(ypBudgetWeeklyTotal(savedEx));
     try{ if(typeof toast === 'function') toast('Budget saved: ' + bFmt(wk) + ' a week'); }catch(e){}
+    /* Same close as in-game Save Budget: put the total on the step and dismiss the sheet. */
+    ypBudgetDismissStartSheet(wk);
     return true;
   }
   const syncBills = [];
@@ -2238,6 +2259,8 @@ function ypBudgetMountStartFlow(iframeWindow, opts){
     tip.parentNode.insertBefore(sheet, tip.nextSibling);
   }else{
     sheet.classList.add('yp-budget-sheet', 'yp-b-in-flow', 'open');
+    sheet.hidden = false;
+    sheet.style.display = '';
   }
 
   if(!already || !bDraft){
