@@ -1,6 +1,6 @@
 /* Bright Day UI colours from dates103 (tag bright-ui-dates103, commit 0468e29).
    This file is NOT loaded. To switch the colourful UI back on:
-   1. Copy this file next to index.html in preview-406b69525cf5-test/, or keep it here.
+   1. Copy this file next to index.html in preview-25eacc3b9822-test/, or keep it here.
    2. In index.html, just before </head>, add:
         <style id="yp-theme-bright">
         /* paste this file's CSS here, or: */
