@@ -533,61 +533,6 @@ function ypOpenCareerMenu(anchor){
 }
 
 
-function cssFeedOcc(){
-  if(document.getElementById('yp-feed-occ-css'))return;
-  var s=document.createElement('style');s.id='yp-feed-occ-css';
-  s.textContent=[
-    '#yp-feed .yp-feed-occ{position:relative}',
-    '#yp-feed .yp-feed-occ .bnote{margin:8px 0 0;font:400 13px/1.4 Inter,system-ui,sans-serif;color:#5a6780}',
-    '#yp-feed .yp-feed-occ .yp-link{position:static;display:inline-block;margin:8px 0 0;font-size:12px;font-weight:700;line-height:1;text-decoration:underline}',
-    '#yp-feed .yp-feed-occ.yp-feed-occ-collapsed .yp-feed-occ-overview{-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;display:-webkit-box;overflow:hidden}',
-    '#yp-feed .yp-feed-occ.yp-feed-occ-collapsed .bnote:not(.yp-feed-occ-overview){display:none}'
-  ].join('\n');
-  document.head.appendChild(s);
-}
-function ypFeedOccupationBox(){
-  cssFeedOcc();
-  var o=career().occupation;
-  if(!o)return null;
-  if(o.kind==='list'&&!OCC){
-    loadOcc().then(function(){
-      var feed=document.getElementById('yp-feed');
-      if(feed)feed.dataset.key='';
-      if(typeof ypSyncFeed==='function')ypSyncFeed();
-    });
-  }
-  var notes=occNotes(o);
-  var box=el('section','yp-week-card yp-feed-occ yp-feed-occ-collapsed');
-  box.id='yp-feed-occ';
-  box.setAttribute('aria-label','Your Occupation');
-  box.appendChild(el('h2','yp-week-title','Your Occupation'));
-  notes.forEach(function(t,i){
-    box.appendChild(el('div',i===0?'bnote yp-feed-occ-overview':'bnote',t));
-  });
-  if(notes.length){
-    var a=el('a','yp-link','Read More');
-    a.href='#';
-    a.id='yp-feed-occ-more';
-    a.setAttribute('aria-expanded','false');
-    a.addEventListener('click',function(e){
-      e.preventDefault();
-      e.stopPropagation();
-      var open=!box.classList.contains('yp-feed-occ-collapsed');
-      open=!open;
-      box.classList.toggle('yp-feed-occ-collapsed',!open);
-      a.textContent=open?'Read Less':'Read More';
-      a.setAttribute('aria-expanded',open?'true':'false');
-    });
-    box.appendChild(a);
-  }
-  if(typeof ypFeedSection==='function'){
-    var fig=typeof ypRealLifeFigures==='function'?ypRealLifeFigures():null,take=fig&&fig.takeHomeWk>0?fig.takeHomeWk:0;
-    var row=ypFeedRow({mark:'occ',k:o.name||'',sub:take?'Take-Home A Week':'',pill:take?ypMoneyText(take):''});
-    return ypFeedSection(box,'occupation',{head:box.firstChild,inline:true,sum:row});
-  }
-  return box;
-}
-
 /* Career and Personal feed cards: the same occupation, tickets and licences the Career screens show */
 function ypCareerFeedView(){
   var c=career(),o=c.occupation;
@@ -603,7 +548,6 @@ window.ypOpenOccupation=ypOpenOccupation;
 window.ypOpenTicketsLicences=ypOpenTicketsLicences;
 window.ypOpenCareerProfile=ypOpenCareerProfile;
 window.ypCareerStore=career;
-window.ypFeedOccupationBox=ypFeedOccupationBox;
 window.ypCareerFeedView=ypCareerFeedView;
 window.ypCareerExpirySync=ypCareerExpirySync;
 window.ypCareerExpiryFire=ypCareerExpiryFire;

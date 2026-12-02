@@ -1101,11 +1101,13 @@ function expOpen(from){
   window.expFrom = bFrom;
 }
 
-function ypBudgetGroupsHtml(){
+function ypBudgetGroupsHtml(opts){
+  opts = opts || {};
   const totalWk = ypBudgetWeeklyTotal(bDraft);
   const groupsHtml = ypBudgetGroupsInOrder(bDraft.groups).map(g=>{
     const isOpen = bOpenSet.has(g.id);
     const gWk = ypBudgetGroupWeekly(g);
+    if(opts.hideZero && !(gWk > 0)) return '';
     const itemsHtml = (g.items || []).map(it=>{
       const wk = ypBudgetItemWeekly(it);
       const isZero = !(wk > 0);
@@ -1132,7 +1134,7 @@ function ypBudgetGroupsHtml(){
   const own = bOwnBills();
   const ownWk = own.reduce((t, b)=>t + toWeekNum(b.amount, bPeriod(b.freq)), 0);
   const ownOpen = bOpenSet.has('__own');
-  const ownHtml = own.length ? `<div class="yp-b-group ${ownOpen?'open':'closed'}" data-gid="__own">
+  const ownHtml = own.length && !(opts.hideZero && !(ownWk > 0)) ? `<div class="yp-b-group ${ownOpen?'open':'closed'}" data-gid="__own">
       <button class="yp-b-group-h" type="button" data-toggle-gid="__own" aria-expanded="${ownOpen?'true':'false'}">
         <h3 class="yp-b-gtitle">Your Own Bills</h3>
         <span class="yp-b-gtot">${bFmt(ownWk)}</span>
@@ -1192,8 +1194,9 @@ function ypBudgetBindGroups(root, opts){
     });
   });
 }
-function ypBudgetMountList(root){
+function ypBudgetMountList(root, opts){
   if(!root) return;
+  opts = opts || {};
   ypBudgetInjectCss();
   const sheetOpen = (()=>{ const el = bEl('sheet'); return !!(el && el.classList.contains('yp-budget-sheet') && (el.classList.contains('open') || el.style.display && el.style.display !== 'none') && bDraft); })();
   if(!sheetOpen){
@@ -1201,8 +1204,12 @@ function ypBudgetMountList(root){
     bDraft = cur ? JSON.parse(JSON.stringify(cur)) : cloneDefaults();
   }
   if(!bDraft) return;
-  const parts = ypBudgetGroupsHtml();
+  const parts = ypBudgetGroupsHtml(opts);
   root.classList.add('yp-budget-sheet');
+  if(opts.hideZero && !parts.groupsHtml && !parts.ownHtml){
+    root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>';
+    return parts;
+  }
   root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}</div>
     <div class="yp-b-foot">
       <div class="yp-b-tot"><span>Your Budget</span><b>${parts.totalText}</b></div>
