@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates202";
+window.YP_BUILD="dates203";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1315,7 +1315,7 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 #yp-where-town:focus,#yp-where-town:focus-visible{outline:none;border-color:#0a3a8c;box-shadow:0 0 0 4px rgba(10,58,140,.15)}
 #yp-where #yp-where-move{margin-top:10px}
 #yp-chosen-note{position:absolute;left:50%;top:calc(142px + var(--sat));transform:translateX(-50%);z-index:6;margin:0;max-width:min(440px,92vw);padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.95);color:#14213d;font:600 14px Inter,system-ui,sans-serif;text-align:center;pointer-events:none}
-#yp-where .hwb,#yp-prop .hwb,#yp-rent-list .hwb,#yp-rent-detail .hwb,#yp-coin-shop .hwb,#yp-sale-detail .hwb,#yp-apply-review .hwb,#yp-history-detail .hwb,#yp-payout .hwb,#yp-living .hwb,#yp-where-live .hwb,#yp-paydown-result .hwb{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;margin-top:8px;cursor:pointer}#yp-where-live .hwx{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;background:none;color:#5a6780;font:600 15px Inter,system-ui,sans-serif;margin-top:8px;cursor:pointer;padding:10px 14px}
+#yp-listings .hwb,#yp-where .hwb,#yp-prop .hwb,#yp-rent-list .hwb,#yp-rent-detail .hwb,#yp-coin-shop .hwb,#yp-sale-detail .hwb,#yp-apply-review .hwb,#yp-history-detail .hwb,#yp-payout .hwb,#yp-living .hwb,#yp-where-live .hwb,#yp-paydown-result .hwb{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;margin-top:8px;cursor:pointer}#yp-where-live .hwx{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;background:none;color:#5a6780;font:600 15px Inter,system-ui,sans-serif;margin-top:8px;cursor:pointer;padding:10px 14px}
 #yp-where #yp-where-close{min-height:54px;padding:0 16px;font-size:17px;font-weight:700;box-shadow:0 10px 22px rgba(196,71,11,.32)}
 #yp-where .hwx,#yp-prop .hwx,#yp-rent-list .hwx,#yp-rent-detail .hwx,#yp-coin-shop .hwx,#yp-sale-detail .hwx,#yp-apply-review .hwx{background:none;border:0;color:#5a6780;min-height:44px;min-width:44px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;padding:10px 14px}
 #yp-where .hwb:focus,#yp-where .hwb:focus-visible,#yp-where .hwx:focus,#yp-where .hwx:focus-visible,#yp-prop button:focus,#yp-prop button:focus-visible,#yp-rent-list button:focus,#yp-rent-detail button:focus,#yp-sale-detail button:focus{outline:3px solid #0a3a8c;outline-offset:3px}
@@ -1472,10 +1472,11 @@ html.yp-preview #toast.show{transform:translateX(-50%)!important}
 #yp-living .yp-flow div[data-label="You could borrow about"]{margin-top:10px;padding:12px 14px;border:2px solid #f26b1d;border-radius:14px;background:#fff4ec;align-items:center}#yp-living .yp-flow div[data-label="You could borrow about"] dt{font-weight:700;color:#14213d}#yp-living .yp-flow div[data-label="You could borrow about"] dd{font-size:20px;font-weight:800;color:#f26b1d}#yp-living .yp-flow div[data-label="You could borrow about"]+div{border-top:0}#yp-living .yp-flow div[data-label="Game borrowing power"]{margin-top:10px;padding:12px 14px;border:1.5px solid rgba(20,33,61,.18);border-radius:14px;background:#f5f7fb;align-items:center}#yp-living .yp-flow div[data-label="Game borrowing power"] dt{font-weight:700;color:#14213d}#yp-living .yp-flow div[data-label="Game borrowing power"] dd{font-size:18px;font-weight:800;color:#14213d}
 a.yp-link,#yp-pending .yp-pending-count{color:#1a5fd6;text-decoration:underline;font-weight:700}
 .yp-money-body .yp-flow-head .yp-link{margin-left:8px;color:#1a5fd6;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;text-decoration:underline}
-#sheet > .yp-card-head,#drawer .yp-card-head,#listings > .yp-card-head,#hwov .yp-card-head{margin:0 0 8px}html header .pill#coins,html header .pill#nw,html header .pill#date{min-height:33px;box-sizing:border-box;background:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:none!important}html header .pill#date{display:inline-flex;align-items:center;justify-content:center;opacity:1!important;font-weight:700}html header .pill#date *{color:#fff!important;opacity:1!important}#yp-feed{display:none;position:fixed;left:0;right:0;top:calc(var(--sat) + 88px);bottom:calc(var(--sab) + 86px);z-index:5;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 10px 16px;box-sizing:border-box;scrollbar-width:none}
+#sheet > .yp-card-head,#drawer .yp-card-head,#listings > .yp-card-head,#hwov .yp-card-head{margin:0 0 8px}html header .pill#coins,html header .pill#nw,html header .pill#date{min-height:33px;box-sizing:border-box;background:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:none!important}html header .pill#date{display:inline-flex;align-items:center;justify-content:center;opacity:1!important;font-weight:700}html header .pill#date *{color:#fff!important;opacity:1!important}#yp-feed,#yp-listings{display:none;position:fixed;left:0;right:0;top:calc(var(--sat) + 88px);bottom:calc(var(--sab) + 86px);z-index:5;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 10px 16px;box-sizing:border-box;scrollbar-width:none}
 #yp-feed::-webkit-scrollbar{display:none}
-html.yp-home #yp-feed:not([hidden]){display:block}
-#yp-feed > *{max-width:440px;margin:0 auto 12px}
+html.yp-home #yp-feed:not([hidden]),html.yp-home #yp-listings{display:block}
+#yp-feed > *,#yp-listings > *{max-width:440px;margin:0 auto 12px}
+#yp-listings{z-index:6;background:#e9eef7}#yp-listings .yp-week-card{border-top:0}#yp-listings .yp-listings-h{padding:4px 6px 0;font-size:24px}.yp-listings-seg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.yp-listings-seg button{grid-column:span 2;min-height:44px;padding:0 6px;border:0;border-radius:14px;background:#f4f7fb;color:#3d4a63;font:500 15px/1.2 Inter,system-ui,sans-serif;cursor:pointer}.yp-listings-seg button:nth-child(n+4){grid-column:span 3}.yp-listings-seg button[aria-selected=true]{background:#1e40af;color:#fff;font-weight:600}.yp-listings-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 4px}.yp-listings-meta{font:500 14px/1.2 Inter,system-ui,sans-serif;color:#1557c0}.yp-listings-type{padding:10px 0;cursor:pointer}.yp-listings-type + .yp-listings-type{border-top:1px solid #e3e8f0}.yp-listings-type input{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin:0;border:1.5px solid #c3cde0;border-radius:50%;background:#fff center/14px no-repeat;cursor:pointer}.yp-listings-type input:checked{border-color:#1557c0;background-color:#1557c0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}.yp-listings-type:has(input:checked) .yp-feed-lk{color:#1557c0;font-weight:500}#yp-listings .yp-week-card > .yp-week-title{margin:0 0 12px}.yp-listings-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.yp-listings-field{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:14px;background:#f4f7fb}.yp-listings-field span{font:500 12px/1.2 Inter,system-ui,sans-serif;color:#5a6780}.yp-listings-field select{-webkit-appearance:none;appearance:none;width:100%;min-height:28px;padding:0 22px 0 0;border:0;border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231557c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right center/16px no-repeat;color:#0b2545;font:600 16px/1.3 Inter,system-ui,sans-serif}.yp-listings-chips{display:flex;flex-wrap:wrap;gap:8px}.yp-listings-chip{min-height:36px;padding:0 12px;border:1.5px solid transparent;border-radius:999px;background:#f4f7fb;color:#3d4a63;font:500 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}.yp-listings-chip[aria-pressed=true]{border-color:#1557c0;background:#e6eefb;color:#1557c0;font-weight:600}#yp-listings .hwb{min-height:52px;font-size:17px}#yp-listings .yp-listings-reset{display:block;width:max-content;padding:8px 12px;font:600 16px Inter,system-ui,sans-serif;color:#1557c0}.yp-listings-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 20px}.yp-listings-empty .yp-feed-ico{width:64px;height:64px;margin:0 0 14px}.yp-listings-empty .yp-feed-ico svg{width:30px;height:30px}.yp-listings-empty p{margin:8px 0 0;text-align:center;font:400 16px/1.4 Inter,system-ui,sans-serif;color:#5a6780}#yp-rent-list .yp-listing-result{max-height:none;overflow:visible;margin:12px 0;box-shadow:var(--shadow);cursor:pointer}
 .yp-week-card{padding:16px 16px 12px;background:#fff;border-radius:24px;box-shadow:var(--shadow);border-top:6px solid #1e40af;font-family:Inter,system-ui,sans-serif;color:#14213d}
 .yp-week-title{margin:0 0 12px;font:600 20px/1.2 Inter,system-ui,sans-serif;color:#1e40af}
 .yp-week-rows{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0;padding:0}
@@ -1488,11 +1489,8 @@ html.yp-home #yp-feed:not([hidden]){display:block}
 .yp-feed-sec .yp-money-body{padding:0}
 .yp-feed-sec:not(.yp-open) .yp-feed-fold{display:none!important}
 .yp-feed-top{display:flex;align-items:center;gap:14px;margin:0 0 14px}
-.yp-feed-ring{flex:none;width:84px;height:84px}
-.yp-feed-ring circle{stroke-width:4}
-.yp-feed-track{stroke:var(--line)}
-.yp-feed-arc.yp-feed-t-out{stroke:#b8410a}
-.yp-feed-arc.yp-feed-t-in{stroke:#1557c0}
+.yp-feed-mark{flex:none;display:grid;place-items:center;width:84px;height:84px}.yp-feed-mark svg{display:block;width:76px;height:76px}
+.yp-feed-subhead{margin:16px 0 8px;padding-top:12px;border-top:1px solid #e3e8f0;font:600 16px/1.3 Inter,system-ui,sans-serif;color:#0b2545}.yp-feed-fold.yp-feed-subhead:first-of-type,.yp-money-body > .yp-feed-subhead:first-child{margin-top:4px;padding-top:0;border-top:0}.yp-feed-sec .yp-feed-open{display:inline-block;margin:10px 0 0;font:600 14px/1.3 Inter,system-ui,sans-serif;color:#1557c0}.yp-feed-sec .yp-money-body > .yp-feed-lrow{margin:10px 0 0}.yp-feed-subhead + .yp-week-borrow{margin-top:0;padding-top:0;border-top:0}.yp-feed-paycalc .yp-listings-field:first-child{grid-column:1/-1}
 .yp-feed-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .yp-feed-lab{font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5a6780}
 .yp-feed-big{font:600 30px/1.1 Inter,system-ui,sans-serif;color:#1e40af;font-variant-numeric:tabular-nums}
@@ -1785,7 +1783,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates202"></script>
+<script src="yp-budget.js?v=dates203"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -2824,7 +2822,7 @@ function land3D(){const g=GEN.c1;if(!g||!g.threeD)return;const S0=supplyStats(),
 let LIST_TAB='rent',LIST_N=40,LIST_SUB=-1;
 function listOpen(t){if(t)LIST_TAB=t;LIST_N=40;let d=document.getElementById('listings');if(!d){d=document.createElement('div');d.id='listings';d.setAttribute('role','dialog');d.setAttribute('aria-label','Listings');document.body.appendChild(d);}listRender();}
 window.addEventListener('resize',()=>{clearTimeout(window.__ltT);window.__ltT=setTimeout(()=>{if(document.getElementById('listings'))listThumbs();},300);});
-function listClose(){const d=document.getElementById('listings');if(d)d.remove();}
+function listClose(){window.__ypRoomFilter=null;const d=document.getElementById('listings');if(d)d.remove();}
 function listRender(){const d=document.getElementById('listings');if(!d)return;const g=GEN.c1,S=supplyStats(),sale=LIST_TAB==='sale',room=LIST_TAB==='room';
   let ls=g.lots.filter(l=>lotAvail(l)&&(sale||l.type!=='vacant')&&(LIST_SUB<0||l.si===LIST_SUB)).map(l=>({l,p:sale?value(l.id):weeklyRent(l.id)})).sort((a,b)=>a.p-b.p);
   const tot=ls.length;ls=ls.slice(0,LIST_N);
@@ -2893,14 +2891,14 @@ function roomDevList(){const ls=GEN.c1.lots.filter(l=>lotOpen(l.id)&&!propOf(l.i
   for(let i=0;i<k;i++)simRooms().push({rid:'r'+Date.now().toString(36)+i+((Math.random()*1e4)|0),id:l.id,owner:ow,price:pr()});roomRefresh();}
 function roomDevAnswer(rid,yes){G.roomReq=(G.roomReq||[]).filter(r=>r!==rid);if(yes)roomMoveIn(rid);else{toast('The owner said no this time.');roomRefresh();}}
 function roomDevInvite(){const f=roomFree().filter(r=>!(G.roomInv||[]).includes(r.rid));if(!f.length)return toast('List a test room first');(G.roomInv=G.roomInv||[]).push(f[0].rid);toast('@'+f[0].owner+' invited you to a room');roomRefresh();}
-function roomListHTML(){const g=GEN.c1,f=roomFree(),req=G.roomReq||[],inv=G.roomInv||[];
+function roomListHTML(){const g=GEN.c1,all=roomFree(),rf=window.__ypRoomFilter,f=rf&&typeof ypListingsMatch==='function'?all.filter(x=>ypListingsMatch(rf,ypListingType(x),+x.price||0)):all,req=G.roomReq||[],inv=G.roomInv||[];
   const dev=DEV?`<div class="ldev" id="room_dev"><b>Test: simulated players</b> <button id="rdev_list" onclick="roomDevList()">A player lists rooms</button> <button id="rdev_inv" onclick="roomDevInvite()">A player invites you</button></div>`:'';
   const mine=G.famHome&&G.famHome.room?`<div class="lwarn" style="background:#eaf2ff;color:#0a3a8c">You currently board at ${esc(G.famHome.addr)} · ${boardWk()?fmt(boardWk())+'/wk board':'free stay'} <button class="lmore" style="width:auto;padding:6px 12px" onclick="roomLeave()">Leave this room</button></div>`:'';
-  if(!f.length)return dev+mine+NOHOME_NOTE+`<div class="lempty" id="room_empty"><div style="font-size:40px">🛏️</div><b>No rooms available yet.</b><p>Rooms appear when players who own a home choose to rent one out.</p></div>`;
+  if(!all.length)return dev+mine+NOHOME_NOTE+`<div class="lempty" id="room_empty"><div style="font-size:40px">🛏️</div><b>No rooms available yet.</b><p>Rooms appear when players who own a home choose to rent one out.</p></div>`;
   const card=x=>{const l=lot(x.id),pend=req.includes(x.rid),iv=inv.includes(x.rid);
     const act=iv?`<button type="button" class="btn buy rbtn" onclick="roomMoveIn('${x.rid}')">Accept invite</button>`:pend?`<button type="button" class="btn sec rbtn" disabled>Request sent</button>${DEV?`<button class="btn sec rbtn" onclick="roomDevAnswer('${x.rid}',1)">Test: owner says yes</button><button class="btn sec rbtn" onclick="roomDevAnswer('${x.rid}',0)">Test: owner says no</button>`:''}`:`<button type="button" class="btn buy rbtn" onclick="roomRequest('${x.rid}')">Ask for this room</button>`;
     return `<div class="lcard rcard" data-rid="${x.rid}"><span class="lpic"><img alt="Room at ${esc(l.addr)}" class="lthumb" data-idx="${l.idx}"${LIST_THUMB[l.idx]?` src="${LIST_THUMB[l.idx]}"`:''}><span class="lbadge">1 room</span></span><span class="linfo"><span class="lp">${(x.price?fmt(x.price):'Free')}<small>${x.price?' /wk board':' stay ($0 board)'}</small></span><span class="lfeat">Room in a ${l.beds} bed ${esc((TYPES[l.type]||{}).label||'home')} · ${esc(g.subs[l.si].name)}</span><span class="laddr">${esc(l.addr)} · owner @${esc(x.owner)}</span><span class="lfeat">No lease. No break fee.</span>${act}</span></div>`;};
-  return dev+mine+NOHOME_NOTE+`<div class="lfil"><span>${f.length} room${f.length>1?'s':''} from players · cheapest first</span></div>`+f.slice().sort((a,b)=>a.price-b.price).map(card).join('');}
+  return dev+mine+NOHOME_NOTE+`<div class="lfil"><span>${rf?`${f.length} of ${all.length} rooms match your search`:`${f.length} room${f.length>1?'s':''} from players`} · cheapest first</span></div>`+f.slice().sort((a,b)=>a.price-b.price).map(card).join('');}
 /* main home: a player with 2+ owned homes picks one main home (p.occ). Rooms can only be rented in the main home; other homes are rented out whole (only when empty). */
 const roomBoarders=id=>G.rooms&&G.rooms[id]?myRoom(id).list.filter(x=>x.b).length:0;
 function roomKick(id,i){const x=myRoom(id).list[i];if(x&&x.b){toast('@'+x.b.name+' has moved out. Their board stops now.');x.b=null;}roomRefresh(id);}
@@ -4335,13 +4333,13 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates202"></script>
-<script src="yp-income-form.js?v=dates202"></script>
-<script src="map-preview.js?v=dates202"></script>
-<script src="player-market.js?v=dates202"></script>
-<script src="car-yard.js?v=dates202"></script>
-<script src="overture-layer.js?v=dates202"></script>
-<script src="yp-notify.js?v=dates202"></script>
-<script src="yp-career.js?v=dates202"></script>
+<script src="yp-paycalc.js?v=dates203"></script>
+<script src="yp-income-form.js?v=dates203"></script>
+<script src="map-preview.js?v=dates203"></script>
+<script src="player-market.js?v=dates203"></script>
+<script src="car-yard.js?v=dates203"></script>
+<script src="overture-layer.js?v=dates203"></script>
+<script src="yp-notify.js?v=dates203"></script>
+<script src="yp-career.js?v=dates203"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

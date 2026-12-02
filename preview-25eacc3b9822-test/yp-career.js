@@ -582,7 +582,7 @@ function ypFeedOccupationBox(){
   }
   if(typeof ypFeedSection==='function'){
     var fig=typeof ypRealLifeFigures==='function'?ypRealLifeFigures():null,take=fig&&fig.takeHomeWk>0?fig.takeHomeWk:0;
-    var row=ypFeedRow({icon:'person',tone:'out',k:o.name||'',sub:take?'Take-Home A Week':'',pill:take?ypMoneyText(take):''});
+    var row=ypFeedRow({mark:'occ',k:o.name||'',sub:take?'Take-Home A Week':'',pill:take?ypMoneyText(take):''});
     return ypFeedSection(box,'occupation',{head:box.firstChild,inline:true,sum:row});
   }
   return box;

@@ -589,7 +589,8 @@ function ypBudgetInjectCss(){
   const st = document.createElement('style');
   st.id = 'yp-budget-css';
   st.textContent = `
-#sheet.yp-budget-sheet { display:flex; flex-direction:column; overflow:hidden; background:#eef1f6; }
+#sheet.yp-budget-sheet { display:flex; flex-direction:column; overflow:hidden; }
+#sheet.yp-budget-sheet, .yp-budget-sheet { background:#eef1f6; }
 #sheet.yp-budget-sheet > .yp-card-head { margin:0; flex:none; }
 #sheet.yp-budget-sheet #sheetBody {
   flex:1 1 auto; min-height:0; padding:0; overflow:hidden;
@@ -603,7 +604,11 @@ function ypBudgetInjectCss(){
 #sheet.yp-budget-sheet .yp-b-back svg { width:22px; height:22px; }
 #sheet.yp-budget-sheet .yp-b-scroll {
   flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
-  padding:12px 12px 8px; scrollbar-width:none; -ms-overflow-style:none;
+  scrollbar-width:none; -ms-overflow-style:none;
+}
+#sheet.yp-budget-sheet .yp-b-scroll,
+.yp-budget-sheet .yp-b-scroll {
+  padding:12px 12px 8px;
   background:#eef1f6;
 }
 #sheet.yp-budget-sheet .yp-b-scroll::-webkit-scrollbar { display:none; }
@@ -715,13 +720,17 @@ function ypBudgetInjectCss(){
   flex:none; padding:10px 14px calc(14px + var(--sab, 0px)); background:#fff;
   border-top:1px solid #e4e8ef;
 }
-#sheet.yp-budget-sheet #exp_tot {
+#sheet.yp-budget-sheet #exp_tot,
+.yp-budget-sheet .yp-b-tot {
   display:flex; align-items:baseline; justify-content:space-between; gap:10px;
   margin:0 0 10px; padding:0 2px;
 }
-#sheet.yp-budget-sheet #exp_tot span { font-size:16px; font-weight:600; color:#14213d; letter-spacing:0; }
+#sheet.yp-budget-sheet #exp_tot span,
+.yp-budget-sheet .yp-b-tot span { font-size:16px; font-weight:600; color:#14213d; letter-spacing:0; }
 #sheet.yp-budget-sheet #exp_tot b,
-#sheet.yp-budget-sheet #exp_tot strong {
+#sheet.yp-budget-sheet #exp_tot strong,
+.yp-budget-sheet .yp-b-tot b,
+.yp-budget-sheet .yp-b-tot strong {
   font-size:16px; font-weight:600; color:#14213d; letter-spacing:0;
   font-variant-numeric:tabular-nums; white-space:nowrap;
 }
@@ -1092,13 +1101,7 @@ function expOpen(from){
   window.expFrom = bFrom;
 }
 
-function renderBudgetList(){
-  const sheet = bEl('sheet');
-  const body = bEl('sheetBody');
-  if(!sheet || !body || !bDraft) return;
-  sheet.classList.add('yp-budget-sheet');
-  setBudgetHead('Budget and Bills', null);
-
+function ypBudgetGroupsHtml(){
   const totalWk = ypBudgetWeeklyTotal(bDraft);
   const groupsHtml = ypBudgetGroupsInOrder(bDraft.groups).map(g=>{
     const isOpen = bOpenSet.has(g.id);
@@ -1144,23 +1147,12 @@ function renderBudgetList(){
           ${bRowAmtHtml(b, wk)}
         </button>`;}).join('')}</div>
     </div>` : '';
-
-  body.innerHTML = `<div class="yp-b-scroll" id="yp-b-scroll">
-      ${summaryCardHtml(bDraft)}
-      <p class="yp-b-hint">An honest budget reflects your real habits and numbers rather than wishful thinking.</p>
-      ${groupsHtml}
-      ${ownHtml}
-      <button class="yp-b-add-cat" type="button" id="yp-b-add-cat"><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>
-    </div>
-    <div class="yp-b-foot">
-      <div id="exp_tot"><span>Your Budget</span><b id="exp_total">${bFmt(totalWk + ownWk)} a week</b></div>
-      <button class="yp-b-cta" id="exp_save" type="button">Save Budget</button>
-    </div>`;
-
-  const sc = bEl('yp-b-scroll');
-  if(sc && bScrollTop) sc.scrollTop = bScrollTop;
-
-  body.querySelectorAll('[data-toggle-gid]').forEach(btn=>{
+  return { groupsHtml, ownHtml, totalWk, ownWk, totalText: bFmt(totalWk + ownWk) + ' a week' };
+}
+function ypBudgetBindGroups(root, opts){
+  opts = opts || {};
+  const sc = opts.scroll || root.querySelector('.yp-b-scroll');
+  root.querySelectorAll('[data-toggle-gid]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const gid = btn.getAttribute('data-toggle-gid');
       if(bOpenSet.has(gid)) bOpenSet.delete(gid);
@@ -1174,19 +1166,73 @@ function renderBudgetList(){
       }
     });
   });
-  body.querySelectorAll('[data-open-iid]').forEach(btn=>{
+  const openSheetEdit = (gid, iid)=>{
+    if(typeof UI !== 'undefined' && UI && typeof UI.expenses === 'function'){
+      UI.expenses();
+      if(gid) bOpenSet.add(gid);
+      renderBudgetList();
+      openEditSheet(gid, iid || null);
+    }
+  };
+  root.querySelectorAll('[data-open-iid]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
-      if(btn.classList.contains('yp-b-sel')){ closeEditSheet(); return; }
-      if(sc) bScrollTop = sc.scrollTop;
-      openEditSheet(btn.getAttribute('data-open-gid'), btn.getAttribute('data-open-iid'));
+      if(opts.sheet){
+        if(btn.classList.contains('yp-b-sel')){ closeEditSheet(); return; }
+        if(sc) bScrollTop = sc.scrollTop;
+        openEditSheet(btn.getAttribute('data-open-gid'), btn.getAttribute('data-open-iid'));
+      }else openSheetEdit(btn.getAttribute('data-open-gid'), btn.getAttribute('data-open-iid'));
     });
   });
-  body.querySelectorAll('[data-add-item-gid]').forEach(btn=>{
+  root.querySelectorAll('[data-add-item-gid]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
-      if(sc) bScrollTop = sc.scrollTop;
-      openEditSheet(btn.getAttribute('data-add-item-gid'), null);
+      if(opts.sheet){
+        if(sc) bScrollTop = sc.scrollTop;
+        openEditSheet(btn.getAttribute('data-add-item-gid'), null);
+      }else openSheetEdit(btn.getAttribute('data-add-item-gid'), null);
     });
   });
+}
+function ypBudgetMountList(root){
+  if(!root) return;
+  ypBudgetInjectCss();
+  const sheetOpen = (()=>{ const el = bEl('sheet'); return !!(el && el.classList.contains('yp-budget-sheet') && (el.classList.contains('open') || el.style.display && el.style.display !== 'none') && bDraft); })();
+  if(!sheetOpen){
+    const cur = ypBudgetEnsureEx(typeof G!=='undefined'?G:null);
+    bDraft = cur ? JSON.parse(JSON.stringify(cur)) : cloneDefaults();
+  }
+  if(!bDraft) return;
+  const parts = ypBudgetGroupsHtml();
+  root.classList.add('yp-budget-sheet');
+  root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}</div>
+    <div class="yp-b-foot">
+      <div class="yp-b-tot"><span>Your Budget</span><b>${parts.totalText}</b></div>
+    </div>`;
+  ypBudgetBindGroups(root, {sheet:false});
+  return parts;
+}
+function renderBudgetList(){
+  const sheet = bEl('sheet');
+  const body = bEl('sheetBody');
+  if(!sheet || !body || !bDraft) return;
+  sheet.classList.add('yp-budget-sheet');
+  setBudgetHead('Budget and Bills', null);
+  const parts = ypBudgetGroupsHtml();
+
+  body.innerHTML = `<div class="yp-b-scroll" id="yp-b-scroll">
+      ${summaryCardHtml(bDraft)}
+      <p class="yp-b-hint">An honest budget reflects your real habits and numbers rather than wishful thinking.</p>
+      ${parts.groupsHtml}
+      ${parts.ownHtml}
+      <button class="yp-b-add-cat" type="button" id="yp-b-add-cat"><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>
+    </div>
+    <div class="yp-b-foot">
+      <div id="exp_tot" class="yp-b-tot"><span>Your Budget</span><b id="exp_total">${parts.totalText}</b></div>
+      <button class="yp-b-cta" id="exp_save" type="button">Save Budget</button>
+    </div>`;
+
+  const sc = bEl('yp-b-scroll');
+  if(sc && bScrollTop) sc.scrollTop = bScrollTop;
+  ypBudgetBindGroups(body, {sheet:true, scroll:sc});
   const addCatBtn = bEl('yp-b-add-cat');
   if(addCatBtn){
     addCatBtn.addEventListener('click', ()=>{
@@ -2314,6 +2360,8 @@ window.ypBudgetIsSavingsGroup = ypBudgetIsSavingsGroup;
 window.ypBudgetSummarySlices = summarySlices;
 window.ypBudgetTakeHomeWeekly = takeHomeWeekly;
 window.ypBudgetRender = renderBudgetList;
+window.ypBudgetMountList = ypBudgetMountList;
+window.ypBudgetGroupsHtml = ypBudgetGroupsHtml;
 window.expOpen = expOpen;
 window.ypBudgetOpenBill = ypBudgetOpenBill;
 window.ypBudgetPeriodLabel = B_PERIOD_LABEL;
