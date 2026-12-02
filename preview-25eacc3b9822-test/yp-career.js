@@ -588,12 +588,23 @@ function ypFeedOccupationBox(){
   return box;
 }
 
+/* Career and Personal feed cards: the same occupation, tickets and licences the Career screens show */
+function ypCareerFeedView(){
+  var c=career(),o=c.occupation;
+  if(o&&o.kind==='list'&&!OCC){
+    loadOcc().then(function(){var f=document.getElementById('yp-feed');if(f)f.dataset.key='';if(typeof ypSyncFeed==='function')ypSyncFeed();});
+  }
+  function item(t){var x=expText(t.expires);return {id:t.id,name:t.name,exp:x,remind:!!(t.remind&&x),expired:/^Expired/.test(x)};}
+  return {occ:o?{name:o.name||'',notes:occNotes(o)}:null,tickets:c.tickets.map(item),licences:c.licenses.map(item)};
+}
+
 window.ypOpenCareerMenu=ypOpenCareerMenu;
 window.ypOpenOccupation=ypOpenOccupation;
 window.ypOpenTicketsLicences=ypOpenTicketsLicences;
 window.ypOpenCareerProfile=ypOpenCareerProfile;
 window.ypCareerStore=career;
 window.ypFeedOccupationBox=ypFeedOccupationBox;
+window.ypCareerFeedView=ypCareerFeedView;
 window.ypCareerExpirySync=ypCareerExpirySync;
 window.ypCareerExpiryFire=ypCareerExpiryFire;
 })();
