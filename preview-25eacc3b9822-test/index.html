@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates200";
+window.YP_BUILD="dates201";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1477,10 +1477,25 @@ a.yp-link,#yp-pending .yp-pending-count{color:#1a5fd6;text-decoration:underline;
 html.yp-home #yp-feed:not([hidden]){display:block}
 #yp-feed > *{max-width:440px;margin:0 auto 12px}
 .yp-week-card{padding:16px 16px 12px;background:#fff;border-radius:24px;box-shadow:var(--shadow);border-top:6px solid #1e40af;font-family:Inter,system-ui,sans-serif;color:#14213d}
-.yp-week-title{margin:0 0 12px;font:800 20px/1.2 Inter,system-ui,sans-serif;color:#1e40af}
+.yp-week-title{margin:0 0 12px;font:600 20px/1.2 Inter,system-ui,sans-serif;color:#1e40af}
 .yp-week-rows{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0;padding:0;border-top:1px solid rgba(20,33,61,.08)}
 .yp-week-rows dt{margin:0;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
 .yp-week-rows dd{margin:0;font:700 15px/1.4 Inter,system-ui,sans-serif;color:#14213d;text-align:right;min-width:0}
+.yp-feed-sec .yp-money-toggle{padding:0;margin:-10px 0}
+.yp-feed-occ .yp-money-toggle{margin:-14px 0}
+.yp-feed-sec .yp-money-chev{color:#1e40af}
+.yp-feed-sec .yp-money-body{padding:0}
+.yp-feed-strip,.yp-feed-sec.yp-open .yp-hint{display:none}
+.yp-feed-sec:not(.yp-open) .yp-feed-strip{display:block;height:72px;margin:-16px -16px 8px}
+.yp-feed-occ:not(.yp-open) .yp-feed-strip{margin:-10px -12px 8px}
+.yp-feed-strip svg{display:block;width:100%;height:100%}
+.yp-feed-sec:not(.yp-open){overflow:hidden;background:#fff}
+.yp-week-card.yp-feed-sec:not(.yp-open){border-top:0}
+.yp-feed-sec:not(.yp-open) .yp-feed-fold{display:none!important}
+.yp-feed-sec:not(.yp-open) .yp-money-toggle{padding:8px 0;margin:0}
+.yp-feed-sec:not(.yp-open) .yp-week-title{margin-bottom:0}
+.yp-feed-sec:not(.yp-open) .yp-money-chev{width:34px;height:34px;border-radius:50%;background:#e6eefb;color:#0a3a8c}
+.yp-money-lab>.yp-week-title{margin:0}
 #yp-week-bills{color:#b8410a}#yp-week-bills .yp-week-pending-btn,#yp-week-bills-btn{color:#b8410a}
 .yp-week-offers{display:flex;align-items:center;justify-content:flex-end;min-width:0;white-space:normal}
 .yp-week-pending-lab,.yp-week-bills-lab,.yp-week-pending-btn{cursor:pointer}
@@ -1746,11 +1761,11 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <header><button class="hbtn" id="menubtn" aria-label="Menu" onclick="UI.menu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><i class="ypico" aria-hidden="true"></i><div class="logo">Your <b>Plot</b></div><div class="stats"><div class="pill coins" id="coins" data-l="Net" onclick="ypOpenLiquidAssets()" style="cursor:pointer" title="Cash plus equity">$0</div><div class="pill" id="nw" data-l="Assets" onclick="ypOpenPhysicalAssets()" style="cursor:pointer" title="Cash plus Property, Vehicles and Super">$0</div><div class="pill" id="date">—</div></div><button class="hbtn" id="bell" aria-label="Notifications" onclick="UI.notifs()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="badge"></span></button></header>
 <div id="rsearch"><input id="rsq" type="search" placeholder="Search a street or suburb" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search a street or suburb"><div id="rsres"></div></div><div id="toast"></div><div class="hint" id="hint"></div>
 <button class="fab" id="list3d" title="Listings" aria-label="Listings" onclick="listOpen()" style="bottom:calc(320px + var(--sab));font-size:10px;font-weight:800"><span>List</span></button><button class="fab zb" id="zoomin" title="Zoom in" aria-label="Zoom in" onclick="MapView.m.zoomIn()" style="bottom:calc(208px + var(--sab))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="fab zb" id="zoomout" title="Zoom out" aria-label="Zoom out" onclick="MapView.m.zoomOut()" style="bottom:calc(152px + var(--sab))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button><button class="fab" id="home" title="Recentre" aria-label="Recentre on the search area" style="bottom:calc(96px + var(--sab))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-<nav><button data-v="home" id="dashbtn" aria-label="Home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Home</button><button data-v="sale" id="salebtn" aria-label="Bills"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></span>Bills</button><button data-v="work" aria-label="Work"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>Work</button><button data-v="map" id="minebtn" aria-label="Property"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>Property</button><button data-v="shop" aria-label="Personal"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Personal</button></nav>
+<nav><button data-v="home" id="dashbtn" aria-label="Home"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Home</button><button data-v="sale" id="salebtn" aria-label="Money"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></span>Money</button><button data-v="work" aria-label="Career"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>Career</button><button data-v="map" id="minebtn" aria-label="Property"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>Property</button><button data-v="shop" aria-label="Personal"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Personal</button></nav>
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates200"></script>
+<script src="yp-budget.js?v=dates201"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -2119,12 +2134,12 @@ function cityOpen(c){return players()>=c.unlockPlayers||(CFG.nwGate&&c.unlockNW&
 /* ======================= SAVE (global + per city) ======================= */
 let G,CS={};
 const SCHEMA=7;
-const G_DEFAULTS=()=>({notifs:[],v:1,schema:SCHEMA,cash:CFG.startCash,week:0,acc:0,last:Date.now(),hist:[],username:'',offers:[],tried:{},cur:'c1',visited:['c1'],seenRel:{},counter:{},vehicles:[],carYardSeen:0});
+const G_DEFAULTS=()=>({notifs:[],v:1,schema:SCHEMA,cash:CFG.startCash,week:0,acc:0,last:Date.now(),hist:[],username:'',offers:[],tried:{},cur:'c1',visited:['c1'],seenRel:{},counter:{},vehicles:[],carYardSeen:0,feedOpen:{}});
 function newestLegacy(re){let best=null,bn=-1;for(const k of Object.keys(localStorage)){const m=k.match(re);if(m&&+m[1]>bn){bn=+m[1];best=k;}}return best;}
 function readJSON(k){try{return k?JSON.parse(localStorage.getItem(k)):null;}catch(e){return null;}}
 function migrateG(s){const g=Object.assign(G_DEFAULTS(),s||{});g.schema=SCHEMA;['hist','offers','visited','notifs','vehicles'].forEach(k=>{if(!Array.isArray(g[k]))g[k]=G_DEFAULTS()[k];});
   if(!g.addrV){g.hist.forEach(h=>h.t=lotAddrText(h.t));g.notifs.forEach(n=>n.msg=lotAddrText(n.msg));g.addrV=1;}
-  if(!g.started&&(g.username||g.hist.length))g.started=1;if(!g.tut)g.tut=g.started?{step:99,done:1}:{step:0,done:0};if(g.homeChosen==null)g.homeChosen=g.started&&g.tut.done?1:0;if(!g.tips)g.tips={seen:{},off:0};if(!g.visited.includes(g.cur))g.visited.push(g.cur);if(g.income){const c=incClean(g.income);g.income=Object.assign({},g.income,{payments:c.payments,week:c.week,childSupport:c.childSupport,childSupportAmt:c.childSupportAmt,childSupportFreq:c.childSupportFreq,payAmt:c.payAmt},c.rows?{rows:c.rows}:{});if(typeof ypBudgetEnsureEx==='function')ypBudgetEnsureEx(g);}return g;}
+  if(!g.started&&(g.username||g.hist.length))g.started=1;if(!g.tut)g.tut=g.started?{step:99,done:1}:{step:0,done:0};if(g.homeChosen==null)g.homeChosen=g.started&&g.tut.done?1:0;if(!g.tips)g.tips={seen:{},off:0};if(!g.feedOpen||typeof g.feedOpen!=='object'||Array.isArray(g.feedOpen))g.feedOpen={};if(!g.visited.includes(g.cur))g.visited.push(g.cur);if(g.income){const c=incClean(g.income);g.income=Object.assign({},g.income,{payments:c.payments,week:c.week,childSupport:c.childSupport,childSupportAmt:c.childSupportAmt,childSupportFreq:c.childSupportFreq,payAmt:c.payAmt},c.rows?{rows:c.rows}:{});if(typeof ypBudgetEnsureEx==='function')ypBudgetEnsureEx(g);}return g;}
 const ADDR_RE=/\b(\d{1,4}) ((?:[A-Z][A-Za-z]+ ){1,3}(?:Street|Avenue|Road|Drive|Parade|Crescent|Terrace|Way|Esplanade|Lane|Close|Court|Place))\b/g;
 function lotAddrText(t){return String(t).replace(ADDR_RE,'Lot $1, $2');}
 function loadG(){let s=readJSON(CFG.saveKey);if(!s){const k=newestLegacy(/^fe\.global\.v(\d+)$/);s=readJSON(k);if(s)console.info('Migrated save from',k);}return migrateG(s);}
@@ -4300,13 +4315,13 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates200"></script>
-<script src="yp-income-form.js?v=dates200"></script>
-<script src="map-preview.js?v=dates200"></script>
-<script src="player-market.js?v=dates200"></script>
-<script src="car-yard.js?v=dates200"></script>
-<script src="overture-layer.js?v=dates200"></script>
-<script src="yp-notify.js?v=dates200"></script>
-<script src="yp-career.js?v=dates200"></script>
+<script src="yp-paycalc.js?v=dates201"></script>
+<script src="yp-income-form.js?v=dates201"></script>
+<script src="map-preview.js?v=dates201"></script>
+<script src="player-market.js?v=dates201"></script>
+<script src="car-yard.js?v=dates201"></script>
+<script src="overture-layer.js?v=dates201"></script>
+<script src="yp-notify.js?v=dates201"></script>
+<script src="yp-career.js?v=dates201"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

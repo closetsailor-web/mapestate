@@ -582,6 +582,7 @@ function ypFeedOccupationBox(){
     });
     box.appendChild(a);
   }
+  if(typeof ypFeedSection==='function')return ypFeedSection(box,'occupation',{head:box.firstChild,inline:true,scene:'career',summary:o.name||''});
   return box;
 }
 
