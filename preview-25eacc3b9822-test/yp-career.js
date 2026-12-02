@@ -537,9 +537,8 @@ function cssFeedOcc(){
   if(document.getElementById('yp-feed-occ-css'))return;
   var s=document.createElement('style');s.id='yp-feed-occ-css';
   s.textContent=[
-    '#yp-feed .yp-feed-occ{position:relative;padding:10px 12px 12px}',
-    '#yp-feed .yp-feed-occ>b{white-space:normal;font-size:20px;line-height:1.2;margin:2px 0 4px}',
-    '#yp-feed .yp-feed-occ .bnote{font-size:12px;line-height:1.35}',
+    '#yp-feed .yp-feed-occ{position:relative}',
+    '#yp-feed .yp-feed-occ .bnote{margin:8px 0 0;font:400 13px/1.4 Inter,system-ui,sans-serif;color:#5a6780}',
     '#yp-feed .yp-feed-occ .yp-link{position:static;display:inline-block;margin:8px 0 0;font-size:12px;font-weight:700;line-height:1;text-decoration:underline}',
     '#yp-feed .yp-feed-occ.yp-feed-occ-collapsed .yp-feed-occ-overview{-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;display:-webkit-box;overflow:hidden}',
     '#yp-feed .yp-feed-occ.yp-feed-occ-collapsed .bnote:not(.yp-feed-occ-overview){display:none}'
@@ -558,11 +557,10 @@ function ypFeedOccupationBox(){
     });
   }
   var notes=occNotes(o);
-  var box=el('div','banswer yp-cr-chosen yp-feed-occ yp-feed-occ-collapsed');
+  var box=el('section','yp-week-card yp-feed-occ yp-feed-occ-collapsed');
   box.id='yp-feed-occ';
   box.setAttribute('aria-label','Your Occupation');
-  box.appendChild(el('div',null,'Your Occupation'));
-  box.appendChild(el('b',null,o.name));
+  box.appendChild(el('h2','yp-week-title','Your Occupation'));
   notes.forEach(function(t,i){
     box.appendChild(el('div',i===0?'bnote yp-feed-occ-overview':'bnote',t));
   });
@@ -582,7 +580,11 @@ function ypFeedOccupationBox(){
     });
     box.appendChild(a);
   }
-  if(typeof ypFeedSection==='function')return ypFeedSection(box,'occupation',{head:box.firstChild,inline:true,scene:'career',summary:o.name||''});
+  if(typeof ypFeedSection==='function'){
+    var fig=typeof ypRealLifeFigures==='function'?ypRealLifeFigures():null,take=fig&&fig.takeHomeWk>0?fig.takeHomeWk:0;
+    var row=ypFeedRow({icon:'person',tone:'out',k:o.name||'',sub:take?'Take-Home A Week':'',pill:take?ypMoneyText(take):''});
+    return ypFeedSection(box,'occupation',{head:box.firstChild,inline:true,sum:row});
+  }
   return box;
 }
 
