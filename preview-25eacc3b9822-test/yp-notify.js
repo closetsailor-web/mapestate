@@ -1307,11 +1307,12 @@ function ypCantPayAmountText(it){
 }
 function ypOpenCantPay(it){
   ypBillsInjectCss();
-  if(!it)return null;
+  const all=!it;
   document.getElementById('yp-cant-pay')?.remove();
-  const name=String(it.name||'Bill').split(' · ')[0];
-  const due=ypCantPayDueText(it);
-  const amt=ypCantPayAmountText(it);
+  const name=all?'':String(it.name||'Bill').split(' · ')[0];
+  const due=all?'':ypCantPayDueText(it);
+  const amt=all?'':ypCantPayAmountText(it);
+  const title=all?"Can’t Pay My Bills":"I Can't Pay This";
   const panel=document.createElement('div');
   panel.id='yp-cant-pay';
   panel.setAttribute('role','dialog');
@@ -1321,20 +1322,22 @@ function ypOpenCantPay(it){
   const list=document.createElement('div');
   list.className='yp-listing';
   const shut=()=>{panel.remove();};
-  if(typeof ypCardHeader==='function')card.appendChild(ypCardHeader({title:"I Can't Pay This",titleId:'yp-cant-pay-title',id:'yp-cant-pay-x',onClose:shut}));
-  else{const h=document.createElement('h2');h.id='yp-cant-pay-title';h.textContent="I Can't Pay This";card.appendChild(h);}
-  const pill=document.createElement('div');
-  pill.className='yp-cant-pill';
-  pill.id='yp-cant-pay-bill';
-  const who=document.createElement('div');
-  const h3=document.createElement('h3');h3.textContent=name;
-  const small=document.createElement('small');small.textContent=due?(due.toLowerCase().startsWith('due')?due:('Due '+due)):('Due');
-  who.append(h3,small);
-  const amtEl=document.createElement('div');
-  amtEl.className='yp-cant-amt';
-  amtEl.textContent=amt||'';
-  pill.append(who,amtEl);
-  list.appendChild(pill);
+  if(typeof ypCardHeader==='function')card.appendChild(ypCardHeader({title:title,titleId:'yp-cant-pay-title',id:'yp-cant-pay-x',onClose:shut}));
+  else{const h=document.createElement('h2');h.id='yp-cant-pay-title';h.textContent=title;card.appendChild(h);}
+  if(!all){
+    const pill=document.createElement('div');
+    pill.className='yp-cant-pill';
+    pill.id='yp-cant-pay-bill';
+    const who=document.createElement('div');
+    const h3=document.createElement('h3');h3.textContent=name;
+    const small=document.createElement('small');small.textContent=due?(due.toLowerCase().startsWith('due')?due:('Due '+due)):('Due');
+    who.append(h3,small);
+    const amtEl=document.createElement('div');
+    amtEl.className='yp-cant-amt';
+    amtEl.textContent=amt||'';
+    pill.append(who,amtEl);
+    list.appendChild(pill);
+  }
   const lead=document.createElement('p');
   lead.className='yp-cant-lead';
   lead.id='yp-cant-pay-lead';
@@ -1356,8 +1359,8 @@ function ypOpenCantPay(it){
     });
     list.append(row,extra);
   };
-  addAct('yp-cant-pay-call','Call the Provider',amt?('Ask for a payment plan on this '+amt+' bill.'):'Ask for a payment plan on this bill.','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h3.2l1 3.3-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 3.3 1V16.5A1.5 1.5 0 0 1 19 18 15 15 0 0 1 6 5a1.5 1.5 0 0 1 2-1.5z"/></svg>','Find the number on your bill or their website, then ask for a payment plan.');
-  addAct('yp-cant-pay-hardship','Ask About Hardship Help','Your provider may have extra help if money is tight.','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.4"/><circle cx="16" cy="9.2" r="2.1"/><path d="M3.8 18.5c.6-3 2.6-4.6 5.2-4.6 2 0 3.5.9 4.5 2.3 1-1.6 2.6-2.6 4.7-2.4 2.3.2 3.8 1.8 4.2 4.7"/></svg>','Ask your provider about hardship help. They may be able to pause or spread out this bill.');
+  addAct('yp-cant-pay-call','Call the Provider',all?'Ask for a payment plan on your bills':(amt?('Ask for a payment plan on this '+amt+' bill.'):'Ask for a payment plan on this bill.'),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h3.2l1 3.3-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 3.3 1V16.5A1.5 1.5 0 0 1 19 18 15 15 0 0 1 6 5a1.5 1.5 0 0 1 2-1.5z"/></svg>',all?'Find the number on your bills or their website, then ask for a payment plan.':'Find the number on your bill or their website, then ask for a payment plan.');
+  addAct('yp-cant-pay-hardship','Ask About Hardship Help','Your provider may have extra help if money is tight.','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.4"/><circle cx="16" cy="9.2" r="2.1"/><path d="M3.8 18.5c.6-3 2.6-4.6 5.2-4.6 2 0 3.5.9 4.5 2.3 1-1.6 2.6-2.6 4.7-2.4 2.3.2 3.8 1.8 4.2 4.7"/></svg>',all?'Ask your provider about hardship help. They may be able to pause or spread out your bills.':'Ask your provider about hardship help. They may be able to pause or spread out this bill.');
   const help=document.createElement('div');
   help.className='yp-help-call';
   help.id='yp-cant-pay-helpline';
@@ -1472,31 +1475,49 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 .yp-bill-confirm{display:flex;flex-direction:column;margin:8px 0 2px}
 .yp-bill-del-q{margin:4px 0;font:700 16px/1.3 Inter,system-ui,sans-serif;color:#14213d;text-align:left}
 .yp-bill-del-hint{margin:0 0 8px;font:400 15px/1.5 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}
-#yp-process-bills .yp-pay-hint{margin:8px 0 0;font:400 15px/1.5 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}
-#yp-process-bills .yp-pay-sec{margin:0 0 8px}
-#yp-process-bills .yp-pay-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 10px}
-#yp-process-bills .yp-pay-title{margin:0;font:600 16px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
-#yp-process-bills .yp-pay-all{appearance:none;-webkit-appearance:none;flex:none;min-height:44px;padding:0 16px;border:2px solid #0a3a8c;border-radius:999px;background:#fff;color:#0a3a8c;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#yp-process-bills .yp-pay-all:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px}
-#yp-process-bills .yp-pay-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;min-height:56px;margin:0;padding:10px 0;border:0;border-bottom:1px solid #e3e8f0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+#yp-process-bills .yp-pay-hint{margin:0 0 12px;padding:0;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#5a6780;text-align:left}
+#yp-process-bills .yp-process-summary{margin:0 0 14px;padding:12px 4px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;background:#f4f6fb;border:1px solid #e3e8f0;border-radius:16px}
+#yp-process-bills .yp-process-sum-cell{padding:0 8px;position:relative;min-width:0}
+#yp-process-bills .yp-process-sum-cell + .yp-process-sum-cell::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:#e3e8f0}
+#yp-process-bills .yp-process-sum-lab{display:block;margin:0 0 3px;font:600 11px/1.2 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
+#yp-process-bills .yp-process-sum-val{display:block;font:700 18px/1.15 Inter,system-ui,sans-serif;color:#0b2545;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#yp-process-bills .yp-process-sum-overdue .yp-process-sum-lab,#yp-process-bills .yp-process-sum-overdue .yp-process-sum-val{color:#dc2626}
+#yp-process-bills .yp-process-sum-total .yp-process-sum-val{font-size:20px;color:#1e40af}
+#yp-process-bills .yp-process-cols,#yp-process-bills .yp-pay-row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(90px,auto) minmax(54px,auto);column-gap:8px;width:100%;box-sizing:border-box}
+#yp-process-bills .yp-process-cols{align-items:end;margin:0;padding:0 12px 8px;width:auto}
+#yp-process-bills .yp-process-col{margin:0;padding:0;color:#5a6780;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.05px;white-space:nowrap}
+#yp-process-bills .yp-process-col-paid{justify-self:center;text-align:center;width:28px}
+#yp-process-bills .yp-process-col-bill{justify-self:start;text-align:left}
+#yp-process-bills .yp-process-col-due{justify-self:start;text-align:left}
+#yp-process-bills .yp-process-col-amt{justify-self:end;text-align:right}
+#yp-process-bills .yp-pay-sec:not(#yp-process-history){margin:0 0 10px;padding:12px 12px 6px;background:#f4f6fb;border-radius:16px}
+#yp-process-bills #yp-process-history{margin:14px 0 0}
+#yp-process-bills .yp-pay-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+#yp-process-bills #yp-process-history .yp-pay-head{margin:0 0 8px}
+#yp-process-bills .yp-pay-title{margin:0;font:700 16px/1.2 Inter,system-ui,sans-serif;color:#0b2545;letter-spacing:-.2px}
+#yp-process-bills #yp-process-overdue .yp-pay-title{color:#dc2626}
+#yp-process-bills .hwb{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#yp-process-bills #yp-process-mark-all{margin:4px 0 0}
+#yp-process-bills .yp-pay-row{align-items:center;min-height:44px;margin:0;padding:8px 0 0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 #yp-process-bills .yp-pay-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:8px}
-#yp-process-bills .yp-pay-tick{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0 8px 0 2px;border:2px solid #0a3a8c;border-radius:8px;background:#fff;color:#fff;font:700 18px/1 Inter,system-ui,sans-serif;pointer-events:none}
+#yp-process-bills .yp-pay-tick{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;justify-self:center;width:28px;height:28px;margin:0;border:2px solid #0b2545;border-radius:8px;background:#fff;color:#fff;font:700 18px/1 Inter,system-ui,sans-serif;pointer-events:none}
 #yp-process-bills .yp-pay-row[aria-pressed="true"] .yp-pay-tick{background:#2e7d32;border-color:#2e7d32}
-#yp-process-bills .yp-pay-name{min-width:0;margin:0;font:400 16px/1.35 Inter,system-ui,sans-serif;color:#14213d;text-align:left;overflow-wrap:anywhere}
-#yp-process-bills .yp-pay-meta{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin:0;text-align:right;white-space:nowrap}
-#yp-process-bills .yp-pay-when{font:400 13px/1.35 Inter,system-ui,sans-serif;color:#5a6780}
-#yp-process-bills .yp-pay-amt{font:700 16px/1.35 Inter,system-ui,sans-serif;color:#14213d}
-#yp-process-bills .yp-pay-empty{margin:8px 0 4px;font:400 15px/1.45 Inter,system-ui,sans-serif;color:#5a6780}
-#yp-process-bills .yp-hist-week{margin:0 0 14px;padding:6px 8px 10px;border:1px solid rgba(20,33,61,.08);border-radius:16px;background:#f6f8fb;color:#14213d}
-#yp-process-bills .yp-hist-toggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;margin:0;padding:8px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#yp-process-bills .yp-pay-name{min-width:0;margin:0;font:600 15px/1.35 Inter,system-ui,sans-serif;color:#0b2545;text-align:left;overflow-wrap:anywhere}
+#yp-process-bills .yp-pay-meta{display:contents}
+#yp-process-bills .yp-pay-when{font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
+#yp-process-bills .yp-pay-amt{font:700 15px/1.35 Inter,system-ui,sans-serif;color:#0b2545;white-space:nowrap;text-align:right}
+#yp-process-bills .yp-pay-empty{margin:4px 0 8px;font:400 15px/1.45 Inter,system-ui,sans-serif;color:#5a6780}
+#yp-process-bills .yp-close{color:#1e40af;font:600 16px Inter,system-ui,sans-serif;margin:2px 0 0}
+#yp-process-bills .yp-hist-week{margin:0 0 8px;padding:4px 8px 6px;border:1px solid #e3e8f0;border-radius:12px;background:#f4f6fb;color:#0b2545}
+#yp-process-bills .yp-hist-toggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #yp-process-bills .yp-hist-toggle:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:8px}
 #yp-process-bills .yp-hist-range{flex:1;min-width:0;margin:0;font:400 16px/1.35 Inter,system-ui,sans-serif;color:#14213d}
 #yp-process-bills .yp-hist-sum{flex:none;font:400 14px/1.35 Inter,system-ui,sans-serif;color:#5a6780;text-align:right;white-space:nowrap}
 #yp-process-bills .yp-hist-sum b{font-weight:700;color:#14213d}
 #yp-process-bills .yp-hist-chev{display:inline-flex;align-items:center;width:20px;margin-left:6px;color:#6b7a90;font-size:15px;line-height:1}
-#yp-process-bills .yp-hist-body{display:flex;flex-direction:column;padding:2px 4px 6px}
+#yp-process-bills .yp-hist-body{display:flex;flex-direction:column;padding:0 4px 4px}
 #yp-process-bills .yp-hist-body[hidden],#yp-process-bills .yp-hist-week:not(.yp-open) .yp-hist-body{display:none}
-#yp-process-bills .yp-hist-item{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;column-gap:10px;align-items:center;min-height:48px;padding:8px 10px;border-top:1px solid #e3e8f0}
+#yp-process-bills .yp-hist-item{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;column-gap:10px;align-items:center;min-height:44px;padding:6px 8px;border-top:1px solid #e3e8f0}
 #yp-process-bills .yp-hist-name{min-width:0;font:400 15px/1.35 Inter,system-ui,sans-serif;color:#14213d;overflow-wrap:anywhere}
 #yp-process-bills .yp-hist-meta{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
 #yp-process-bills .yp-hist-when{font:400 13px/1.35 Inter,system-ui,sans-serif;color:#5a6780}
@@ -1540,9 +1561,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-money-checkin .yp-wrap-streak{margin:12px 0 4px;padding:12px 14px;border:1px solid #e3e8f0;border-radius:16px}
 #yp-money-checkin .yp-streak-value{margin:0 0 4px;font:700 22px/1.2 Inter,system-ui,sans-serif;color:#0b2545}
 #yp-money-checkin .yp-wrap-streak .yp-pay-hint{margin:0}
-#yp-process-bills .yp-pay-item{display:block;padding:0;border-bottom:1px solid #e3e8f0}
-#yp-process-bills .yp-pay-item .yp-pay-row{border-bottom:0}
-#yp-process-bills .yp-cant-pay-link{appearance:none;-webkit-appearance:none;display:block;width:100%;margin:0 0 8px;padding:0 0 10px 44px;border:0;background:none;color:#0a3a8c;font:700 14px/1.35 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;min-height:36px}
+#yp-process-bills .yp-cant-pay-link{appearance:none;-webkit-appearance:none;display:block;width:auto;max-width:100%;margin:8px 0 0;padding:0;border:0;background:none;color:#1e40af;font:600 13px/1.25 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;min-height:44px;white-space:nowrap}
 #yp-cant-pay .yp-cant-pill{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;padding:12px 14px;border:1px solid #e3e8f0;border-radius:16px;background:#f6f9ff}
 #yp-cant-pay .yp-cant-pill h3{margin:0;font:700 16px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
 #yp-cant-pay .yp-cant-pill small{display:block;margin-top:2px;font:400 13px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
@@ -1606,6 +1625,63 @@ function ypOpenProcessBills(){
   ypProcessBillsPaint();
   return panel;
 }
+function ypProcessCols(){
+  const row=document.createElement('div');
+  row.className='yp-process-cols';
+  row.id='yp-process-cols';
+  [['Paid','paid'],['Bill','bill'],['Due Date','due'],['Amount','amt']].forEach(([t,k])=>{
+    const s=document.createElement('span');
+    s.className='yp-process-col yp-process-col-'+k;
+    s.textContent=t;
+    row.appendChild(s);
+  });
+  return row;
+}
+function ypProcessSumUnpaid(list){
+  return (list||[]).reduce((s,it)=>s+(it&&!it.paid?(+it.amount||0):0),0);
+}
+function ypProcessMoney(n){
+  return typeof ypNotifyMoney==='function'?ypNotifyMoney(n):('$' + Math.round(+n||0));
+}
+function ypProcessSummary(overdue,week){
+  const od=ypProcessSumUnpaid(overdue),wk=ypProcessSumUnpaid(week);
+  const box=document.createElement('div');
+  box.className='yp-process-summary';
+  box.id='yp-process-summary';
+  const cell=(lab,val,cls,id)=>{
+    const c=document.createElement('div');
+    c.className='yp-process-sum-cell'+(cls?(' '+cls):'');
+    const l=document.createElement('span');l.className='yp-process-sum-lab';l.textContent=lab;
+    const v=document.createElement('span');v.className='yp-process-sum-val';if(id)v.id=id;v.textContent=ypProcessMoney(val);
+    c.append(l,v);return c;
+  };
+  box.append(
+    cell('Overdue',od,'yp-process-sum-overdue','yp-process-sum-overdue'),
+    cell('This Week',wk,'','yp-process-sum-week'),
+    cell('Total Due',od+wk,'yp-process-sum-total','yp-process-sum-total')
+  );
+  return box;
+}
+function ypProcessCantPayLink(items){
+  const list=(items||[]).filter(it=>it&&!it.paid);
+  if(!list.length)return null;
+  const cant=document.createElement('button');
+  cant.type='button';
+  cant.className='yp-cant-pay-link';
+  cant.id='yp-process-cant-pay';
+  cant.textContent="Can’t Pay My Bills";
+  cant.addEventListener('click',e=>{e.preventDefault();if(typeof ypOpenCantPay==='function')ypOpenCantPay();});
+  return cant;
+}
+function ypProcessMarkAllBtn(){
+  const all=document.createElement('button');
+  all.type='button';
+  all.className='hwb';
+  all.id='yp-process-mark-all';
+  all.textContent='Mark All Paid';
+  all.addEventListener('click',e=>{e.preventDefault();const due=typeof ypBillsOverdueOccurrences==='function'?ypBillsOverdueOccurrences():[];if(!due.length)return;ypProcessBillsAsk(ypProcessPaidQuestion(due),()=>ypBillsMarkAllOverduePaid());});
+  return all;
+}
 function ypProcessBillsPaint(){
   const list=document.getElementById('yp-process-bills-list');
   if(!list)return;
@@ -1613,6 +1689,8 @@ function ypProcessBillsPaint(){
   const week=ypBillsThisWeekOccurrences();
   const hist=ypBillsHistoryWeeks();
   list.innerHTML='';
+  list.appendChild(ypProcessSummary(overdue,week));
+  if(overdue.length||week.length)list.appendChild(ypProcessCols());
   if(overdue.length){
     const sec=document.createElement('section');
     sec.className='yp-pay-sec';
@@ -1622,13 +1700,7 @@ function ypProcessBillsPaint(){
     const title=document.createElement('h3');
     title.className='yp-pay-title';
     title.textContent='Overdue';
-    const all=document.createElement('button');
-    all.type='button';
-    all.className='yp-pay-all';
-    all.id='yp-process-mark-all';
-    all.textContent='Mark All Paid';
-    all.addEventListener('click',e=>{e.preventDefault();ypBillsMarkAllOverduePaid();});
-    head.append(title,all);
+    head.appendChild(title);
     sec.appendChild(head);
     overdue.forEach((it,i)=>sec.appendChild(ypProcessTickRow(it,'overdue',i)));
     list.appendChild(sec);
@@ -1651,6 +1723,7 @@ function ypProcessBillsPaint(){
     weekSec.appendChild(empty);
   }else week.forEach((it,i)=>weekSec.appendChild(ypProcessTickRow(it,'week',i)));
   list.appendChild(weekSec);
+  if(overdue.length)list.appendChild(ypProcessMarkAllBtn());
   if(hist.length){
     const sec=document.createElement('section');
     sec.className='yp-pay-sec';
@@ -1665,6 +1738,50 @@ function ypProcessBillsPaint(){
     hist.forEach((wk,i)=>sec.appendChild(ypProcessHistWeek(wk,i)));
     list.appendChild(sec);
   }
+  const cant=ypProcessCantPayLink((overdue||[]).concat(week||[]));
+  if(cant)list.appendChild(cant);
+}
+function ypProcessPaidName(it){return String((it&&it.name)||'Bill').split(' · ')[0];}
+function ypProcessPaidMoney(it){return typeof ypBillWeekAmountText==='function'?ypBillWeekAmountText(it):(typeof ypNotifyMoney==='function'?ypNotifyMoney(it&&it.amount):('$'+Math.round(+(it&&it.amount)||0)));}
+function ypProcessPaidQuestion(items){
+  const list=(items||[]).filter(Boolean);
+  const n=list.length;
+  const total=list.reduce((s,it)=>s+(typeof ypBillHasAmount==='function'&&ypBillHasAmount(it)?(+it.amount||0):(+it.amount||0)),0);
+  const money=typeof ypNotifyMoney==='function'?ypNotifyMoney(total):('$'+Math.round(total||0));
+  if(n<=1)return 'Have you paid '+ypProcessPaidName(list[0])+', '+ypProcessPaidMoney(list[0])+'?';
+  return 'Have you paid all '+n+' bills, '+money+'?';
+}
+function ypProcessBillsAsk(copy,onYes){
+  if(typeof ypBillsInjectCss==='function')ypBillsInjectCss();
+  const old=document.getElementById('yp-notify-ask');if(old)old.remove();
+  const panel=document.createElement('div');
+  panel.id='yp-notify-ask';
+  panel.dataset.kind='process-paid';
+  panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-labelledby','yp-notify-ask-title');
+  const card=document.createElement('div');
+  card.className='card yp-listing';
+  const shut=()=>panel.remove();
+  const finish=yes=>{shut();if(yes&&typeof onYes==='function')onYes();};
+  if(typeof ypCardHeader==='function')card.appendChild(ypCardHeader({title:'Process Bills',titleId:'yp-notify-ask-title',id:'yp-notify-ask-x',onClose:()=>finish(false)}));
+  else{const h=document.createElement('h2');h.id='yp-notify-ask-title';h.textContent='Process Bills';card.appendChild(h);}
+  const q=document.createElement('p');
+  q.className='yp-approval';
+  q.id='yp-notify-ask-copy';
+  q.textContent=copy;
+  const foot=document.createElement('div');
+  foot.className='yp-step-foot';
+  const yes=document.createElement('button');
+  yes.type='button';yes.className='hwb';yes.id='yp-notify-ask-yes';yes.textContent="Yes, I've Paid It";
+  yes.addEventListener('click',()=>finish(true));
+  const no=document.createElement('button');
+  no.type='button';no.className='hwx';no.id='yp-notify-ask-no';no.textContent='Cancel';
+  no.addEventListener('click',()=>finish(false));
+  foot.append(yes,no);
+  card.append(q,foot);
+  panel.appendChild(card);
+  document.body.appendChild(panel);
+  return panel;
 }
 function ypProcessTickRow(it,kind,i){
   const row=document.createElement('button');
@@ -1696,20 +1813,10 @@ function ypProcessTickRow(it,kind,i){
   row.append(box,lab,meta);
   row.addEventListener('click',e=>{
     e.preventDefault();
-    ypBillsMarkPaid(it.id,it.occDate||it.showDate,!on);
+    if(on){ypBillsMarkPaid(it.id,it.occDate||it.showDate,false);return;}
+    ypProcessBillsAsk(ypProcessPaidQuestion([it]),()=>ypBillsMarkPaid(it.id,it.occDate||it.showDate,true));
   });
-  if(on)return row;
-  const wrap=document.createElement('div');
-  wrap.className='yp-pay-item';
-  wrap.id='yp-process-'+kind+'-item-'+i;
-  const cant=document.createElement('button');
-  cant.type='button';
-  cant.className='yp-cant-pay-link';
-  cant.id='yp-process-'+kind+'-cant-'+i;
-  cant.textContent="I Can't Pay This";
-  cant.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof ypOpenCantPay==='function')ypOpenCantPay(it);});
-  wrap.append(row,cant);
-  return wrap;
+  return row;
 }
 function ypProcessHistWeek(wk,i){
   const open=ypProcessHistOpen===wk.start;

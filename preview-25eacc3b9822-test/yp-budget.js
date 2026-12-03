@@ -1099,6 +1099,8 @@ function expOpen(from){
   bDraft = cur ? JSON.parse(JSON.stringify(cur)) : cloneDefaults();
   window.expDraft = bDraft;
   window.expFrom = bFrom;
+  bMarkSaved();
+  bInstallCloseGuard();
 }
 
 function ypBudgetGroupsHtml(opts){
@@ -1440,6 +1442,117 @@ function bAfterCommit(){
   try{ if(typeof hud === 'function') hud(); }catch(e){}
   try{ if(typeof ypSyncFeed === 'function') ypSyncFeed(); }catch(e){}
   try{ if(typeof ypRefreshFinances === 'function') ypRefreshFinances(); }catch(e){}
+}
+/* Persist the draft to G (in-game). Start-flow keeps the draft until Save Budget. */
+let bSavedJson = '';
+function bMarkSaved(){ try{ bSavedJson = bDraft ? JSON.stringify(bDraft) : ''; }catch(e){ bSavedJson = ''; } }
+function bDraftDirty(){ try{ return !!(bDraft && JSON.stringify(bDraft) !== bSavedJson); }catch(e){ return !!bDraft; } }
+function bPersistDraft(){
+  if(bInFlow){
+    try{ if(bDraft) window.__ypStartBudgetEx = JSON.parse(JSON.stringify(bDraft)); }catch(e){}
+    return;
+  }
+  bCommitDraft();
+  bAfterCommit();
+  bMarkSaved();
+}
+function bFieldDirty(el){ return !!(el && String(el.value == null ? '' : el.value).trim()); }
+function bSaveAddCategoryFromForm(){
+  const catIn = bEl('yp-b-cat-name');
+  const itemIn = bEl('yp-b-cat-item');
+  const amtIn = bEl('yp-b-cat-amt');
+  const errEl = bEl('yp-b-cat-err');
+  if(!catIn || !bDraft) return false;
+  const cname = String(catIn.value || '').trim();
+  if(!cname){
+    if(errEl){ errEl.textContent = 'Enter a category name.'; }
+    try{ catIn.focus(); }catch(e){}
+    return false;
+  }
+  const r = bParse(amtIn ? amtIn.value : '');
+  if(r.e){ if(errEl) errEl.textContent = r.e; try{ amtIn && amtIn.focus(); }catch(e){} return false; }
+  const periodBtn = (bEl('sheetBody') || bDoc()).querySelector('.yp-b-seg button.on');
+  const period = (periodBtn && periodBtn.getAttribute('data-p')) || 'week';
+  const wk = toWeekNum(r.v, period);
+  if(wk * 52 > 1e6){ if(errEl) errEl.textContent = "That's over $1 million a year. Check the number."; try{ amtIn && amtIn.focus(); }catch(e){} return false; }
+  if(errEl) errEl.textContent = '';
+  const colors = ['c-blue','c-navy','c-ink','c-mid','c-orange'];
+  const pickColor = colors[bDraft.groups.length % colors.length];
+  const gid = 'cat-' + slug(cname) + '-' + uid();
+  const firstItemName = String(itemIn && itemIn.value || '').trim();
+  const items = [];
+  if(firstItemName || r.v > 0){
+    const nm = firstItemName || 'General';
+    const iid = 'custom-' + slug(nm) + '-' + uid();
+    items.push({
+      id: iid,
+      billKey: iid,
+      name: nm,
+      billName: firstItemName ? nm : (cname + ' (General)'),
+      icon: 'dots',
+      amount: cleanNum(r.v),
+      period,
+      custom: true
+    });
+  }
+  bDraft.groups.push({
+    id: gid,
+    name: cname,
+    icon: 'dots',
+    color: pickColor,
+    custom: true,
+    items
+  });
+  bOpenSet.add(gid);
+  bPersistDraft();
+  renderBudgetList();
+  return true;
+}
+function bHandleBudgetClose(){
+  if(bInFlow) return true;
+  const sheet = bEl('sheet');
+  if(!sheet || !sheet.classList.contains('yp-budget-sheet')) return true;
+  /* Add Category form: auto-save valid work; if incomplete, stay and show the existing error. */
+  if(bEl('yp-b-cat-name')){
+    const dirty = bFieldDirty(bEl('yp-b-cat-name')) || bFieldDirty(bEl('yp-b-cat-item')) || bFieldDirty(bEl('yp-b-cat-amt'));
+    if(dirty && !bSaveAddCategoryFromForm()) return false;
+  }else if(bEl('yp-b-item-save') && !bEl('yp-b-edit')){
+    /* Legacy full-page Add/Edit Item: if the form has work, ask Save to run. */
+    const dirty = bFieldDirty(bEl('yp-b-name')) || bFieldDirty(bEl('yp-b-amt'));
+    if(dirty){
+      const btn = bEl('yp-b-item-save');
+      if(btn) btn.click();
+      const err = bEl('yp-b-err');
+      if(err && String(err.textContent || '').trim()) return false;
+    }
+  }else if(bEl('yp-b-edit') && bEl('yp-b-item-save')){
+    const isAdd = ((bEl('yp-b-edit-title') || {}).textContent || '').trim() === 'Add Item';
+    const emptyAdd = isAdd && !bFieldDirty(bEl('yp-b-name')) && !bFieldDirty(bEl('yp-b-amt'));
+    if(emptyAdd){
+      closeEditSheet(true);
+    }else{
+      bEl('yp-b-item-save').click();
+      const err = (bEl('yp-b-edit') && bEl('yp-b-edit').querySelector('#yp-b-err')) || bEl('yp-b-err');
+      if(err && String(err.textContent || '').trim()) return false;
+    }
+  }
+  if(bDraftDirty()) bPersistDraft();
+  return true;
+}
+function bInstallCloseGuard(){
+  const ui = (typeof ypGameUI === 'function' && ypGameUI()) || (typeof UI !== 'undefined' ? UI : null);
+  if(!ui || typeof ui.close !== 'function' || ui.__ypBudgetCloseGuard) return;
+  ui.__ypBudgetCloseGuard = 1;
+  const orig = ui.close.bind(ui);
+  ui.close = function(){
+    try{
+      const sheet = this.el || bEl('sheet');
+      if(sheet && sheet.classList.contains('yp-budget-sheet') && (sheet.classList.contains('open') || (typeof document !== 'undefined' && document.body && document.body.classList.contains('sheetopen')))){
+        if(bHandleBudgetClose() === false) return;
+      }
+    }catch(e){}
+    return orig.apply(this, arguments);
+  };
 }
 /* Put the due date, repeat and reminder onto the shared bill record (G.bills). Amount comes from Budget. */
 function bWriteBill(id, f){
@@ -1945,6 +2058,7 @@ function openItemSheet(mode, gid, iid){
       });
     }
     bOpenSet.add(grp.id);
+    bPersistDraft();
     renderBudgetList();
   });
 
@@ -2038,41 +2152,7 @@ function openAddCategorySheet(){
   catIn.addEventListener('input', ()=>{ if(errEl.textContent) errEl.textContent = ''; });
 
   bEl('yp-b-cat-save').addEventListener('click', ()=>{
-    const cname = String(catIn.value || '').trim();
-    if(!cname){
-      errEl.textContent = 'Enter a category name.';
-      catIn.focus();
-      return;
-    }
-    const v = refreshConv();
-    if(v == null){ amtIn.focus(); return; }
-    const gid = 'cat-' + slug(cname) + '-' + uid();
-    const firstItemName = String(itemIn.value || '').trim();
-    const items = [];
-    if(firstItemName || v > 0){
-      const nm = firstItemName || 'General';
-      const iid = 'custom-' + slug(nm) + '-' + uid();
-      items.push({
-        id: iid,
-        billKey: iid,
-        name: nm,
-        billName: firstItemName ? nm : (cname + ' (General)'),
-        icon: 'dots',
-        amount: cleanNum(v),
-        period,
-        custom: true
-      });
-    }
-    bDraft.groups.push({
-      id: gid,
-      name: cname,
-      icon: 'dots',
-      color: pickColor,
-      custom: true,
-      items
-    });
-    bOpenSet.add(gid);
-    renderBudgetList();
+    bSaveAddCategoryFromForm();
   });
 }
 
