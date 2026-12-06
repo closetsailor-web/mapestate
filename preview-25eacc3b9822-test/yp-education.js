@@ -1,4 +1,4 @@
-/* Education: the player's real-life study history, shown as a vertical timeline under Work Experience.
+/* Education: the player's real-life study history, shown as grey boxes under Work Experience.
  *
  * What it does
  *   Each qualification is a folded row (qualification, place of study, level and year). Tap a row to drop down Level,
@@ -13,12 +13,12 @@
  *   Every string is trimmed and length-capped when read and when saved.
  *
  * API (window.ypEducation)
- *   mount(el, opts)   renders the timeline into el and returns {root, refresh, destroy}. opts.onChange(items) runs after every save or delete.
+ *   mount(el, opts)   renders the list into el and returns {root, refresh, destroy}. opts.onChange(items) runs after every save or delete.
  *   card()            the Career feed section: the shared ypFeedSection fold (blue title, summary row) around mount(). Same as window.ypEducationCard().
  *   items()           the saved entries.   key()   a short string that changes whenever the saved entries change (used in the feed key).
  *
  * Look: the same classes as Work Experience (h3.yp-own-head-label, .yp-own-list, .yp-own-card, .yp-own-head, .yp-own-sub, .yp-own-go,
- * .yp-own-id, .yp-own-meta and the .yp-wx-* rail, form and button classes, which yp-workexp.js adds). This file adds no styles of its own.
+ * .yp-own-id, .yp-own-meta and the .yp-wx-* form and button classes, which yp-workexp.js adds). This file adds no styles of its own.
  * All text is set with textContent. There is no innerHTML for user text.
  */
 (function(){
@@ -89,7 +89,7 @@ function listView(ctx){
   var all=read();
   if(!all.length){wrap.appendChild(el('p','yp-wx-empty','No education added yet.'));}
   else{
-    var list=el('div','yp-own-list yp-wx-timeline');list.setAttribute('role','list');
+    var list=el('div','yp-own-list');list.setAttribute('role','list');
     all.forEach(function(j){list.appendChild(item(ctx,j));});
     wrap.appendChild(list);
   }
@@ -103,9 +103,7 @@ function row(label,value){
 }
 function item(ctx,j){
   var open=S.openId===j.id;
-  var it=el('div','yp-wx-item'+(j.studying?' yp-wx-current':'')+(open?' yp-wx-open':''));it.setAttribute('role','listitem');it.dataset.id=j.id;
-  var rail=el('span','yp-wx-rail');rail.setAttribute('aria-hidden','true');rail.appendChild(el('i','yp-wx-dot'));it.appendChild(rail);
-  var card=el('div','yp-own-card yp-wx-card'+(S.justId===j.id?' yp-wx-just':''));
+  var card=el('div','yp-own-card yp-wx-card'+(open?' yp-wx-open':'')+(S.justId===j.id?' yp-wx-just':''));card.setAttribute('role','listitem');card.dataset.id=j.id;
   var hd=btn('yp-wx-hd',null,function(){S.openId=S.openId===j.id?'':j.id;S.confirmId='';S.justId='';ctx.render();});
   hd.setAttribute('aria-expanded',String(open));
   var head=el('div','yp-own-head');head.appendChild(el('span','yp-own-sub',j.qual));
@@ -133,8 +131,8 @@ function item(ctx,j){
       a2.append(ed,del);body.appendChild(a2);
     }
   }
-  card.appendChild(body);it.appendChild(card);
-  return it;
+  card.appendChild(body);
+  return card;
 }
 
 /* ---------- form (Add and Edit) ---------- */

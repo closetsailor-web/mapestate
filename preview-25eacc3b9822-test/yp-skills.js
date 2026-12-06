@@ -99,6 +99,10 @@ function css(){
   if(document.getElementById('yp-skills-css'))return;
   var s=document.createElement('style');s.id='yp-skills-css';
   s.textContent=[
+    /* My Skills names: same text as the Tickets And Licences rows (.yp-feed-lk) */
+    '#yp-skills-rows .yp-own-fig dt{font:400 16px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}',
+    /* levels on the right: same small text as the ticket expiry line (.yp-feed-lsub) */
+    '#yp-skills-rows .yp-own-fig dd{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}',
     '.yp-sk .yp-sk-list{max-height:min(40vh,264px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
     '#yp-notify-ask .yp-sk-opt{display:flex;gap:8px;align-items:center}',
     '#yp-notify-ask .yp-sk-pick{flex:1 1 0;min-width:0;flex-direction:column}',
