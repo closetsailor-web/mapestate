@@ -207,36 +207,76 @@ function chosenBox(label,value,notes,changeId,onChange){
   return box;
 }
 
-function occSearch(host){
+/* Shared occupation search: the bundled list, the same ranking as suburb search, and the yp-cr-search / yp-cr-sugg classes.
+ * ypOccSearchField(host, opts) builds the field. opts.id, placeholder, ariaLabel, value, enterKeyHint,
+ * own (default true: the Save-as-your-own action when nothing matches),
+ * onPick(n) when a suggestion is tapped, onInput(text) after every change, onOwn(text) for the Save-own button.
+ * Returns {root,input,box,get,set,refresh}. Suggestion labels are set with textContent. */
+function occSearchField(host, opts){
+  opts=opts||{};
+  css();
+  var idp=opts.id||'yp-occ-search';
+  var suggId=opts.suggId||(idp+'-suggestions');
+  var statusId=opts.statusId||(idp+'-status');
+  var ownId=opts.ownId||(idp+'-own');
+  var optId=opts.optId||function(i){return idp+'-opt-'+i;};
+  var saveOwnId=opts.saveOwnId||(idp+'-save-own');
   var wrap=el('div','yp-cr-searchwrap');
-  var input=el('input','yp-cr-search');input.id='yp-occ-search';input.type='text';input.maxLength=100;input.autocomplete='off';input.setAttribute('autocorrect','off');input.setAttribute('autocapitalize','words');input.spellcheck=false;input.enterKeyHint='search';
-  input.placeholder='Search your occupation';input.setAttribute('aria-label','Search your occupation');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls','yp-occ-suggestions');input.setAttribute('aria-expanded','false');
-  var box=el('div','yp-cr-sugg');box.id='yp-occ-suggestions';box.setAttribute('role','listbox');box.setAttribute('aria-label','Occupation suggestions');
-  var status=el('p','yp-cr-status');status.id='yp-occ-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  var own=el('div','yp-cr-own');own.id='yp-occ-own';own.hidden=true;
+  var input=el('input','yp-cr-search');input.id=idp;input.type='text';input.maxLength=100;input.autocomplete='off';input.setAttribute('autocorrect','off');input.setAttribute('autocapitalize','words');input.spellcheck=false;input.enterKeyHint=opts.enterKeyHint||'search';
+  input.placeholder=opts.placeholder||'Search your occupation';input.setAttribute('aria-label',opts.ariaLabel||opts.placeholder||'Search your occupation');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',suggId);input.setAttribute('aria-expanded','false');
+  if(opts.value)input.value=opts.value;
+  var box=el('div','yp-cr-sugg');box.id=suggId;box.setAttribute('role','listbox');box.setAttribute('aria-label','Occupation suggestions');
+  var status=el('p','yp-cr-status');status.id=statusId;status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  var showOwn=opts.own!==false;
+  var own=el('div','yp-cr-own');own.id=ownId;own.hidden=true;
   var items=[],active=-1;
   function paint(){[].forEach.call(box.children,function(b,i){b.classList.toggle('on',i===active);b.setAttribute('aria-selected',i===active?'true':'false');});}
+  function clearList(){active=-1;items=[];box.replaceChildren();own.hidden=true;own.replaceChildren();input.setAttribute('aria-expanded','false');if(!input.value.trim())status.textContent='';}
+  function pick(n){
+    input.value=n.name;
+    clearList();
+    if(typeof opts.onInput==='function')opts.onInput(n.name);
+    if(typeof opts.onPick==='function')opts.onPick(n);
+  }
   function run(){
     var text=input.value.trim();active=-1;items=occMatches(text);box.replaceChildren();own.hidden=true;own.replaceChildren();
-    items.forEach(function(n,i){var b=el('button',null,n.name);b.type='button';b.id='yp-occ-opt-'+i;b.setAttribute('role','option');b.dataset.code=n.code;b.addEventListener('click',function(){pickOcc(n.code);});box.appendChild(b);});
+    items.forEach(function(n,i){var b=el('button',null,n.name);b.type='button';b.id=optId(i);b.setAttribute('role','option');b.dataset.code=n.code;b.addEventListener('click',function(){pick(n);});box.appendChild(b);});
     input.setAttribute('aria-expanded',items.length?'true':'false');
+    if(typeof opts.onInput==='function')opts.onInput(input.value);
     if(text.length<2){status.textContent=text?'Keep typing…':'';return;}
     if(!OCC){status.textContent='Loading…';return;}
     if(items.length){status.textContent='';return;}
+    if(!showOwn){
+      /* Work Experience only: a clear no-match hint, with the typed title set via textContent. */
+      var shown=text.slice(0,100);
+      status.textContent='No Match Found. “'+shown+'” Will Be Saved As Your Job Title.';
+      var use=el('button',null,'Use “'+shown+'”');use.type='button';use.id=(opts.useId||(idp+'-use'));
+      use.setAttribute('role','option');
+      use.addEventListener('click',function(){clearList();status.textContent='';if(typeof opts.onInput==='function')opts.onInput(input.value);});
+      box.appendChild(use);
+      input.setAttribute('aria-expanded','true');
+      return;
+    }
     status.textContent='No matching occupation.';
     var hint=el('p','yp-cr-hint','Can\u2019t find it? Save what you typed as your own occupation.');
-    var b=el('button',null,'Save \u201c'+text.slice(0,100)+'\u201d');b.type='button';b.id='yp-occ-save-own';b.addEventListener('click',function(){suggestOcc(input.value);});
+    var b=el('button',null,'Save \u201c'+text.slice(0,100)+'\u201d');b.type='button';b.id=saveOwnId;b.addEventListener('click',function(){
+      if(typeof opts.onOwn==='function')opts.onOwn(input.value);
+      else suggestOcc(input.value);
+    });
     own.append(hint,b);own.hidden=false;
   }
   input.addEventListener('input',run);
   input.addEventListener('keydown',function(e){
     if((e.key==='ArrowDown'||e.key==='ArrowUp')&&items.length){e.preventDefault();active=e.key==='ArrowDown'?(active+1)%items.length:(active-1+items.length)%items.length;paint();return;}
-    if(e.key==='Enter'&&items.length){e.preventDefault();pickOcc(items[active>=0?active:0].code);}
+    if(e.key==='Enter'&&items.length){e.preventDefault();pick(items[active>=0?active:0]);}
   });
-  wrap.append(input,box,status,own);host.appendChild(wrap);
-  if(!OCC)loadOcc().then(function(){if(input.isConnected&&input.value.trim())run();});
+  wrap.append(input,box,status);if(showOwn)wrap.appendChild(own);host.appendChild(wrap);
+  if(!OCC)loadOcc().then(function(){if(input.isConnected&&input.value.trim().length>=2)run();});
+  return {root:wrap,input:input,box:box,get:function(){return input.value;},set:function(v){input.value=v||'';clearList();},refresh:run};
 }
-
+function occSearch(host){
+  occSearchField(host,{id:'yp-occ-search',suggId:'yp-occ-suggestions',statusId:'yp-occ-status',ownId:'yp-occ-own',optId:function(i){return 'yp-occ-opt-'+i;},saveOwnId:'yp-occ-save-own',placeholder:'Search your occupation',ariaLabel:'Search your occupation',own:true,onPick:function(n){pickOcc(n.code);}});
+}
 function occBrowse(host){
   var list=el('div','yp-cr-tree');list.id='yp-occ-tree';
   if(!OCC){list.appendChild(el('p','yp-cr-status','Loading…'));host.appendChild(list);return;}
@@ -438,7 +478,8 @@ function css(){
   if(typeof ypBudgetInjectCss==='function'){try{ypBudgetInjectCss();}catch(e){}}
   if(document.getElementById('yp-career-css'))return;
   var s=document.createElement('style');s.id='yp-career-css';
-  var P='#yp-living[data-yp-fin=career] ';
+  var P='#yp-living[data-yp-fin=career] ',F='#yp-feed ',W='.yp-wx ';
+  var PF=function(){return [].slice.call(arguments).map(function(x){return P+x+','+F+x+','+W+x;}).join(',');};
   s.textContent=[
     P+'.card{text-align:left}',
     P+'.card.yp-listing>.yp-card-head{flex:none}',
@@ -446,19 +487,19 @@ function css(){
     P+'h3.yp-cr-h{margin:14px 0 8px;font:700 18px/1.25 Inter,system-ui,sans-serif;color:#14213d;letter-spacing:0}',
     P+'.yp-cr-sec:first-child h3.yp-cr-h{margin-top:4px}',
     P+'.yp-cr-sub{display:block;margin:12px 0 4px;font:600 15px/1.3 Inter,system-ui,sans-serif;color:#14213d}',
-    P+'p.yp-cr-hint{margin:0 0 8px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}',
-    P+'p.yp-cr-status{margin:6px 0 0;font-size:14.5px;line-height:1.35;color:#5a6780;text-align:left;min-height:0}',
-    P+'p.yp-cr-status:empty{display:none}',
+    PF('p.yp-cr-hint')+'{margin:0 0 8px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}',
+    PF('p.yp-cr-status')+'{margin:6px 0 0;font-size:14.5px;line-height:1.35;color:#5a6780;text-align:left;min-height:0}',
+    PF('p.yp-cr-status:empty')+'{display:none}',
     /* Same look as the suburb search field and its suggestions */
-    P+'input.yp-cr-search{display:block;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid rgba(20,33,61,.12);background:#fff;padding:11px 14px;font:500 16px Inter,system-ui,sans-serif;color:#14213d;margin:0;-webkit-appearance:none;appearance:none}',
-    P+'input.yp-cr-search:focus,'+P+'input.yp-cr-search:focus-visible{outline:none;border-color:#0a3a8c;box-shadow:0 0 0 4px rgba(10,58,140,.15)}',
-    P+'.yp-cr-sugg{text-align:left;margin-top:6px}',
-    P+'.yp-cr-sugg:empty{display:none}',
-    P+'.yp-cr-sugg button,'+P+'.yp-cr-own button{display:block;width:100%;min-height:44px;margin:4px 0;text-align:left;border:0;border-radius:12px;background:#e7f0ff;color:#0a3a8c;font:600 15px Inter,system-ui,sans-serif;padding:8px 12px;cursor:pointer;touch-action:manipulation}',
-    P+'.yp-cr-sugg button:hover,'+P+'.yp-cr-sugg button.on{background:#d4e4ff;color:#0a3a8c}',
-    P+'.yp-cr-sugg button:active,'+P+'.yp-cr-own button:active{background:#c5d9fb;transform:scale(.98)}',
-    P+'.yp-cr-own{margin-top:8px}',
-    P+'.yp-cr-own p.yp-cr-hint{margin:0 0 4px}',
+    PF('input.yp-cr-search')+'{display:block;width:100%;box-sizing:border-box;border-radius:14px;border:1px solid rgba(20,33,61,.12);background:#fff;padding:11px 14px;font:500 16px Inter,system-ui,sans-serif;color:#14213d;margin:0;-webkit-appearance:none;appearance:none}',
+    PF('input.yp-cr-search:focus','input.yp-cr-search:focus-visible')+'{outline:none;border-color:#0a3a8c;box-shadow:0 0 0 4px rgba(10,58,140,.15)}',
+    PF('.yp-cr-sugg')+'{text-align:left;margin-top:6px}',
+    PF('.yp-cr-sugg:empty')+'{display:none}',
+    PF('.yp-cr-sugg button','.yp-cr-own button')+'{display:block;width:100%;min-height:44px;margin:4px 0;text-align:left;border:0;border-radius:12px;background:#e7f0ff;color:#0a3a8c;font:600 15px Inter,system-ui,sans-serif;padding:8px 12px;cursor:pointer;touch-action:manipulation}',
+    PF('.yp-cr-sugg button:hover','.yp-cr-sugg button.on')+'{background:#d4e4ff;color:#0a3a8c}',
+    PF('.yp-cr-sugg button:active','.yp-cr-own button:active')+'{background:#c5d9fb;transform:scale(.98)}',
+    PF('.yp-cr-own')+'{margin-top:8px}',
+    PF('.yp-cr-own p.yp-cr-hint')+'{margin:0 0 4px}',
     P+'.yp-cr-tree{margin-top:4px}',
     P+'.yp-cr-row{align-items:center}',
     P+'.yp-cr-row .yp-b-copy strong{font-size:15px}',
@@ -549,6 +590,10 @@ window.ypOpenTicketsLicences=ypOpenTicketsLicences;
 window.ypOpenCareerProfile=ypOpenCareerProfile;
 window.ypCareerStore=career;
 window.ypCareerFeedView=ypCareerFeedView;
+window.ypCareerInjectCss=css;
 window.ypCareerExpirySync=ypCareerExpirySync;
 window.ypCareerExpiryFire=ypCareerExpiryFire;
+window.ypOccLoad=loadOcc;
+window.ypOccMatches=occMatches;
+window.ypOccSearchField=occSearchField;
 })();

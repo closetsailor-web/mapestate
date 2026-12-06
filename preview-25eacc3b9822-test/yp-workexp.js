@@ -1,0 +1,342 @@
+/* Work Experience: the player's real-life employment history, shown as a vertical timeline.
+ *
+ * What it does
+ *   Each job is a folded row (title, company, dates). Tap a row to drop down Location, Main Responsibilities,
+ *   Achievements, Edit and Delete. Add Work Experience is always visible; there is no limit on jobs.
+ *   Add and Edit share one form (Edit is pre-filled). Delete asks first. Newest job first; the current job's dot is orange.
+ *
+ * Data
+ *   localStorage key  yp.workExp.v1   (same "yp.<name>.v1" style as yp.previewBuys.v1 and yp.listCentre.v1)
+ *   value             {"v":1,"jobs":[{id,title,company,location,startM,startY,endM,endY,current,resp:[],ach:[]}]}
+ *   startM/endM are 1-12, startY/endY are four-digit years. endM/endY are 0 when current is true.
+ *   Every string is trimmed and length-capped when read and when saved.
+ *
+ * API (window.ypWorkExp)
+ *   mount(el, opts)   renders the timeline into el and returns {root, refresh, destroy}. opts.onChange(jobs) runs after every save or delete.
+ *   card()            the Career feed section: the shared ypFeedSection fold (blue title, summary row) around mount(). Same as window.ypWorkExpCard().
+ *   jobs()            the saved jobs, newest first.   key()   a short string that changes whenever the saved jobs change (used in the feed key).
+ *
+ * Look: reuses the game's Sim Property classes (h3.yp-own-head-label, .yp-own-list, .yp-own-card, .yp-own-head, .yp-own-sub,
+ * .yp-own-go, .yp-own-id, .yp-own-meta). Only the timeline dot and line and the form bits are new, all under .yp-wx-*.
+ * All text is set with textContent. There is no innerHTML for user text.
+ */
+(function(){
+'use strict';
+var KEY='yp.workExp.v1';
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var CAP={title:100,company:60,location:60,line:160};
+var SUBTITLE='Employment History';
+var uid=0;
+
+/* ---------- data ---------- */
+function clean(s,n){return String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,n);}
+function int(v,lo,hi){v=Math.round(+v);return isFinite(v)&&v>=lo&&v<=hi?v:0;}
+function lines(a){return (Array.isArray(a)?a:[]).map(function(x){return clean(x,CAP.line);}).filter(Boolean);}
+function norm(j){
+  if(!j||typeof j!=='object')return null;
+  var o={id:clean(j.id,40)||('wx'+Date.now().toString(36)+(uid++).toString(36)),title:clean(j.title,CAP.title),company:clean(j.company,CAP.company),
+    location:clean(j.location,CAP.location),startM:int(j.startM,1,12),startY:int(j.startY,1950,2100),current:!!j.current,resp:lines(j.resp),ach:lines(j.ach)};
+  o.endM=o.current?0:int(j.endM,1,12);o.endY=o.current?0:int(j.endY,1950,2100);
+  return o.title&&o.company&&o.startM&&o.startY?o:null;
+}
+function ord(m,y){return y*12+m;}
+function sortJobs(a){
+  return a.slice().sort(function(x,y){
+    if(x.current!==y.current)return x.current?-1:1;
+    var ex=x.current?0:ord(x.endM,x.endY),ey=y.current?0:ord(y.endM,y.endY);
+    if(ex!==ey)return ey-ex;
+    return ord(y.startM,y.startY)-ord(x.startM,x.startY);
+  });
+}
+function read(){
+  var raw=null;try{raw=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+  var list=raw&&Array.isArray(raw.jobs)?raw.jobs:[];
+  var seen={},out=[];
+  list.forEach(function(j){var n=norm(j);if(n&&!seen[n.id]){seen[n.id]=1;out.push(n);}});
+  return sortJobs(out);
+}
+function write(list){
+  try{localStorage.setItem(KEY,JSON.stringify({v:1,jobs:list.map(function(j){return norm(j);}).filter(Boolean)}));return true;}catch(e){return false;}
+}
+function dateText(j){
+  var s=MONTHS[j.startM-1]+' '+j.startY;
+  return s+' \u2013 '+(j.current?'Present':MONTHS[j.endM-1]+' '+j.endY);
+}
+function jobs(){return read();}
+function dataKey(){return read().map(function(j){return [j.id,j.title,j.company,j.current?1:0,j.endY,j.endM].join('~');}).join('|');}
+
+/* ---------- state kept across feed re-renders (the feed rebuilds its cards when game numbers change) ---------- */
+var S={openId:'',mode:'list',editId:'',draft:null,error:'',confirmId:'',justId:''};
+
+/* ---------- DOM helpers (textContent only) ---------- */
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function btn(cls,text,fn){var b=el('button',cls,text);b.type='button';if(fn)b.addEventListener('click',fn);return b;}
+
+function css(){
+  if(document.getElementById('yp-workexp-css'))return;
+  var s=document.createElement('style');s.id='yp-workexp-css';
+  s.textContent=[
+    '.yp-wx{text-align:left;color:#14213d}',
+    /* timeline: a 20px rail beside each grey card */
+    '.yp-wx .yp-wx-timeline{gap:0;margin:4px 0 12px}',
+    '.yp-wx .yp-wx-item{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}',
+    '.yp-wx .yp-wx-item+.yp-wx-item{margin-top:10px}',
+    '.yp-wx .yp-wx-rail{position:relative;width:20px}',
+    '.yp-wx .yp-wx-rail::before{content:"";position:absolute;left:8px;top:22px;bottom:-14px;width:2px;border-radius:2px;background:#d4dcea}',
+    '.yp-wx .yp-wx-item:last-child .yp-wx-rail::before{display:none}',
+    '.yp-wx .yp-wx-dot{position:absolute;left:3px;top:14px;width:12px;height:12px;border-radius:50%;background:#0a3a8c;box-shadow:0 0 0 3px #fff}',
+    '.yp-wx .yp-wx-current .yp-wx-dot{background:#b8410a}',
+    '.yp-wx .yp-wx-card{cursor:default;min-width:0}',
+    '.yp-wx .yp-wx-just{border-color:rgba(10,58,140,.35);box-shadow:0 0 0 2px rgba(10,58,140,.18),0 6px 16px rgba(11,37,69,.05)}',
+    '.yp-wx .yp-wx-hd{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}',
+    '.yp-wx .yp-wx-hd:focus-visible{outline:3px solid #0a3a8c;outline-offset:4px;border-radius:8px}',
+    '.yp-wx .yp-own-go{transition:transform .15s}.yp-wx .yp-wx-open .yp-own-go{transform:rotate(90deg)}',
+    '.yp-wx .yp-wx-body{display:none;padding:6px 0 0}.yp-wx .yp-wx-open .yp-wx-body{display:block}',
+    '.yp-wx .yp-wx-hd .yp-own-id{margin:0 0 2px}.yp-wx .yp-wx-hd .yp-own-meta{margin:0}',
+    '.yp-wx .yp-wx-where{margin:0 0 6px;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#5a6780}',
+    '.yp-wx .yp-wx-where b{font-weight:600;color:#3d4a63}',
+    '.yp-wx .yp-wx-blk{margin:0 0 6px}',
+    '.yp-wx .yp-wx-blk h4{margin:0 0 4px;font:800 13.5px/1.25 Inter,system-ui,sans-serif;color:#1e40af}',
+    '.yp-wx .yp-wx-blk ul{margin:0;padding:0 0 0 18px}',
+    '.yp-wx .yp-wx-blk li{margin:0 0 2px;font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:#14213d;overflow-wrap:anywhere}',
+    '.yp-wx .yp-wx-none{margin:0;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#5a6780}',
+    '.yp-wx .yp-wx-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}',
+    '.yp-wx .yp-wx-b2,.yp-wx .yp-wx-b3{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;margin:0;padding:0 14px;border-radius:999px;background:#fff;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}',
+    '.yp-wx .yp-wx-b2{border:2px solid #0a3a8c;color:#0a3a8c}',
+    '.yp-wx .yp-wx-b3{border:1px solid rgba(20,33,61,.16);color:#0b2545}',
+    '.yp-wx .yp-wx-conf{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid rgba(20,33,61,.12)}',
+    '.yp-wx .yp-wx-conf p{margin:0 0 8px;font:700 14px/1.3 Inter,system-ui,sans-serif;color:#14213d}',
+    '.yp-wx .yp-wx-empty{margin:4px 0 12px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#5a6780}',
+    /* the main orange button, same as .hwb elsewhere */
+    '.yp-wx .yp-wx-add,.yp-wx .yp-wx-save{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:48px;margin:0;padding:0 16px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}',
+    '.yp-wx .yp-wx-cancel{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:48px;margin:0;padding:0 16px;border:2px solid #0a3a8c;border-radius:999px;background:#fff;color:#0a3a8c;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}',
+    /* form */
+    '.yp-wx .yp-wx-form{margin:0}',
+    '.yp-wx .yp-wx-f{margin:0 0 10px}',
+    '.yp-wx .yp-wx-lab{display:block;margin:0 0 4px;font:700 13px/1.2 Inter,system-ui,sans-serif;color:#3d4a63}',
+    '.yp-wx .yp-wx-in,.yp-wx .yp-wx-sel{display:block;width:100%;height:44px;box-sizing:border-box;margin:0;padding:0 12px;border:1px solid rgba(20,33,61,.14);border-radius:12px;background-color:#fff;color:#14213d;font:500 16px/1.3 Inter,system-ui,sans-serif;appearance:none;-webkit-appearance:none}',
+    '.yp-wx .yp-wx-sel{padding:0 28px 0 10px;background-image:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%230b2545\'><path d=\'M6.6 8.8a1.15 1.15 0 0 1 1.63 0L12 12.57l3.77-3.77a1.15 1.15 0 1 1 1.63 1.63l-4.58 4.58a1.15 1.15 0 0 1-1.64 0L6.6 10.43a1.15 1.15 0 0 1 0-1.63z\'/></svg>");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}',
+    '.yp-wx .yp-wx-in:focus,.yp-wx .yp-wx-sel:focus{outline:none;border-color:#0a3a8c;box-shadow:0 0 0 4px rgba(10,58,140,.15)}',
+    '.yp-wx .yp-wx-sel:disabled{background-color:#eef1f6;color:#8a94a7}',
+    '.yp-wx .yp-wx-dates{display:flex;flex-direction:column;gap:10px;margin:0 0 10px}',
+    '.yp-wx .yp-wx-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.yp-wx .yp-wx-tg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:0 0 8px;padding:0;border:0;background:none;color:#3d4a63;font:700 14px Inter,system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}',
+    '.yp-wx .yp-wx-sw{flex:none;position:relative;width:48px;height:28px;border-radius:999px;background:#d4dcea;transition:background .15s}',
+    '.yp-wx .yp-wx-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(11,37,69,.25);transition:left .15s}',
+    '.yp-wx .yp-wx-tg[aria-checked=true] .yp-wx-sw{background:#0a3a8c}.yp-wx .yp-wx-tg[aria-checked=true] .yp-wx-sw::after{left:23px}',
+    '.yp-wx .yp-wx-line{display:flex;align-items:center;gap:6px;margin:0 0 6px}.yp-wx .yp-wx-line .yp-wx-in{flex:1;min-width:0}',
+    '.yp-wx .yp-wx-x{flex:none;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:#5a6780;font:500 24px/1 Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}',
+    '.yp-wx .yp-wx-addline{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;color:#0a3a8c;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}',
+    '.yp-wx .yp-wx-err{margin:0 0 10px;font:700 14px/1.35 Inter,system-ui,sans-serif;color:#b8410a}.yp-wx .yp-wx-err:empty{display:none}',
+    '.yp-wx .yp-wx-foot{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 4px}'
+  ].join('\n');
+  document.head.appendChild(s);
+}
+
+/* a small briefcase-and-timeline mark for the section summary, same 48 box and brand colours as the other feed marks */
+function addMark(){
+  try{
+    if(typeof YP_FEED_MARKS==='object'&&YP_FEED_MARKS&&!YP_FEED_MARKS.work){
+      YP_FEED_MARKS.work='<rect x="4" y="12" width="40" height="29" rx="5" fill="#1557c0"/><path d="M4 22h40v-5a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5Z" fill="#0b2545"/><path d="M17 12v-2.6A3 3 0 0 1 20 6.4h8a3 3 0 0 1 3 3V12" fill="none" stroke="#0b2545" stroke-width="3" stroke-linecap="round"/><rect x="19.5" y="19.5" width="9" height="6.4" rx="1.6" fill="#ff6a00"/><circle cx="12" cy="32.4" r="2.1" fill="#fff"/><rect x="17" y="31.2" width="21" height="2.4" rx="1.2" fill="#fff"/>';
+    }
+  }catch(e){}
+}
+
+/* ---------- list view ---------- */
+function listView(ctx){
+  var wrap=el('div','yp-wx-list');
+  wrap.appendChild(el('h3','yp-own-head-label',SUBTITLE));
+  var all=read();
+  if(!all.length){wrap.appendChild(el('p','yp-wx-empty','No work experience added yet.'));}
+  else{
+    var list=el('div','yp-own-list yp-wx-timeline');list.setAttribute('role','list');
+    all.forEach(function(j){list.appendChild(item(ctx,j));});
+    wrap.appendChild(list);
+  }
+  var add=btn('yp-wx-add','Add Work Experience',function(){S.mode='form';S.editId='';S.draft=blank();S.error='';ctx.render();});
+  add.id='yp-wx-add';
+  wrap.appendChild(add);
+  return wrap;
+}
+function item(ctx,j){
+  var open=S.openId===j.id;
+  var it=el('div','yp-wx-item'+(j.current?' yp-wx-current':'')+(open?' yp-wx-open':''));it.setAttribute('role','listitem');it.dataset.id=j.id;
+  var rail=el('span','yp-wx-rail');rail.setAttribute('aria-hidden','true');rail.appendChild(el('i','yp-wx-dot'));it.appendChild(rail);
+  var card=el('div','yp-own-card yp-wx-card'+(S.justId===j.id?' yp-wx-just':''));
+  var hd=btn('yp-wx-hd',null,function(){S.openId=S.openId===j.id?'':j.id;S.confirmId='';S.justId='';ctx.render();});
+  hd.setAttribute('aria-expanded',String(open));
+  var head=el('div','yp-own-head');head.appendChild(el('span','yp-own-sub',j.title));
+  var go=el('span','yp-own-go','\u203A');go.setAttribute('aria-hidden','true');head.appendChild(go);
+  hd.appendChild(head);
+  hd.appendChild(el('p','yp-own-id',j.company));
+  hd.appendChild(el('p','yp-own-meta',dateText(j)));
+  card.appendChild(hd);
+  var body=el('div','yp-wx-body');
+  if(open){
+    var w=el('p','yp-wx-where');w.appendChild(el('b',null,'Location'));w.appendChild(document.createTextNode(' \u00B7 '+(j.location||'Not Added')));body.appendChild(w);
+    var d=el('p','yp-wx-where');d.appendChild(el('b',null,'Dates'));d.appendChild(document.createTextNode(' \u00B7 '+dateText(j)));body.appendChild(d);
+    body.appendChild(block('Main Responsibilities',j.resp));
+    body.appendChild(block('Achievements',j.ach));
+    if(S.confirmId===j.id){
+      var c=el('div','yp-wx-conf');c.setAttribute('role','alertdialog');c.setAttribute('aria-label','Delete This Job?');
+      c.appendChild(el('p',null,'Delete This Job?'));
+      var row=el('div','yp-wx-acts');
+      var yes=btn('yp-wx-b3','Delete',function(){remove(ctx,j.id);});yes.dataset.act='delete-yes';
+      var no=btn('yp-wx-b2','Keep',function(){S.confirmId='';ctx.render();});no.dataset.act='delete-no';
+      row.append(no,yes);c.appendChild(row);body.appendChild(c);
+    }else{
+      var acts=el('div','yp-wx-acts');
+      var ed=btn('yp-wx-b2','Edit',function(){S.mode='form';S.editId=j.id;S.draft=toDraft(j);S.error='';ctx.render();});ed.dataset.act='edit';
+      var del=btn('yp-wx-b3','Delete',function(){S.confirmId=j.id;ctx.render();});del.dataset.act='delete';
+      acts.append(ed,del);body.appendChild(acts);
+    }
+  }
+  card.appendChild(body);it.appendChild(card);
+  return it;
+}
+function block(title,arr){
+  var b=el('div','yp-wx-blk');b.appendChild(el('h4',null,title));
+  if(!arr.length){b.appendChild(el('p','yp-wx-none','Nothing added.'));return b;}
+  var ul=el('ul');arr.forEach(function(t){ul.appendChild(el('li',null,t));});b.appendChild(ul);return b;
+}
+
+/* ---------- form (Add and Edit) ---------- */
+function blank(){return {title:'',company:'',location:'',startM:0,startY:0,endM:0,endY:0,current:false,resp:[''],ach:['']};}
+function toDraft(j){return {title:j.title,company:j.company,location:j.location,startM:j.startM,startY:j.startY,endM:j.endM,endY:j.endY,current:j.current,resp:j.resp.length?j.resp.slice():[''],ach:j.ach.length?j.ach.slice():['']};}
+
+function selectEl(id,label,from,to,val,kind,onPick){
+  var s=el('select','yp-wx-sel');s.id=id;s.setAttribute('aria-label',label);
+  var o0=el('option',null,kind==='m'?'Month':'Year');o0.value='0';s.appendChild(o0);
+  if(kind==='m'){MONTHS.forEach(function(m,i){var o=el('option',null,m);o.value=String(i+1);s.appendChild(o);});}
+  else{for(var y=from;y>=to;y--){var o=el('option',null,String(y));o.value=String(y);s.appendChild(o);}}
+  s.value=String(val||0);
+  s.addEventListener('change',function(){onPick(+s.value);});
+  return s;
+}
+function field(ctx,id,label,key,ph){
+  var f=el('div','yp-wx-f');var l=el('label','yp-wx-lab',label);l.htmlFor=id;f.appendChild(l);
+  var i=el('input','yp-wx-in');i.id=id;i.type='text';i.maxLength=CAP[key];i.placeholder=ph;i.value=S.draft[key];i.autocomplete='off';i.enterKeyHint='next';
+  i.setAttribute('autocapitalize','words');
+  i.addEventListener('input',function(){S.draft[key]=i.value;});
+  f.appendChild(i);return f;
+}
+/* Job Title uses the Career Occupation search (list, ranking, yp-cr-search / yp-cr-sugg). A tap fills the field and closes the list; a title that is not on the list is kept as typed. */
+function titleField(ctx){
+  var f=el('div','yp-wx-f');var l=el('label','yp-wx-lab','Job Title');l.htmlFor='yp-wx-title';f.appendChild(l);
+  if(typeof ypOccSearchField==='function'){
+    ypOccSearchField(f,{id:'yp-wx-title',placeholder:'Search Your Occupation',ariaLabel:'Job Title',value:S.draft.title,own:false,enterKeyHint:'next',
+      onInput:function(text){S.draft.title=text;},onPick:function(n){S.draft.title=n.name;}});
+  }else{
+    var i=el('input','yp-cr-search');i.id='yp-wx-title';i.type='text';i.maxLength=CAP.title;i.placeholder='Search Your Occupation';i.value=S.draft.title;i.autocomplete='off';
+    i.setAttribute('aria-label','Job Title');i.addEventListener('input',function(){S.draft.title=i.value;});f.appendChild(i);
+  }
+  return f;
+}
+function linesEditor(ctx,id,label,key){
+  var f=el('div','yp-wx-f');f.appendChild(el('span','yp-wx-lab',label));
+  var arr=S.draft[key];
+  arr.forEach(function(v,idx){
+    var row=el('div','yp-wx-line');
+    var i=el('input','yp-wx-in');i.id=id+'-'+idx;i.type='text';i.maxLength=CAP.line;i.value=v;i.placeholder='Add A Line';i.setAttribute('aria-label',label+' '+(idx+1));i.enterKeyHint='next';
+    i.addEventListener('input',function(){arr[idx]=i.value;});
+    var x=btn('yp-wx-x','\u00D7',function(){arr.splice(idx,1);if(!arr.length)arr.push('');ctx.render();});x.setAttribute('aria-label','Remove '+label+' '+(idx+1));
+    row.append(i,x);f.appendChild(row);
+  });
+  var a=btn('yp-wx-addline','Add A Line',function(){arr.push('');ctx.render(function(){var n=document.getElementById(id+'-'+(arr.length-1));if(n)n.focus();});});
+  a.id=id+'-add';f.appendChild(a);return f;
+}
+function formView(ctx){
+  var d=S.draft,editing=!!S.editId,now=new Date().getFullYear();
+  var wrap=el('form','yp-wx-form');wrap.noValidate=true;wrap.addEventListener('submit',function(e){e.preventDefault();});
+  wrap.appendChild(el('h3','yp-own-head-label',editing?'Edit Work Experience':'Add Work Experience'));
+  wrap.appendChild(titleField(ctx));
+  wrap.appendChild(field(ctx,'yp-wx-company','Company','company','Coastal Freight Co'));
+  wrap.appendChild(field(ctx,'yp-wx-location','Location','location','Suburb Or City'));
+  var dates=el('div','yp-wx-dates');
+  var st=el('div');st.appendChild(el('span','yp-wx-lab','Start'));
+  var sp=el('div','yp-wx-pair');
+  sp.append(selectEl('yp-wx-start-m','Start Month',0,0,d.startM,'m',function(v){d.startM=v;}),selectEl('yp-wx-start-y','Start Year',now,1970,d.startY,'y',function(v){d.startY=v;}));
+  st.appendChild(sp);
+  var en=el('div');en.appendChild(el('span','yp-wx-lab','End'));
+  var ep=el('div','yp-wx-pair');
+  var em=selectEl('yp-wx-end-m','End Month',0,0,d.endM,'m',function(v){d.endM=v;});
+  var ey=selectEl('yp-wx-end-y','End Year',now,1970,d.endY,'y',function(v){d.endY=v;});
+  em.disabled=ey.disabled=d.current;
+  ep.append(em,ey);en.appendChild(ep);
+  dates.append(st,en);wrap.appendChild(dates);
+  var tg=btn('yp-wx-tg',null,function(){d.current=!d.current;if(d.current){d.endM=0;d.endY=0;}ctx.render();});
+  tg.id='yp-wx-current';tg.setAttribute('role','switch');tg.setAttribute('aria-checked',String(d.current));
+  tg.appendChild(el('span',null,'I Currently Work Here'));tg.appendChild(el('span','yp-wx-sw'));
+  wrap.appendChild(tg);
+  wrap.appendChild(linesEditor(ctx,'yp-wx-resp','Main Responsibilities','resp'));
+  wrap.appendChild(linesEditor(ctx,'yp-wx-ach','Achievements','ach'));
+  var err=el('p','yp-wx-err',S.error);err.id='yp-wx-error';err.setAttribute('role','status');err.setAttribute('aria-live','polite');wrap.appendChild(err);
+  var foot=el('div','yp-wx-foot');
+  var cancel=btn('yp-wx-cancel','Cancel',function(){S.mode='list';S.editId='';S.draft=null;S.error='';ctx.render();});cancel.id='yp-wx-cancel';
+  var save=btn('yp-wx-save','Save',function(){save1(ctx);});save.id='yp-wx-save';
+  foot.append(cancel,save);wrap.appendChild(foot);
+  return wrap;
+}
+function validate(d){
+  if(!clean(d.title,CAP.title))return 'Add A Job Title.';
+  if(!clean(d.company,CAP.company))return 'Add A Company.';
+  if(!d.startM||!d.startY)return 'Choose A Start Month And Year.';
+  if(!d.current){
+    if(!d.endM||!d.endY)return 'Choose An End Month And Year, Or Turn On I Currently Work Here.';
+    if(ord(d.endM,d.endY)<ord(d.startM,d.startY))return 'The End Date Is Before The Start Date.';
+  }
+  return '';
+}
+function save1(ctx){
+  var d=S.draft,msg=validate(d);
+  if(msg){S.error=msg;ctx.render(function(){var e=document.getElementById('yp-wx-error');if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'});});return;}
+  var all=read(),n=norm({id:S.editId||'',title:d.title,company:d.company,location:d.location,startM:d.startM,startY:d.startY,endM:d.endM,endY:d.endY,current:d.current,resp:d.resp,ach:d.ach});
+  if(!n){S.error='Something Is Missing. Check The Form.';ctx.render();return;}
+  if(S.editId){all=all.map(function(j){return j.id===S.editId?n:j;});}else{all.push(n);}
+  if(!write(all)){S.error='This Could Not Be Saved On This Device.';ctx.render();return;}
+  S.mode='list';S.editId='';S.draft=null;S.error='';S.openId='';S.justId=n.id;
+  ctx.changed();
+}
+function remove(ctx,id){
+  write(read().filter(function(j){return j.id!==id;}));
+  S.openId='';S.confirmId='';S.justId='';
+  ctx.changed();
+}
+
+/* ---------- mount ---------- */
+function mount(host,opts){
+  opts=opts||{};css();addMark();
+  var root=el('div','yp-wx');root.id=opts.id||'yp-wx';
+  host.appendChild(root);
+  var ctx={
+    render:function(after){
+      root.replaceChildren(S.mode==='form'&&S.draft?formView(ctx):listView(ctx));
+      if(typeof after==='function')after();
+    },
+    changed:function(){
+      try{if(typeof opts.onChange==='function')opts.onChange(read());}catch(e){}
+      /* inside the Career feed, rebuild the cards so the summary row shows the new count; elsewhere just redraw */
+      var feed=root.closest&&root.closest('#yp-feed');
+      if(feed&&typeof ypRenderFeed==='function'){try{feed.dataset.key='';ypRenderFeed();return;}catch(e){}}
+      ctx.render();
+    }
+  };
+  ctx.render();
+  return {root:root,refresh:function(){ctx.render();},destroy:function(){if(root.parentNode)root.parentNode.removeChild(root);}};
+}
+
+/* ---------- Career feed section, built with the shared ypFeedSection the same way Sim Property is ---------- */
+function card(){
+  css();addMark();
+  var c=el('section','yp-week-card');c.id='yp-career-work';c.setAttribute('aria-label','Work Experience');
+  c.appendChild(el('h2','yp-week-title','Work Experience'));
+  mount(c,{id:'yp-wx-feed'});
+  var all=read(),cur=all.filter(function(j){return j.current;})[0];
+  var sub=ypFeedSubLine('Current',cur?cur.title:'None');
+  return ypFeedSection(c,'career-work',{sum:ypFeedSummary({mark:'work',label:'Jobs Listed',big:String(all.length),sub:sub})});
+}
+
+window.ypWorkExp={mount:mount,card:card,jobs:jobs,key:dataKey,KEY:KEY};
+window.ypWorkExpCard=card;
+window.ypWorkExpKey=dataKey;
+})();
