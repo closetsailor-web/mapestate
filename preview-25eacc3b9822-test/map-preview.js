@@ -2639,8 +2639,9 @@ function ypCareerExpertiseCard(){const card=ypFeedCardShell('yp-career-expertise
  sheet.append(add,host,mine,typeof ypSkillsRows==='function'?ypSkillsRows():document.createElement('div'));card.appendChild(sheet);
  return ypFeedSection(card,'career-expertise',{sum:ypFeedSummary({mark:'profile',label:'Skills Added',big:String(typeof ypSkillsList==='function'?ypSkillsList().length:0)})});}
 function ypCareerHeldCard(){const card=ypFeedCardShell('yp-career-held','Tickets And Licences');const v=ypCareerView();
- card.appendChild(ypFeedSubHead('Tickets'));card.appendChild(ypCareerHeldRows(v.tickets,'tickets','yp-career-tickets'));
- card.appendChild(ypFeedSubHead('Licences'));card.appendChild(ypCareerHeldRows(v.licences,'licences','yp-career-licences'));
+ const oh=t=>{const h=document.createElement('h3');h.className='yp-own-head-label';h.textContent=t;return h;};
+ card.appendChild(oh('Tickets'));card.appendChild(ypCareerHeldRows(v.tickets,'tickets','yp-career-tickets'));
+ card.appendChild(oh('Licences'));card.appendChild(ypCareerHeldRows(v.licences,'licences','yp-career-licences'));
  card.appendChild(ypFeedLink('Open Tickets And Licences','yp-career-held-open',()=>{if(typeof ypOpenTicketsLicences==='function')ypOpenTicketsLicences();else ypOpenComingSoon('Tickets and Licences');}));
  return ypFeedSection(card,'career-held',{sum:ypFeedSummary({mark:'held',label:'Total Held',big:String(v.tickets.length+v.licences.length),sub:ypFeedSubLine('Next Expiry',ypCareerNextExpiry(v),'yp-career-next-expiry')})});}
 /* Personal feed: one fold card per old Personal menu item. Career Profile and Leaderboard show their screen's content; Inheritance, Car Yard and Settings are action screens, so the card shows a short summary and a link to the screen. */
