@@ -1645,9 +1645,7 @@ function ypLivingArrangementsHtml(opts){opts=opts||{};
   const people=ypLivingWithPeople(home);
   const withInner=(people.length&&typeof ypOwnLivesHtml==='function')?ypOwnLivesHtml(rec,esc,people,{omitHead:true,plain:!!opts.plain}):'';
   const withCard=withInner?`<article class="yp-own-card">${withInner}</article>`:'';
-  const total=people.reduce((t,p)=>t+(Math.round(+p.amount||0)),0);
-  const totalCard=total>0?`<article class="yp-own-card">${ypLivingFigRows([{lab:'Each Week',val:ypLivingMoney(total)+' a week'}],esc)}</article>`:'';
-  return ypLivingSection('Where You Live',where)+ypLivingSection('How You Live There',how)+ypLivingSection('Who You Live With',withCard)+ypLivingSection('Total Paid To You',totalCard);
+  return ypLivingSection('Where You Live',where)+ypLivingSection('How You Live There',how)+ypLivingSection('Who You Live With',withCard);
 }
 function ypOpenLivingProperty(id){const panel=document.getElementById('yp-living');if(panel)panel.remove();try{const ui=typeof ypGameUI==='function'?ypGameUI():null;if(ui&&typeof ui.close==='function')ui.close();}catch(e){}const rec=typeof ypBuyFor==='function'?ypBuyFor(id):null;if(rec&&(rec.status==='owned'||rec.status==='contract')){if(typeof ypOpenBuy==='function')ypOpenBuy(id);else if(typeof ypOpenSaleDetail==='function')ypOpenSaleDetail(typeof ypMarketFeature==='function'?ypMarketFeature(id,rec):{type:'Feature',properties:{gameId:id}});return;}try{const on=typeof ypActivePlayerLease==='function'?ypActivePlayerLease():null;const rid=on&&((on.rental&&on.rental.id)||(on.lease&&on.lease.id));if(rid&&ypIdsSameProperty(id, on.rental&&(on.rental.footprintId||on.rental.id)||rid, rec)&&typeof ypOpenRentalDetail==='function'){ypOpenRentalDetail(on.rental&&on.rental.id||rid);return;}}catch(e){}if(typeof ypOpenProperty==='function')ypOpenProperty(id);}
 function ypOpenLivingArrangement(onMap){
