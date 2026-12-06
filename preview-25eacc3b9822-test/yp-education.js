@@ -237,7 +237,7 @@ function card(){
   var all=read(),done=all.filter(function(j){return !j.studying;}),best='None';
   done.forEach(function(j){if(best==='None'||LEVELS.indexOf(j.level)>LEVELS.indexOf(best))best=j.level;});
   var sub=ypFeedSubLine('Highest Level',best);
-  return ypFeedSection(c,'career-education',{sum:ypFeedSummary({mark:'edu',label:'Qualifications Listed',big:String(all.length),sub:sub})});
+  return ypFeedSection(c,'career-education',{sum:ypFeedSummary({mark:'edu',label:'Acquired Knowledge',big:String(all.length),sub:sub})});
 }
 
 window.ypEducation={mount:mount,card:card,items:items,key:dataKey,KEY:KEY,LEVELS:LEVELS};

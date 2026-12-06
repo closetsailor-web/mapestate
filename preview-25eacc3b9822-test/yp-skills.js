@@ -103,6 +103,9 @@ function css(){
     '#yp-skills-rows .yp-own-fig dt{font:400 16px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}',
     /* levels on the right: same small text as the ticket expiry line (.yp-feed-lsub) */
     '#yp-skills-rows .yp-own-fig dd{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}',
+    /* Talent / Level column headings: same small grey capitals as Payments and Bills on Your Week */
+    '#yp-skills-rows .yp-skills-head{min-height:0;padding:0 0 6px}',
+    '#yp-skills-rows .yp-skills-head dt,#yp-skills-rows .yp-skills-head dd{font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5a6780}',
     '.yp-sk .yp-sk-list{max-height:min(40vh,264px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
     '#yp-notify-ask .yp-sk-opt{display:flex;gap:8px;align-items:center}',
     '#yp-notify-ask .yp-sk-pick{flex:1 1 0;min-width:0;flex-direction:column}',
@@ -199,6 +202,7 @@ function paintRows(wrap){
   var list=readList();wrap.replaceChildren();
   if(!list.length){var p=el('p','yp-empty-msg','No skills added yet.');p.id='yp-skills-empty';wrap.appendChild(p);return;}
   var card=el('article','yp-own-card'),dl=el('dl','yp-own-figs');
+  var head=el('div','yp-own-fig yp-skills-head');head.append(el('dt',null,'Talent'),el('dd',null,'Level'));dl.appendChild(head);
   list.forEach(function(x){
     var fig=el('div','yp-own-fig');fig.setAttribute('role','button');fig.tabIndex=0;fig.dataset.skill=x.name;
     var L=levelBy(x.level);

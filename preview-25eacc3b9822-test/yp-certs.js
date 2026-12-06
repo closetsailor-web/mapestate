@@ -243,7 +243,7 @@ function card(){
   mount(c,{id:'yp-certs-feed'});
   var all=read();
   var sub=ypFeedSubLine('Latest',all.length?all[0].name:'None');
-  return ypFeedSection(c,'career-certs',{sum:ypFeedSummary({mark:'cert',label:'Certificates Held',big:String(all.length),sub:sub})});
+  return ypFeedSection(c,'career-certs',{sum:ypFeedSummary({mark:'cert',label:'Officially Verified',big:String(all.length),sub:sub})});
 }
 
 window.ypCerts={mount:mount,card:card,certs:certs,key:dataKey,KEY:KEY};

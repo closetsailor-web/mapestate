@@ -2636,8 +2636,8 @@ function ypCareerExpertiseCard(){const card=ypFeedCardShell('yp-career-expertise
  const add=document.createElement('h3');add.className='yp-own-head-label';add.textContent='Add A Skill';const host=document.createElement('div');host.id='yp-expertise-add';
  const mine=document.createElement('h3');mine.className='yp-own-head-label';mine.textContent='My Skills';
  if(typeof ypSkillsPicker==='function')ypSkillsPicker(host,{id:'yp-skills'});
- sheet.append(add,host,mine,typeof ypSkillsRows==='function'?ypSkillsRows():document.createElement('div'));card.appendChild(sheet);
- return ypFeedSection(card,'career-expertise',{sum:ypFeedSummary({mark:'profile',label:'Skills Added',big:String(typeof ypSkillsList==='function'?ypSkillsList().length:0)})});}
+ sheet.append(mine,typeof ypSkillsRows==='function'?ypSkillsRows():document.createElement('div'),add,host);card.appendChild(sheet);
+ return ypFeedSection(card,'career-expertise',{sum:ypFeedSummary({mark:'profile',label:'Skill Sets',big:String(typeof ypSkillsList==='function'?ypSkillsList().length:0),sub:(()=>{const s=document.createElement('span');s.className='yp-feed-sub';s.textContent='Professional Or Creative';return s;})()})});}
 function ypCareerHeldCard(){const card=ypFeedCardShell('yp-career-held','Tickets And Licences');const v=ypCareerView();
  const oh=t=>{const h=document.createElement('h3');h.className='yp-own-head-label';h.textContent=t;return h;};
  card.appendChild(oh('Tickets'));card.appendChild(ypCareerHeldRows(v.tickets,'tickets','yp-career-tickets'));
