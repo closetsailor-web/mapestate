@@ -100,7 +100,7 @@ function css(){
   var s=document.createElement('style');s.id='yp-skills-css';
   s.textContent=[
     /* My Skills names: same text as the Tickets And Licences rows (.yp-feed-lk) */
-    '#yp-skills-rows .yp-own-fig dt{font:400 16px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}',
+    '#yp-skills-rows .yp-own-fig dt{font:400 15px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}',
     /* levels on the right: same small text as the ticket expiry line (.yp-feed-lsub) */
     '#yp-skills-rows .yp-own-fig dd{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}',
     /* Talent / Level column headings: same small grey capitals as Payments and Bills on Your Week */
