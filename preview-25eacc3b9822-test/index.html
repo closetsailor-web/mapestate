@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates213";
+window.YP_BUILD="dates214";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1235,7 +1235,7 @@ body:has(#yp-apply-review.yp-clip) #yp-agent-bg,body:has(#yp-apply-review.yp-set
 #yp-buy-halt{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,37,69,.35)}#yp-buy-halt .card{width:min(440px,100%);text-align:center}#yp-dep-fix{min-height:44px}#yp-dep-fix[hidden]{display:none!important}
 #yp-apply-review .yp-progress{display:flex;gap:6px;list-style:none;margin:2px 0 10px;padding:0}#yp-apply-review .yp-progress li{flex:1;height:6px;border-radius:3px;background:#d6dbe4}#yp-apply-review .yp-progress li.done{background:#0b2545}#yp-apply-review .yp-progress li.now{background:#b8410a}#yp-apply-review .yp-checks,#yp-rent-app .yp-checks{list-style:none;margin:0 0 10px;padding:0;text-align:left}#yp-apply-review .yp-checks li,#yp-rent-app .yp-checks li{font:600 14px Inter,system-ui,sans-serif;color:#5a6780;padding:4px 0 4px 28px;position:relative}#yp-apply-review .yp-checks li::before,#yp-rent-app .yp-checks li::before{content:'';position:absolute;left:2px;top:5px;width:16px;height:16px;border:2px solid #9aa6b8;border-radius:50%}#yp-apply-review .yp-checks li.done,#yp-rent-app .yp-checks li.done{color:#0b2545}#yp-apply-review .yp-checks li.done::before,#yp-rent-app .yp-checks li.done::before{content:'\2713';border-color:#1f7a3a;background:#1f7a3a;color:#fff;font:900 11px/16px Inter,system-ui,sans-serif;text-align:center}#yp-apply-review .yp-checks li.fail,#yp-rent-app .yp-checks li.fail{color:#0b2545}#yp-apply-review .yp-checks li.fail::before,#yp-rent-app .yp-checks li.fail::before{content:'\2715';border-color:#b42318;background:#b42318;color:#fff;font:900 11px/16px Inter,system-ui,sans-serif;text-align:center}#yp-apply-review .yp-opts{display:flex;gap:8px;margin:0 0 10px}#yp-apply-review .yp-opt{flex:1;min-height:44px;border:2px solid #0b2545;border-radius:999px;background:#fff;color:#0b2545;font:800 15px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}#yp-apply-review .yp-opt[aria-pressed=true]{background:#b8410a;border-color:#b8410a;color:#fff}#yp-apply-review .yp-rooms{margin:0 0 10px;text-align:left}#yp-apply-review .yp-room{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e6e9ef}#yp-apply-review .yp-room-name{flex:1;font:700 14.5px Inter,system-ui,sans-serif;color:#0b2545}#yp-apply-review .yp-room-name small{display:block;font:500 12.5px Inter,system-ui,sans-serif;color:#b8410a}#yp-apply-review .yp-room .yp-opt{flex:0 0 112px;min-height:44px;font-size:14px}#yp-apply-review .yp-room .yp-opt:disabled{opacity:1}#yp-apply-review.yp-clip{align-items:flex-start;justify-content:flex-end;padding:calc(var(--yp-clip-top, calc(var(--sat) + 88px)) + 8px) 16px 0}#yp-apply-review .yp-skip{width:auto;padding:0 16px;min-height:36px;background:rgba(255,255,255,.9)}#yp-history .yp-rent-row.yp-row-hit{border-color:#b8410a;box-shadow:inset 4px 0 0 #b8410a}
 .yp-notif-pid{appearance:none;-webkit-appearance:none;display:inline;margin:0;padding:0;border:0;background:none;color:#1a5fd6;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.yp-plink{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;padding:0 2px;color:#1a5fd6;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(26,95,214,.2)}.yp-plink::after{content:'\203A';margin-left:3px;text-decoration:none;font-weight:800}.hwh .yp-plink,.yp-card-head .yp-plink{color:#fff}.yp-row-id{display:block;font-size:13px}#yp-sale-showmap{color:#1a5fd6}#yp-sale-progress{color:#0b2545}#yp-sale-progress .yp-resume-link{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;color:#1a5fd6;font-weight:700;text-decoration:underline}#yp-sale-progress .yp-resume-link::after{content:"\203A";margin-left:3px}.yp-detail-row .yp-row-what,.yp-detail-row .yp-row-next{display:block;font-size:13px;line-height:1.35;color:#3d4a63;font-weight:500;margin:2px 0}.yp-detail-row .yp-row-next{color:#0b2545;font-weight:650}
-#yp-living .yp-flow-head,#bankbox .yp-flow-head{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700;color:#6b7a90;letter-spacing:.04em;text-transform:uppercase}#yp-living .yp-flow .yp-row-id,#bankbox .yp-flow .yp-row-id{display:block}
+#yp-living .yp-flow-head,#bankbox .yp-flow-head{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700;color:#6b7a90;letter-spacing:.04em;text-transform:uppercase}#yp-living .yp-flow .yp-row-id,#yp-sim-budget-fin .yp-flow .yp-row-id,#bankbox .yp-flow .yp-row-id{display:block}
 .yp-rent-row .yp-plink,.yp-own-row .yp-plink{margin:0;vertical-align:middle}/* list rows: the link gets its own 44px line so a tap on the status line below still opens the row */
 .yp-own-list{display:flex;flex-direction:column;gap:10px;margin:4px 0 16px}
 .yp-own-head-label,.yp-own-sheet>h3,#yp-physical .yp-asset-property>h3{margin:8px 0 8px;color:#ff8a33;font:800 16px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left}
@@ -1254,7 +1254,7 @@ body:has(#yp-apply-review.yp-clip) #yp-agent-bg,body:has(#yp-apply-review.yp-set
 .yp-own-fig{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;min-width:0;min-height:30px;padding:5px 0;border-top:1px solid rgba(20,33,61,.08)}
 .yp-own-fig:first-child{border-top:0}
 .yp-own-fig dt{margin:0;font:600 13.5px/1.25 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#3d4a63;text-align:left}
-.yp-own-fig dd{margin:0;font:700 14.5px/1.25 Inter,system-ui,sans-serif;color:#14213d;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.yp-own-fig dd{margin:0;font:700 14.5px/1.25 Inter,system-ui,sans-serif;color:#14213d;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .yp-own-repay{margin:4px 0 0;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left}
 .yp-own-lives{margin:8px 0 6px;padding:10px 12px 8px;border-radius:16px;background:#fff;border:1px solid rgba(20,33,61,.08);box-shadow:0 6px 16px rgba(11,37,69,.05);text-align:left}
 .yp-own-lives-head{margin:0 0 8px;color:#ff8a33;font:800 16px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left}
@@ -1335,7 +1335,7 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 .yp-flow>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;min-height:44px;align-items:center;box-sizing:border-box;border-top:1px solid rgba(20,33,61,.08)}
 .yp-flow-list{margin:0 0 12px}
 .yp-flow-list>.yp-flow{margin:0}
-.yp-flow-list>.yp-flow-head,.yp-flow-head{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700;color:#6b7a90;letter-spacing:.04em;text-transform:uppercase}#yp-living .yp-flow-head{text-transform:none;letter-spacing:0}
+.yp-flow-list>.yp-flow-head,.yp-flow-head{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700;color:#6b7a90;letter-spacing:.04em;text-transform:uppercase}#yp-living .yp-flow-head,#yp-sim-budget-fin .yp-flow-head{text-transform:none;letter-spacing:0}
 .yp-money-group{border-top:1px solid rgba(20,33,61,.08)}
 .yp-money-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 0;margin:0;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit;border-radius:8px}
 .yp-money-toggle:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px}
@@ -1350,10 +1350,10 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 .yp-money-body .yp-flow{margin:0;padding:0 0 0 10px;border-left:2px solid #d9e6fb}
 .yp-money-body .yp-flow>div{min-height:44px;align-items:center;box-sizing:border-box}
 .yp-flow>div.yp-subtotal{background:#f5f7fb;margin:0 -8px 0 -10px;padding-left:10px;padding-right:8px;border-radius:8px;border-top:0}
-#yp-living .yp-money-in .yp-money-title,#bankbox .yp-money-in .yp-money-title{color:#1a478a}
-#yp-living .yp-money-out .yp-money-title,#bankbox .yp-money-out .yp-money-title{color:#b8410a}
-#yp-living .yp-money-in .yp-money-val,#bankbox .yp-money-in .yp-money-val{color:#1a478a}
-#yp-living .yp-money-out .yp-money-val,#bankbox .yp-money-out .yp-money-val{color:#b8410a}
+#yp-living .yp-money-in .yp-money-title,#yp-sim-budget-fin .yp-money-in .yp-money-title,#bankbox .yp-money-in .yp-money-title{color:#1a478a}
+#yp-living .yp-money-out .yp-money-title,#yp-sim-budget-fin .yp-money-out .yp-money-title,#bankbox .yp-money-out .yp-money-title{color:#b8410a}
+#yp-living .yp-money-in .yp-money-val,#yp-sim-budget-fin .yp-money-in .yp-money-val,#bankbox .yp-money-in .yp-money-val{color:#1a478a}
+#yp-living .yp-money-out .yp-money-val,#yp-sim-budget-fin .yp-money-out .yp-money-val,#bankbox .yp-money-out .yp-money-val{color:#b8410a}
 #yp-living[data-yp-fin=snap] .yp-money-save .yp-money-title,#yp-living[data-yp-fin=snap] .yp-money-save .yp-money-val{color:#0d7a3e}
 #yp-living[data-yp-fin=snap] .yp-money-short .yp-money-title,#yp-living[data-yp-fin=snap] .yp-money-short .yp-money-val{color:#c4231a}
 #yp-living[data-yp-fin=snap] .yp-money-plain .yp-money-toggle{cursor:default}
@@ -1377,7 +1377,7 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 .yp-flow-subhead{margin:8px 0 0;padding:4px 0 0;font:700 13px/1.3 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left}
 .yp-money-body .yp-flow-subhead{padding-left:10px}
 .yp-flow-subhead .yp-property-id,.yp-flow-subhead .yp-plink{font-weight:700}
-#yp-living .yp-money-group:first-child,#bankbox .yp-money-group:first-child{border-top:0}
+#yp-living .yp-money-group:first-child,#yp-sim-budget-fin .yp-money-group:first-child,#bankbox .yp-money-group:first-child{border-top:0}
 #yp-bank-what{margin:8px 0 10px}
 #yp-bank-what .yp-flow-list{margin:0}
 
@@ -1450,7 +1450,7 @@ html.yp-preview #yp-fresh-note{position:absolute!important;top:calc(var(--sat) +
 html.yp-preview #toast{z-index:82!important;left:50%!important;right:auto!important;width:max-content;max-width:min(340px,calc(100vw - 24px));transform:translateX(-50%)!important;text-align:center}
 html.yp-preview #toast.show{transform:translateX(-50%)!important}
 #yp-pending .hwx,#yp-history .hwx,#yp-property-menu .hwx,#yp-section-menu .hwx,#yp-soon .hwx,#yp-savings .hwx{background:none;border:0;color:#5a6780;min-height:44px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
-#yp-history-detail .yp-flow dt,#yp-living .yp-flow dt,#yp-paydown-result .yp-flow dt,#bankbox .yp-flow dt{font-weight:400}
+#yp-history-detail .yp-flow dt,#yp-living .yp-flow dt,#yp-sim-budget-fin .yp-flow dt,#yp-paydown-result .yp-flow dt,#bankbox .yp-flow dt{font-weight:400}
 #yp-apply-review .yp-flow dt{flex:none;white-space:nowrap}
 #yp-apply-review .yp-flow .yp-hint{white-space:normal}
 #yp-apply-review .yp-flow dd{min-width:0}
@@ -1784,7 +1784,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates213"></script>
+<script src="yp-budget.js?v=dates214"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -4334,15 +4334,17 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates213"></script>
-<script src="yp-income-form.js?v=dates213"></script>
-<script src="map-preview.js?v=dates213"></script>
-<script src="player-market.js?v=dates213"></script>
-<script src="car-yard.js?v=dates213"></script>
-<script src="overture-layer.js?v=dates213"></script>
-<script src="yp-notify.js?v=dates213"></script>
-<script src="yp-career.js?v=dates213"></script>
-<script src="yp-skills.js?v=dates213"></script>
-<script src="yp-workexp.js?v=dates213"></script>
+<script src="yp-paycalc.js?v=dates214"></script>
+<script src="yp-income-form.js?v=dates214"></script>
+<script src="map-preview.js?v=dates214"></script>
+<script src="player-market.js?v=dates214"></script>
+<script src="car-yard.js?v=dates214"></script>
+<script src="overture-layer.js?v=dates214"></script>
+<script src="yp-notify.js?v=dates214"></script>
+<script src="yp-career.js?v=dates214"></script>
+<script src="yp-skills.js?v=dates214"></script>
+<script src="yp-workexp.js?v=dates214"></script>
+<script src="yp-education.js?v=dates214"></script>
+<script src="yp-certs.js?v=dates214"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

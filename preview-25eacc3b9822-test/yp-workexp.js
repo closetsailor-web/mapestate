@@ -15,6 +15,9 @@
  *   mount(el, opts)   renders the timeline into el and returns {root, refresh, destroy}. opts.onChange(jobs) runs after every save or delete.
  *   card()            the Career feed section: the shared ypFeedSection fold (blue title, summary row) around mount(). Same as window.ypWorkExpCard().
  *   jobs()            the saved jobs, newest first.   key()   a short string that changes whenever the saved jobs change (used in the feed key).
+ *   featured()        the job the Occupation card should show: a current job (latest start if more than one), else the latest end date.
+ *   openAdd()         unfolds Work Experience, opens the Add form, scrolls to it and focuses Job Title.
+ *   fillOccCard(el)   fills the Career Occupation card: one job box, or an Add Your Occupation prompt when the list is empty.
  *
  * Look: reuses the game's Sim Property classes (h3.yp-own-head-label, .yp-own-list, .yp-own-card, .yp-own-head, .yp-own-sub,
  * .yp-own-go, .yp-own-id, .yp-own-meta). Only the timeline dot and line and the form bits are new, all under .yp-wx-*.
@@ -64,9 +67,11 @@ function dateText(j){
 }
 function jobs(){return read();}
 function dataKey(){return read().map(function(j){return [j.id,j.title,j.company,j.current?1:0,j.endY,j.endM].join('~');}).join('|');}
+/* sortJobs already puts current jobs first (latest start) and, if none are current, the latest end date first (then latest start). */
+function featured(){var all=read();return all.length?all[0]:null;}
 
 /* ---------- state kept across feed re-renders (the feed rebuilds its cards when game numbers change) ---------- */
-var S={openId:'',mode:'list',editId:'',draft:null,error:'',confirmId:'',justId:''};
+var S={openId:'',mode:'list',editId:'',draft:null,error:'',confirmId:'',justId:'',pendingAdd:false};
 
 /* ---------- DOM helpers (textContent only) ---------- */
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
@@ -77,6 +82,8 @@ function css(){
   var s=document.createElement('style');s.id='yp-workexp-css';
   s.textContent=[
     '.yp-wx{text-align:left;color:#14213d}',
+    /* Occupation card: reuse .yp-week-title (20px blue) without its usual 12px lower margin */
+    '#yp-career-occ-title.yp-week-title{margin:0}',
     /* timeline: a 20px rail beside each grey card */
     '.yp-wx .yp-wx-timeline{gap:0;margin:4px 0 12px}',
     '.yp-wx .yp-wx-item{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}',
@@ -312,6 +319,7 @@ function mount(host,opts){
     render:function(after){
       root.replaceChildren(S.mode==='form'&&S.draft?formView(ctx):listView(ctx));
       if(typeof after==='function')after();
+      consumePending();
     },
     changed:function(){
       try{if(typeof opts.onChange==='function')opts.onChange(read());}catch(e){}
@@ -325,6 +333,98 @@ function mount(host,opts){
   return {root:root,refresh:function(){ctx.render();},destroy:function(){if(root.parentNode)root.parentNode.removeChild(root);}};
 }
 
+/* ---------- Occupation card (Career feed) and Add Your Occupation ---------- */
+function entryBox(j){
+  var box=el('div','yp-own-card yp-wx-card');
+  if(j&&j.current)box.classList.add('yp-wx-current');
+  box.appendChild((function(){var h=el('div','yp-own-head');h.appendChild(el('span','yp-own-sub',j.title));return h;})());
+  box.appendChild(el('p','yp-own-id',j.company));
+  box.appendChild(el('p','yp-own-meta',dateText(j)));
+  return box;
+}
+function unfoldWork(){
+  try{
+    if(typeof G==='undefined'||!G)return;
+    if(!G.feedOpen||typeof G.feedOpen!=='object'||Array.isArray(G.feedOpen))G.feedOpen={};
+    G.feedOpen['career-work']=true;
+    if(typeof save==='function')save();
+  }catch(e){}
+}
+function focusAddForm(){
+  var input=document.getElementById('yp-wx-title');
+  if(!input||!input.isConnected)return false;
+  var feed=document.getElementById('yp-feed');
+  var form=input.closest?input.closest('.yp-wx-form'):null;
+  var target=form||input;
+  if(feed&&target.getBoundingClientRect){
+    var fr=feed.getBoundingClientRect(),er=target.getBoundingClientRect();
+    feed.scrollTop+=er.top-fr.top-8;
+  }else if(target.scrollIntoView){
+    target.scrollIntoView({block:'start'});
+  }
+  try{input.focus();}catch(e){}
+  return true;
+}
+function consumePending(){
+  if(!S.pendingAdd)return;
+  if(S.mode!=='form'){S.mode='form';if(!S.draft)S.draft=blank();S.editId='';S.error='';}
+  if(focusAddForm()){S.pendingAdd=false;return;}
+  setTimeout(function(){if(S.pendingAdd&&focusAddForm())S.pendingAdd=false;},0);
+  setTimeout(function(){if(S.pendingAdd&&focusAddForm())S.pendingAdd=false;},60);
+}
+function openAdd(){
+  S.pendingAdd=true;
+  if(S.mode!=='form'||!S.draft){S.mode='form';S.editId='';S.draft=blank();S.error='';}
+  unfoldWork();
+  var feed=document.getElementById('yp-feed');
+  if(feed&&typeof ypRenderFeed==='function'){
+    try{feed.dataset.key='';ypRenderFeed();}catch(e){}
+  }
+  consumePending();
+}
+/* Shrink a long job title until it occupies at most two lines (starts at the existing .yp-week-title size, ~20px). */
+function fitOccTitle(el){
+  if(!el||!el.isConnected)return;
+  el.style.fontSize='';
+  var size=parseFloat(getComputedStyle(el).fontSize)||20,n=0;
+  function maxH(){
+    var lh=parseFloat(getComputedStyle(el).lineHeight);
+    if(!isFinite(lh)||lh<size)lh=size*1.2;
+    return lh*2+0.5;
+  }
+  while(el.scrollHeight>maxH()&&size>15&&n++<60){size-=0.5;el.style.fontSize=size+'px';}
+}
+function scheduleFitOccTitle(el){
+  var run=function(){fitOccTitle(el);};
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(function(){requestAnimationFrame(run);});
+  else setTimeout(run,0);
+}
+function fillOccCard(card){
+  if(!card)return;
+  css();
+  var row=el('div','yp-feed-top');
+  if(typeof ypFeedMark==='function')row.appendChild(ypFeedMark('occ'));
+  var copy=el('div','yp-feed-copy');
+  var job=featured();
+  if(job){
+    row.id='yp-career-occ-job';
+    var company=job.company&&String(job.company).replace(/\s+/g,' ').trim();
+    if(company)copy.appendChild(el('span','yp-feed-lab',company));
+    var title=el('b','yp-week-title',job.title);
+    title.id='yp-career-occ-title';
+    copy.appendChild(title);
+    copy.appendChild(el('span','yp-feed-sub',dateText(job)));
+  }else{
+    row.id='yp-career-occ-empty';
+    var a=el('a','yp-link','Add Your Occupation');a.href='#';a.id='yp-career-occ-add';
+    a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openAdd();});
+    copy.appendChild(a);
+  }
+  row.appendChild(copy);
+  card.appendChild(row);
+  if(job)scheduleFitOccTitle(copy.querySelector('#yp-career-occ-title'));
+}
+
 /* ---------- Career feed section, built with the shared ypFeedSection the same way Sim Property is ---------- */
 function card(){
   css();addMark();
@@ -336,7 +436,8 @@ function card(){
   return ypFeedSection(c,'career-work',{sum:ypFeedSummary({mark:'work',label:'Jobs Listed',big:String(all.length),sub:sub})});
 }
 
-window.ypWorkExp={mount:mount,card:card,jobs:jobs,key:dataKey,KEY:KEY};
+window.ypWorkExp={mount:mount,card:card,jobs:jobs,key:dataKey,KEY:KEY,css:css,featured:featured,entryBox:entryBox,openAdd:openAdd,fillOccCard:fillOccCard};
 window.ypWorkExpCard=card;
 window.ypWorkExpKey=dataKey;
+window.ypFillCareerOccCard=fillOccCard;
 })();
