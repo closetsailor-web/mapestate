@@ -85,7 +85,7 @@ function css(){
     /* Occupation card: reuse .yp-week-title (20px blue) without its usual 12px lower margin */
     '#yp-career-occ-title.yp-week-title{margin:0}',
     /* Occupation card: employer name in brand orange */
-    '#yp-career-occ-job .yp-feed-lab,#yp-feed [data-feed-section="career-work"] .yp-feed-sum .yp-feed-lab,#yp-feed [data-feed-section="career-expertise"] .yp-feed-sum .yp-feed-lab,#yp-feed [data-feed-section="career-held"] .yp-feed-sum .yp-feed-lab,#yp-feed [data-feed-section="career-certs"] .yp-feed-sum .yp-feed-lab,#yp-feed [data-feed-section="career-education"] .yp-feed-sum .yp-feed-lab{color:#ff8a33}',
+    '#yp-career-occ-job .yp-feed-lab{color:#ff8a33}',
     /* timeline: a 20px rail beside each grey card */
     '.yp-wx .yp-wx-timeline{gap:0;margin:4px 0 12px}',
     '.yp-wx .yp-wx-item{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}',
@@ -430,8 +430,8 @@ function fillOccCard(card){
 /* ---------- Career feed section, built with the shared ypFeedSection the same way Sim Property is ---------- */
 function card(){
   css();addMark();
-  var c=el('section','yp-week-card');c.id='yp-career-work';c.setAttribute('aria-label','Work Experience');
-  c.appendChild(el('h2','yp-week-title','Work Experience'));
+  var c=el('section','yp-week-card');c.id='yp-career-work';c.setAttribute('aria-label','Work History');
+  c.appendChild(el('h2','yp-week-title','Work History'));
   mount(c,{id:'yp-wx-feed'});
   var all=read(),cur=all.filter(function(j){return j.current;})[0];
   var sub=ypFeedSubLine('Current',cur?cur.title:'None');

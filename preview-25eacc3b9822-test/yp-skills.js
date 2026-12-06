@@ -105,7 +105,7 @@ function css(){
     '#yp-skills-rows .yp-own-fig dd{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}',
     /* Talent / Level column headings: same small grey capitals as Payments and Bills on Your Week */
     '#yp-skills-rows .yp-skills-head{min-height:0;padding:0 0 6px}',
-    '#yp-skills-rows .yp-skills-head dt,#yp-skills-rows .yp-skills-head dd{font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5a6780}',
+    '#yp-skills-rows .yp-skills-head dt,#yp-skills-rows .yp-skills-head dd{font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#3d4a63}',
     '.yp-sk .yp-sk-list{max-height:min(40vh,264px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
     '#yp-notify-ask .yp-sk-opt{display:flex;gap:8px;align-items:center}',
     '#yp-notify-ask .yp-sk-pick{flex:1 1 0;min-width:0;flex-direction:column}',
