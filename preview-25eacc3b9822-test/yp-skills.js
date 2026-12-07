@@ -101,11 +101,14 @@ function css(){
   s.textContent=[
     /* My Skills names: same text as the Tickets And Licences rows (.yp-feed-lk) */
     '#yp-skills-rows .yp-own-fig dt{font:400 15px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}',
-    /* levels on the right: same small text as the ticket expiry line (.yp-feed-lsub) */
-    '#yp-skills-rows .yp-own-fig dd{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}',
-    /* Talent / Level column headings: same small grey capitals as Payments and Bills on Your Week */
-    '#yp-skills-rows .yp-skills-head{min-height:0;padding:0 0 6px}',
-    '#yp-skills-rows .yp-skills-head dt,#yp-skills-rows .yp-skills-head dd{font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#14213d}',
+    /* unset level text on the right: same small text as the ticket expiry line (.yp-feed-lsub) */
+    '#yp-skills-rows .yp-own-fig dd{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}',
+    /* level pills: Cognitive navy, Autonomous brand blue, Associative orange-tint */
+    '#yp-skills-rows .yp-sk-tag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0;padding:3px 8px;border-radius:999px;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;box-sizing:border-box}',
+    '#yp-skills-rows .yp-sk-tag.cognitive{background:#14213d;color:#fff}',
+    '#yp-skills-rows .yp-sk-tag.autonomous{background:#1e40af;color:#fff}',
+    '#yp-skills-rows .yp-sk-tag.associative{background:#ffd2a8;color:#b8410a;border:1px solid #e0914a}',
+    '#yp-skills-rows>.yp-link{display:block;width:max-content;margin:0;padding:2px 0 0}',
     '.yp-sk .yp-sk-list{max-height:min(40vh,264px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
     '#yp-notify-ask .yp-sk-opt{display:flex;gap:8px;align-items:center}',
     '#yp-notify-ask .yp-sk-pick{flex:1 1 0;min-width:0;flex-direction:column}',
@@ -198,22 +201,45 @@ function levelPicker(name,current,cb){
 function rows(){
   var wrap=el('div','yp-own-list');wrap.id='yp-skills-rows';paintRows(wrap);return wrap;
 }
+/* Display order only: Cognitive, then Autonomous, then Associative; within a level keep added order. */
+var LEVEL_RANK={cognitive:0,autonomous:1,associative:2};
+var skillsOpen=false;
+function displaySkills(list){
+  return list.slice().sort(function(a,b){
+    var ra=LEVEL_RANK.hasOwnProperty(a.level)?LEVEL_RANK[a.level]:3;
+    var rb=LEVEL_RANK.hasOwnProperty(b.level)?LEVEL_RANK[b.level]:3;
+    return ra-rb;
+  });
+}
 function paintRows(wrap){
+  css();
   var list=readList();wrap.replaceChildren();
-  if(!list.length){var p=el('p','yp-empty-msg','No skills added yet.');p.id='yp-skills-empty';wrap.appendChild(p);return;}
+  if(!list.length){skillsOpen=false;var p=el('p','yp-empty-msg','No skills added yet.');p.id='yp-skills-empty';wrap.appendChild(p);return;}
+  var shown=displaySkills(list);
+  if(shown.length<=5)skillsOpen=false;
+  var vis=(skillsOpen||shown.length<=5)?shown:shown.slice(0,5);
   var card=el('article','yp-own-card'),dl=el('dl','yp-own-figs');
-  var head=el('div','yp-own-fig yp-skills-head');head.append(el('dt',null,'Talent'),el('dd',null,'Level'));dl.appendChild(head);
-  list.forEach(function(x){
+  vis.forEach(function(x){
     var fig=el('div','yp-own-fig');fig.setAttribute('role','button');fig.tabIndex=0;fig.dataset.skill=x.name;
     var L=levelBy(x.level);
     fig.setAttribute('aria-label',x.name+', '+(L?L.short:'No level set')+'. Change level');
-    fig.append(el('dt',null,x.name),el('dd',null,L?(L.row||L.short):'Set Level'));
+    var dd=el('dd');
+    if(L){dd.appendChild(el('span','yp-sk-tag '+L.key,L.row||L.short));}
+    else dd.textContent='Set Level';
+    fig.append(el('dt',null,x.name),dd);
     var open=function(){levelPicker(x.name,x.level||null,{onChoose:function(lv){setLevel(x.name,lv);repaint();},onRemove:function(){removeSkill(x.name);repaint();}});};
     fig.addEventListener('click',open);
     fig.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
     dl.appendChild(fig);
   });
   card.appendChild(dl);wrap.appendChild(card);
+  if(shown.length>5){
+    var more=el('a','yp-link',skillsOpen?'Show Less':'Show All '+shown.length);
+    more.href='#';more.id='yp-skills-more';
+    more.setAttribute('aria-expanded',skillsOpen?'true':'false');
+    more.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();skillsOpen=!skillsOpen;paintRows(wrap);});
+    wrap.appendChild(more);
+  }
 }
 function repaint(){
   var wrap=document.getElementById('yp-skills-rows');if(wrap)paintRows(wrap);
