@@ -108,7 +108,7 @@ function css(){
     '#yp-skills-rows .yp-sk-tag.cognitive{background:#14213d;color:#fff}',
     '#yp-skills-rows .yp-sk-tag.autonomous{background:#1e40af;color:#fff}',
     '#yp-skills-rows .yp-sk-tag.associative{background:#ffd2a8;color:#b8410a;border:1px solid #e0914a}',
-    '#yp-skills-rows>.yp-link{display:block;width:max-content;margin:0;padding:2px 0 0}',
+    '#yp-skills-rows>.yp-link{display:block;width:max-content;margin:0 13px 0 auto;padding:2px 0 0;font-size:12px}',
     '.yp-sk .yp-sk-list{max-height:min(40vh,264px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
     '#yp-notify-ask .yp-sk-opt{display:flex;gap:8px;align-items:center}',
     '#yp-notify-ask .yp-sk-pick{flex:1 1 0;min-width:0;flex-direction:column}',
