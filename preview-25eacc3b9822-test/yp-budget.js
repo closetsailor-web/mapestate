@@ -744,29 +744,29 @@ function ypBudgetInjectCss(){
 .yp-b-field label {
   display:block; font-size:16px; font-weight:600; color:#14213d; letter-spacing:0; margin:0 0 6px 2px;
 }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) input.yp-b-input {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) input.yp-b-input {
   display:block; width:100%; height:48px!important; min-height:48px!important;
   padding:0 14px!important; margin:0!important;
   background:#f4f7fb!important; border:1px solid #dfe5ef!important; border-radius:16px!important;
   font:400 15px Inter,system-ui,sans-serif!important; color:#14213d!important; box-sizing:border-box;
 }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-money {
   display:flex; align-items:center; background:#f4f7fb; border:1px solid #dfe5ef;
   border-radius:16px; min-height:48px; padding:0 14px;
 }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money .cur { color:#5a6780; font:400 15px Inter,system-ui,sans-serif; margin-right:6px; flex:none; }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money input {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-money .cur { color:#5a6780; font:400 15px Inter,system-ui,sans-serif; margin-right:6px; flex:none; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-money input {
   flex:1; min-width:0; height:46px!important; min-height:46px!important; padding:0!important; margin:0!important;
   border:0!important; background:transparent!important; border-radius:0!important;
   font:400 15px Inter,system-ui,sans-serif!important; color:#14213d!important;
   font-variant-numeric:tabular-nums; letter-spacing:0;
 }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) input:focus { outline:none; }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money:focus-within,
-:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) input.yp-b-input:focus { border-color:#0a3a8c!important; }
-.yp-b-feed-addcat { margin:14px 0 4px; }
-.yp-b-feed-addcat .yp-b-cta { width:100%; }
-.yp-b-feed-addcat .yp-b-feed-addcat-cancel { display:block; width:max-content; margin:12px auto 0; font-size:14px; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) input:focus { outline:none; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-money:focus-within,
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) input.yp-b-input:focus { border-color:#0a3a8c!important; }
+.yp-b-feed-form { margin:14px 0 4px; }
+.yp-b-feed-form .yp-b-cta { width:100%; }
+.yp-b-feed-form .yp-b-feed-cancel { display:block; width:max-content; margin:12px auto 0; font-size:14px; }
 .yp-b-seg {
   display:grid; grid-template-columns:1fr 1fr; background:#f4f7fb; border:1px solid #dfe5ef;
   border-radius:999px; padding:3px; margin:0 0 12px;
@@ -818,7 +818,7 @@ button.yp-b-row.yp-b-sel {
 .yp-b-edit-title { margin:0 0 14px; text-align:center; font-size:18px; font-weight:600; color:#0b2545; line-height:1.25; }
 .yp-b-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .yp-b-pair .yp-b-field { min-width:0; }
-#sheet.yp-budget-sheet .yp-b-date-btn {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-btn {
   -webkit-appearance:none; appearance:none;
   display:flex!important; align-items:center!important; justify-content:flex-start!important;
   width:100%; box-sizing:border-box;
@@ -828,11 +828,11 @@ button.yp-b-row.yp-b-sel {
   font:400 15px/1.2 Inter,system-ui,sans-serif!important; font-weight:400!important;
   color:#14213d; text-align:left; cursor:pointer; gap:0;
 }
-#sheet.yp-budget-sheet .yp-b-date-btn:focus,
-#sheet.yp-budget-sheet .yp-b-date-btn:focus-visible { outline:none; border-color:#0a3a8c!important; }
-#sheet.yp-budget-sheet .yp-b-date-txt { display:block; line-height:1.2; }
-#sheet.yp-budget-sheet .yp-bill-date-empty .yp-b-date-txt { color:#5a6780; }
-#sheet.yp-budget-sheet .yp-b-date input[type=hidden] { display:none; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-btn:focus,
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-btn:focus-visible { outline:none; border-color:#0a3a8c!important; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-txt { display:block; line-height:1.2; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-bill-date-empty .yp-b-date-txt { color:#5a6780; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date input[type=hidden] { display:none; }
 .yp-cal-scrim {
   position:absolute; inset:0; z-index:40;
   display:flex; align-items:center; justify-content:center;
@@ -895,14 +895,15 @@ button.yp-b-row.yp-b-sel {
   color:#5a6780; font:400 15px Inter,system-ui,sans-serif!important; font-weight:400!important;
   cursor:pointer;
 }
-#sheet.yp-budget-sheet .yp-b-rep-field { position:relative; }
-#sheet.yp-budget-sheet .yp-bill-freq-select {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-rep-field { position:relative; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-bill-freq-select {
   width:100%; display:block; box-sizing:border-box; text-align:left;
   padding-right:40px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat; background-position:right 12px center; background-size:18px;
 }
 .yp-b-edit.yp-b-rep-open { overflow:visible; }
+.yp-b-feed-form.yp-b-add-item { margin:10px 12px 12px; }
 .yp-b-rep-menu {
   position:absolute; left:0; right:0; top:100%; z-index:8; margin-top:4px;
   background:#fff; border:1px solid #dfe5ef; border-radius:12px;
@@ -926,10 +927,10 @@ button.yp-b-row.yp-b-sel {
 .yp-b-leads .yp-b-chip { padding:0 8px; font-size:12px; }
 .yp-b-remind { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin:0 0 8px; }
 .yp-b-remind-lab { font-size:16px; font-weight:600; color:#14213d; }
-#sheet.yp-budget-sheet .yp-b-remind .switch { position:relative; width:50px; height:30px; border-radius:15px; background:#d5dbe6; border:0; cursor:pointer; flex:none; }
-#sheet.yp-budget-sheet .yp-b-remind .switch::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:left .2s; }
-#sheet.yp-budget-sheet .yp-b-remind .switch.on { background:#0a3a8c; }
-#sheet.yp-budget-sheet .yp-b-remind .switch.on::after { left:23px; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-remind .switch { position:relative; width:50px; height:30px; border-radius:15px; background:#d5dbe6; border:0; cursor:pointer; flex:none; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-remind .switch::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:left .2s; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-remind .switch.on { background:#0a3a8c; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-remind .switch.on::after { left:23px; }
 .yp-b-del-link {
   display:block; width:100%; min-height:44px; margin:6px 0 0; border:0; background:none;
   color:#5a6780; font:400 15px Inter,system-ui,sans-serif; cursor:pointer;
@@ -945,6 +946,7 @@ button.yp-b-row.yp-b-sel {
 let bDraft = null;
 let bFrom = null;
 let bFeedAddCat = false;
+let bFeedAddItem = null; /* group id whose Add Item form is open in the feed */
 let bFeedShowAll = false; /* Money feed Your Budget: Open All shows empty categories too */
 let bOpenSet = new Set(); /* All sections start closed by default so all 28 categories stay scannable */
 let bDeletedBills = [];
@@ -1210,7 +1212,8 @@ function ypBudgetBindGroups(root, opts){
       if(opts.sheet){
         if(sc) bScrollTop = sc.scrollTop;
         openEditSheet(btn.getAttribute('data-add-item-gid'), null);
-      }else openSheetEdit(btn.getAttribute('data-add-item-gid'), null);
+      }else if(opts.addItemInline) opts.addItemInline(btn.getAttribute('data-add-item-gid'));
+      else openSheetEdit(btn.getAttribute('data-add-item-gid'), null);
     });
   });
 }
@@ -1231,17 +1234,25 @@ function ypBudgetMountList(root, opts){
     root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>';
   }else{
     const addCat = !(opts.openAll && bFeedShowAll) ? '' : bFeedAddCat
-      ? `<div class="yp-b-feed-addcat">${bAddCategoryFormHtml()}<button class="yp-b-cta" id="yp-b-cat-save" type="button">Save</button><a href="#" class="yp-link yp-b-feed-addcat-cancel">Cancel</a></div>`
+      ? `<div class="yp-b-feed-form yp-b-add-cat-form">${bAddCategoryFormHtml()}<button class="yp-b-cta" id="yp-b-cat-save" type="button">Save</button><a href="#" class="yp-link yp-b-feed-cancel">Cancel</a></div>`
       : `<button class="yp-b-add-cat" type="button" data-feed-add-cat><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>`;
     root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}${addCat}</div>`;
   }
-  ypBudgetBindGroups(root, {sheet:false});
+  const remount = ()=>{ const cur = root.isConnected ? root : bEl(root.id); if(cur) ypBudgetMountList(cur, opts); };
+  ypBudgetBindGroups(root, {sheet:false, addItemInline: gid=>{ bFeedAddItem = gid; bFeedAddCat = false; bOpenSet.add(gid); ypBudgetMountList(root, opts); }});
+  const addBtn = bFeedAddItem && root.querySelector(`[data-add-item-gid="${CSS.escape(bFeedAddItem)}"]`);
+  if(addBtn){
+    const box = document.createElement('div');
+    box.className = 'yp-b-feed-form yp-b-add-item';
+    addBtn.replaceWith(box);
+    openEditSheet(bFeedAddItem, null, { el: box, done: ()=>{ bFeedAddItem = null; remount(); } });
+  }else bFeedAddItem = null;
   const ac = root.querySelector('[data-feed-add-cat]');
-  if(ac) ac.addEventListener('click', ()=>{ bFeedAddCat = true; ypBudgetMountList(root, opts); });
-  const form = root.querySelector('.yp-b-feed-addcat');
+  if(ac) ac.addEventListener('click', ()=>{ bFeedAddCat = true; bFeedAddItem = null; ypBudgetMountList(root, opts); });
+  const form = root.querySelector('.yp-b-add-cat-form');
   if(form){
     bBindAddCategoryForm(form, ()=>{ bFeedAddCat = false; const cur = root.isConnected ? root : bEl(root.id); if(cur) ypBudgetMountList(cur, opts); });
-    form.querySelector('.yp-b-feed-addcat-cancel').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); bFeedAddCat = false; ypBudgetMountList(root, opts); });
+    form.querySelector('.yp-b-feed-cancel').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); bFeedAddCat = false; ypBudgetMountList(root, opts); });
     try{ form.querySelector('#yp-b-cat-name').focus({preventScroll:true}); }catch(e){}
   }
   /* Show All Budget sits under the grey box, where the card's bottom link goes. */
@@ -1253,6 +1264,7 @@ function ypBudgetMountList(root, opts){
     e.preventDefault(); e.stopPropagation();
     bFeedShowAll = !bFeedShowAll;
     bFeedAddCat = false;
+    bFeedAddItem = null;
     ypBudgetMountList(root, opts);
   });
   return parts;
@@ -1674,9 +1686,10 @@ function bConfirmDelete(onConfirm){
   setTimeout(()=>{ try{ wordIn.focus({ preventScroll:true }); }catch(e){} }, 220);
 }
 
-function openEditSheet(gid, iid){
+function openEditSheet(gid, iid, inline){
+  /* inline = { el, done }: build the same form inside the Money feed instead of the slide-up sheet */
   const body = bEl('sheetBody');
-  if(!body || !bDraft) return;
+  if((!inline && !body) || !bDraft) return;
   const own = gid === '__own';
   const grp = own ? null : bDraft.groups.find(g=>g.id===gid);
   if(!own && !grp) return;
@@ -1700,10 +1713,10 @@ function openEditSheet(gid, iid){
   if(repeat === 'sixmonths') choices.splice(4, 0, 'sixmonths');
   const leads = (typeof YP_NOTIFY_LEADS !== 'undefined' && YP_NOTIFY_LEADS) || { week:{label:'7 Days Prior'}, '3days':{label:'3 Days Prior'}, day:{label:'1 Day Prior'} };
 
-  closeEditSheet(true);
+  if(!inline) closeEditSheet(true);
   try{ if(typeof ypBillsInjectCss === 'function') ypBillsInjectCss(); }catch(e){}
-  body.classList.add('yp-b-editing');
-  const rowSel = body.querySelector(`.yp-b-row[data-gid="${CSS.escape(gid)}"][data-iid="${CSS.escape(iid||'')}"]`);
+  if(!inline) body.classList.add('yp-b-editing');
+  const rowSel = inline ? null : body.querySelector(`.yp-b-row[data-gid="${CSS.escape(gid)}"][data-iid="${CSS.escape(iid||'')}"]`);
   if(rowSel){
     rowSel.classList.add('yp-b-sel');
     const grpEl = rowSel.closest('.yp-b-group'); if(grpEl) grpEl.classList.add('yp-b-sel-grp');
@@ -1713,11 +1726,10 @@ function openEditSheet(gid, iid){
 
   const scrim = document.createElement('div');
   scrim.className = 'yp-b-scrim'; scrim.id = 'yp-b-scrim';
-  const sh = document.createElement('div');
-  sh.className = 'yp-b-edit'; sh.id = 'yp-b-edit';
-  sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'yp-b-edit-title');
-  sh.innerHTML = `<span class="yp-b-handle" aria-hidden="true"></span>
-    <h3 class="yp-b-edit-title" id="yp-b-edit-title">${esc(title)}</h3>
+  const sh = inline ? inline.el : document.createElement('div');
+  if(!inline){ sh.className = 'yp-b-edit'; sh.id = 'yp-b-edit'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'yp-b-edit-title'); }
+  sh.innerHTML = `${inline ? '' : `<span class="yp-b-handle" aria-hidden="true"></span>
+    <h3 class="yp-b-edit-title" id="yp-b-edit-title">${esc(title)}</h3>`}
     ${needName ? `<div class="yp-b-field"><label for="yp-b-name">Name</label><input class="yp-b-input" id="yp-b-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Gym" value="${esc(item ? item.name : '')}"></div>` : ''}
     <div class="yp-b-pair">
       <div class="yp-b-field"><label for="yp-b-amt">Amount</label>
@@ -1732,10 +1744,14 @@ function openEditSheet(gid, iid){
     <div class="yp-b-chips yp-b-leads" id="yp-b-leads" role="group" aria-label="Remind Me When"${remind?'':' hidden'}>${Object.keys(leads).map(k=>`<button type="button" class="yp-b-chip" data-lead="${k}" aria-pressed="${leadSet.indexOf(k)>=0?'true':'false'}">${esc(leads[k].label)}</button>`).join('')}</div>
     <p class="yp-b-err" id="yp-b-err" role="alert"></p>
     <button class="yp-b-cta" id="yp-b-item-save" type="button">Save</button>
-    ${isAdd || !ypBudgetCanDelete(item) ? '' : '<button class="yp-b-del-link" id="yp-b-item-del" type="button">Delete Item</button>'}`;
-  body.append(scrim, sh);
-  try{ ypSheetFollowKeyboard(sh); }catch(e){}
-  requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
+    ${isAdd || !ypBudgetCanDelete(item) ? '' : '<button class="yp-b-del-link" id="yp-b-item-del" type="button">Delete Item</button>'}${inline ? '<a href="#" class="yp-link yp-b-feed-cancel">Cancel</a>' : ''}`;
+  if(inline){
+    sh.querySelector('.yp-b-feed-cancel').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); inline.done(false); });
+  }else{
+    body.append(scrim, sh);
+    try{ ypSheetFollowKeyboard(sh); }catch(e){}
+    requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
+  }
 
   const nameIn = sh.querySelector('#yp-b-name');
   const amtIn = sh.querySelector('#yp-b-amt');
@@ -1745,7 +1761,7 @@ function openEditSheet(gid, iid){
   const sw = sh.querySelector('#yp-b-remind');
   const leadsEl = sh.querySelector('#yp-b-leads');
   const dateBtn = sh.querySelector('#yp-b-date-btn');
-  const syncDate = ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, host: bEl('sheet') || document.body });
+  const syncDate = ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, host: inline ? document.body : (bEl('sheet') || document.body) });
   amtIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   if(nameIn) nameIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   const repIn = sh.querySelector('#yp-b-rep');
@@ -1797,7 +1813,7 @@ function openEditSheet(gid, iid){
     b.setAttribute('aria-pressed', String(i < 0));
     errEl.textContent = '';
   }));
-  scrim.addEventListener('click', ()=>closeEditSheet());
+  if(!inline) scrim.addEventListener('click', ()=>closeEditSheet());
 
   sh.querySelector('#yp-b-item-save').addEventListener('click', ()=>{
     const nm = nameIn ? String(nameIn.value || '').trim() : (item ? item.name : '');
@@ -1831,10 +1847,11 @@ function openEditSheet(gid, iid){
       bCommitDraft();
       res = bWriteBill('exp:' + (it.billKey || it.id), { name: it.billName || nm, billAmount: amount, freq: repeat, dueDate, remind, leads: leadKeys });
     }
+    if(inline) bFeedAddItem = null; /* the feed rebuild below should show the list, not the form */
     bAfterCommit();
     if(res && res.turnedOn && typeof ypNotifyOnFirstYes === 'function'){ try{ ypNotifyOnFirstYes(); }catch(e){} }
     bOpenSet.add(gid);
-    closeEditSheet(false, true);
+    if(inline) inline.done(true); else closeEditSheet(false, true);
   });
   const delBtn = sh.querySelector('#yp-b-item-del');
   if(delBtn) delBtn.addEventListener('click', ()=>bConfirmDelete(()=>{
