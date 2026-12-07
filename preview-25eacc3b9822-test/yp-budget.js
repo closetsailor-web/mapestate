@@ -1037,15 +1037,21 @@ function pieSvg(){
 </svg>`;
 }
 
-function summaryCardHtml(ex){
+function ypBudgetSummaryHtml(ex, opts){
+  opts = opts || {};
+  if(!ex){
+    try{ ex = ypBudgetEnsureEx(typeof G !== 'undefined' ? G : null); }catch(e){ ex = null; }
+    if(!ex) ex = { groups:[] };
+  }
   const takeHome = takeHomeWeekly();
   const ownWk = bOwnBills().reduce((t, b)=>t + toWeekNum(b.amount, bPeriod(b.freq)), 0);
   const budgetWk = Math.round(ypBudgetWeeklyTotal(ex) + ownWk);
   const left = takeHome - budgetWk;
   const slices = summarySlices(ex, takeHome);
+  const idAttr = name => opts.ids === false ? '' : ' id="' + esc((opts.idPrefix || '') + name) + '"';
   const leftHtml = left < 0
-    ? `<p class="yp-b-sum-left over" id="yp-b-sum-left"><b>${bFmt(Math.abs(left))}</b> over budget</p>`
-    : `<p class="yp-b-sum-left" id="yp-b-sum-left"><b>${bFmt(left)}</b> left to budget</p>`;
+    ? `<p class="yp-b-sum-left over"${idAttr('yp-b-sum-left')}><b>${bFmt(Math.abs(left))}</b> over budget</p>`
+    : `<p class="yp-b-sum-left"${idAttr('yp-b-sum-left')}><b>${bFmt(left)}</b> left to budget</p>`;
   const legend = slices.map(s=>`<div class="yp-b-leg" data-gid="${esc(s.id)}" data-pct="${s.pct}">
       <i class="yp-b-sw" style="background:${s.color}"></i>
       <span class="yp-b-leg-name">${esc(s.name)}</span>
@@ -1053,15 +1059,22 @@ function summaryCardHtml(ex){
       <span class="yp-b-leg-lead"></span>
       <span class="yp-b-leg-amt">${bFmt(s.weekly)}</span>
     </div>`).join('');
-  return `<div class="yp-b-sum" id="yp-b-sum">
+  return `<div class="yp-b-sum"${idAttr('yp-b-sum')}>
     ${pieSvg()}
     <div class="yp-b-sum-copy">
       <p class="yp-b-sum-cap">Your Total Budget</p>
-      <p class="yp-b-sum-tot" id="yp-b-sum-tot">${bFmt(budgetWk)}</p>
+      <p class="yp-b-sum-tot"${idAttr('yp-b-sum-tot')}>${bFmt(budgetWk)}</p>
       ${leftHtml}
     </div>
-    <div class="yp-b-legend" id="yp-b-legend">${legend}</div>
+    <div class="yp-b-legend"${idAttr('yp-b-legend')}>${legend}</div>
   </div>`;
+}
+function summaryCardHtml(ex){ return ypBudgetSummaryHtml(ex); }
+function ypBudgetSummaryCard(ex, opts){
+  if(typeof ypBudgetInjectCss === 'function') ypBudgetInjectCss();
+  const box = document.createElement('div');
+  box.innerHTML = ypBudgetSummaryHtml(ex, opts);
+  return box.firstElementChild;
 }
 
 function setBudgetHead(title, onBack){
@@ -2444,6 +2457,8 @@ window.ypBudgetWeeklyTotal = ypBudgetWeeklyTotal;
 window.ypBudgetMonthlyTotal = ypBudgetMonthlyTotal;
 window.ypBudgetActiveItems = ypBudgetActiveItems;
 window.ypBudgetIsSavingsGroup = ypBudgetIsSavingsGroup;
+window.ypBudgetSummaryHtml = ypBudgetSummaryHtml;
+window.ypBudgetSummaryCard = ypBudgetSummaryCard;
 window.ypBudgetSummarySlices = summarySlices;
 window.ypBudgetTakeHomeWeekly = takeHomeWeekly;
 window.ypBudgetRender = renderBudgetList;
