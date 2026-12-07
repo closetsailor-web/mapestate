@@ -941,6 +941,7 @@ button.yp-b-row.yp-b-sel {
 /* ---------- Modal State & Controllers ---------- */
 let bDraft = null;
 let bFrom = null;
+let bFeedShowAll = false; /* Money feed Your Budget: Open All shows empty categories too */
 let bOpenSet = new Set(); /* All sections start closed by default so all 28 categories stay scannable */
 let bDeletedBills = [];
 let bScrollTop = 0;
@@ -1219,17 +1220,19 @@ function ypBudgetMountList(root, opts){
     bDraft = cur ? JSON.parse(JSON.stringify(cur)) : cloneDefaults();
   }
   if(!bDraft) return;
-  const parts = ypBudgetGroupsHtml(opts);
+  const parts = ypBudgetGroupsHtml(opts.openAll && bFeedShowAll ? Object.assign({}, opts, {hideZero:false}) : opts);
   root.classList.add('yp-budget-sheet');
+  const openAll = opts.openAll ? `<a href="#" class="yp-link yp-b-open-all">${bFeedShowAll ? 'Close All' : 'Open All'}</a>` : '';
   if(opts.hideZero && !parts.groupsHtml && !parts.ownHtml){
-    root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>';
-    return parts;
-  }
-  root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}</div>
-    <div class="yp-b-foot">
-      <div class="yp-b-tot"><span>Your Budget</span><b>${parts.totalText}</b></div>
-    </div>`;
+    root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>' + openAll;
+  }else root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}</div>${openAll}`;
   ypBudgetBindGroups(root, {sheet:false});
+  const oa = root.querySelector('.yp-b-open-all');
+  if(oa) oa.addEventListener('click', e=>{
+    e.preventDefault(); e.stopPropagation();
+    bFeedShowAll = !bFeedShowAll;
+    ypBudgetMountList(root, opts);
+  });
   return parts;
 }
 function renderBudgetList(){
