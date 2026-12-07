@@ -764,7 +764,9 @@ function ypBudgetInjectCss(){
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) input:focus { outline:none; }
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-money:focus-within,
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) input.yp-b-input:focus { border-color:#0a3a8c!important; }
-.yp-b-feed-form { margin:14px 0 4px; }
+.yp-b-feed-form { margin:14px 0 4px; padding:14px; background:#fff; border-radius:16px; box-shadow:0 6px 20px rgba(11,37,69,.12); }
+/* While a feed form is open, everything else in the Your Budget card fades back */
+.yp-b-card-focus > :not(.yp-b-focus), .yp-b-focus .yp-b-fade { opacity:.35; transition:opacity .2s; }
 .yp-b-feed-form .yp-b-cta { width:100%; }
 .yp-b-feed-form .yp-b-feed-cancel { display:block; width:max-content; margin:12px auto 0; font-size:14px; }
 .yp-b-seg {
@@ -1254,6 +1256,17 @@ function ypBudgetMountList(root, opts){
     bBindAddCategoryForm(form, ()=>{ bFeedAddCat = false; const cur = root.isConnected ? root : bEl(root.id); if(cur) ypBudgetMountList(cur, opts); });
     form.querySelector('.yp-b-feed-cancel').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); bFeedAddCat = false; ypBudgetMountList(root, opts); });
     try{ form.querySelector('#yp-b-cat-name').focus({preventScroll:true}); }catch(e){}
+  }
+  /* Fade everything around the open form so the player can see where they are working. */
+  const openForm = root.querySelector('.yp-b-feed-form');
+  root.classList.toggle('yp-b-focus', !!openForm);
+  if(root.parentNode) root.parentNode.classList.toggle('yp-b-card-focus', !!openForm);
+  if(openForm){
+    let el = openForm;
+    while(el && el !== root){
+      [...el.parentNode.children].forEach(sib=>{ if(sib !== el) sib.classList.add('yp-b-fade'); });
+      el = el.parentNode;
+    }
   }
   /* Show All Budget sits under the grey box, where the card's bottom link goes. */
   const nx = root.nextElementSibling;
