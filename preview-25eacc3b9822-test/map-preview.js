@@ -2611,9 +2611,8 @@ function ypMoneyIncomeCard(){const card=ypFeedCardShell('yp-money-income','Curre
  if(F.grossYr>0)card.appendChild(ypFeedRowsList([['Before Tax',fm(F.grossYr)+' A Year']]));
  card.appendChild(ypFeedLink('Open Real Life Income','yp-money-income-open',()=>{if(ui&&ui.income)ui.income();else ypOpenComingSoon('Real Life Income');}));
  return ypFeedSection(card,'real-income',{sum:ypFeedSummary({mark:'income',label:'Take-Home A Week',big:fm(F.takeHomeWk),sub:ypFeedSubLine('Income',fm(F.incomeWk)+' A Week')})});}
-function ypMoneyBudgetCard(){const card=ypFeedCardShell('yp-money-budget','Your Budget');const ui=typeof ypGameUI==='function'?ypGameUI():null;
- const mount=document.createElement('div');mount.id='yp-money-budget-list';if(typeof ypBudgetMountList==='function')ypBudgetMountList(mount,{hideZero:true,openAll:true});card.appendChild(mount);
- card.appendChild(ypFeedLink('Open Budget And Bills','yp-money-budget-open',()=>{if(ui&&ui.expenses)ui.expenses();else ypOpenComingSoon('Budget');}));
+function ypMoneyBudgetCard(){const card=ypFeedCardShell('yp-money-budget','Your Budget');
+ const mount=document.createElement('div');mount.id='yp-money-budget-list';card.appendChild(mount);if(typeof ypBudgetMountList==='function')ypBudgetMountList(mount,{hideZero:true,openAll:true});
  const ex=typeof ypBudgetEnsureEx==='function'?ypBudgetEnsureEx(typeof G!=='undefined'?G:null):null;
  const sum=typeof ypBudgetSummaryCard==='function'?ypBudgetSummaryCard(ex,{ids:false}):null;
  return ypFeedSection(card,'budget-bills',sum?{sum}:{});}

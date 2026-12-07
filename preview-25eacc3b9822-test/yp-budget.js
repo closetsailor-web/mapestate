@@ -744,26 +744,29 @@ function ypBudgetInjectCss(){
 .yp-b-field label {
   display:block; font-size:16px; font-weight:600; color:#14213d; letter-spacing:0; margin:0 0 6px 2px;
 }
-#sheet.yp-budget-sheet input.yp-b-input {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) input.yp-b-input {
   display:block; width:100%; height:48px!important; min-height:48px!important;
   padding:0 14px!important; margin:0!important;
   background:#f4f7fb!important; border:1px solid #dfe5ef!important; border-radius:16px!important;
   font:400 15px Inter,system-ui,sans-serif!important; color:#14213d!important; box-sizing:border-box;
 }
-#sheet.yp-budget-sheet .yp-b-money {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money {
   display:flex; align-items:center; background:#f4f7fb; border:1px solid #dfe5ef;
   border-radius:16px; min-height:48px; padding:0 14px;
 }
-#sheet.yp-budget-sheet .yp-b-money .cur { color:#5a6780; font:400 15px Inter,system-ui,sans-serif; margin-right:6px; flex:none; }
-#sheet.yp-budget-sheet .yp-b-money input {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money .cur { color:#5a6780; font:400 15px Inter,system-ui,sans-serif; margin-right:6px; flex:none; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money input {
   flex:1; min-width:0; height:46px!important; min-height:46px!important; padding:0!important; margin:0!important;
   border:0!important; background:transparent!important; border-radius:0!important;
   font:400 15px Inter,system-ui,sans-serif!important; color:#14213d!important;
   font-variant-numeric:tabular-nums; letter-spacing:0;
 }
-#sheet.yp-budget-sheet input:focus { outline:none; }
-#sheet.yp-budget-sheet .yp-b-money:focus-within,
-#sheet.yp-budget-sheet input.yp-b-input:focus { border-color:#0a3a8c!important; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) input:focus { outline:none; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) .yp-b-money:focus-within,
+:is(#sheet.yp-budget-sheet, .yp-b-feed-addcat) input.yp-b-input:focus { border-color:#0a3a8c!important; }
+.yp-b-feed-addcat { margin:14px 0 4px; }
+.yp-b-feed-addcat .yp-b-cta { width:100%; }
+.yp-b-feed-addcat .yp-b-feed-addcat-cancel { display:block; width:max-content; margin:12px auto 0; font-size:14px; }
 .yp-b-seg {
   display:grid; grid-template-columns:1fr 1fr; background:#f4f7fb; border:1px solid #dfe5ef;
   border-radius:999px; padding:3px; margin:0 0 12px;
@@ -941,6 +944,7 @@ button.yp-b-row.yp-b-sel {
 /* ---------- Modal State & Controllers ---------- */
 let bDraft = null;
 let bFrom = null;
+let bFeedAddCat = false;
 let bFeedShowAll = false; /* Money feed Your Budget: Open All shows empty categories too */
 let bOpenSet = new Set(); /* All sections start closed by default so all 28 categories stay scannable */
 let bDeletedBills = [];
@@ -1222,26 +1226,33 @@ function ypBudgetMountList(root, opts){
   if(!bDraft) return;
   const parts = ypBudgetGroupsHtml(opts.openAll && bFeedShowAll ? Object.assign({}, opts, {hideZero:false}) : opts);
   root.classList.add('yp-budget-sheet');
-  const openAll = opts.openAll ? `<a href="#" class="yp-link yp-b-open-all">${bFeedShowAll ? 'Close All' : 'Open All'}</a>` : '';
+  const openAll = opts.openAll ? `<a href="#" class="yp-link yp-feed-open yp-b-open-all">${bFeedShowAll ? 'Show Less Budget' : 'Show All Budget'}</a>` : '';
   if(opts.hideZero && !parts.groupsHtml && !parts.ownHtml){
-    root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>' + openAll;
+    root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>';
   }else{
-    const addCat = opts.openAll && bFeedShowAll ? `<button class="yp-b-add-cat" type="button" data-feed-add-cat><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>` : '';
-    root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}${addCat}</div>${openAll}`;
+    const addCat = !(opts.openAll && bFeedShowAll) ? '' : bFeedAddCat
+      ? `<div class="yp-b-feed-addcat">${bAddCategoryFormHtml()}<button class="yp-b-cta" id="yp-b-cat-save" type="button">Save</button><a href="#" class="yp-link yp-b-feed-addcat-cancel">Cancel</a></div>`
+      : `<button class="yp-b-add-cat" type="button" data-feed-add-cat><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>`;
+    root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}${addCat}</div>`;
   }
   ypBudgetBindGroups(root, {sheet:false});
   const ac = root.querySelector('[data-feed-add-cat]');
-  if(ac) ac.addEventListener('click', ()=>{
-    if(typeof UI !== 'undefined' && UI && typeof UI.expenses === 'function'){
-      UI.expenses();
-      renderBudgetList();
-      openAddCategorySheet();
-    }
-  });
-  const oa = root.querySelector('.yp-b-open-all');
+  if(ac) ac.addEventListener('click', ()=>{ bFeedAddCat = true; ypBudgetMountList(root, opts); });
+  const form = root.querySelector('.yp-b-feed-addcat');
+  if(form){
+    bBindAddCategoryForm(form, ()=>{ bFeedAddCat = false; const cur = root.isConnected ? root : bEl(root.id); if(cur) ypBudgetMountList(cur, opts); });
+    form.querySelector('.yp-b-feed-addcat-cancel').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); bFeedAddCat = false; ypBudgetMountList(root, opts); });
+    try{ form.querySelector('#yp-b-cat-name').focus({preventScroll:true}); }catch(e){}
+  }
+  /* Show All Budget sits under the grey box, where the card's bottom link goes. */
+  const nx = root.nextElementSibling;
+  if(nx && nx.classList.contains('yp-b-open-all')) nx.remove();
+  if(openAll && root.parentNode) root.insertAdjacentHTML('afterend', openAll);
+  const oa = openAll && root.parentNode ? root.nextElementSibling : null;
   if(oa) oa.addEventListener('click', e=>{
     e.preventDefault(); e.stopPropagation();
     bFeedShowAll = !bFeedShowAll;
+    bFeedAddCat = false;
     ypBudgetMountList(root, opts);
   });
   return parts;
@@ -1484,11 +1495,13 @@ function bPersistDraft(){
   bMarkSaved();
 }
 function bFieldDirty(el){ return !!(el && String(el.value == null ? '' : el.value).trim()); }
-function bSaveAddCategoryFromForm(){
-  const catIn = bEl('yp-b-cat-name');
-  const itemIn = bEl('yp-b-cat-item');
-  const amtIn = bEl('yp-b-cat-amt');
-  const errEl = bEl('yp-b-cat-err');
+function bSaveAddCategoryFromForm(scope, after){
+  scope = scope || bEl('sheetBody') || bDoc();
+  const q = id=>scope.querySelector('#' + id);
+  const catIn = q('yp-b-cat-name');
+  const itemIn = q('yp-b-cat-item');
+  const amtIn = q('yp-b-cat-amt');
+  const errEl = q('yp-b-cat-err');
   if(!catIn || !bDraft) return false;
   const cname = String(catIn.value || '').trim();
   if(!cname){
@@ -1498,7 +1511,7 @@ function bSaveAddCategoryFromForm(){
   }
   const r = bParse(amtIn ? amtIn.value : '');
   if(r.e){ if(errEl) errEl.textContent = r.e; try{ amtIn && amtIn.focus(); }catch(e){} return false; }
-  const periodBtn = (bEl('sheetBody') || bDoc()).querySelector('.yp-b-seg button.on');
+  const periodBtn = scope.querySelector('.yp-b-seg button.on');
   const period = (periodBtn && periodBtn.getAttribute('data-p')) || 'week';
   const wk = toWeekNum(r.v, period);
   if(wk * 52 > 1e6){ if(errEl) errEl.textContent = "That's over $1 million a year. Check the number."; try{ amtIn && amtIn.focus(); }catch(e){} return false; }
@@ -1532,7 +1545,7 @@ function bSaveAddCategoryFromForm(){
   });
   bOpenSet.add(gid);
   bPersistDraft();
-  renderBudgetList();
+  if(after) after(); else renderBudgetList();
   return true;
 }
 function bHandleBudgetClose(){
@@ -1540,8 +1553,9 @@ function bHandleBudgetClose(){
   const sheet = bEl('sheet');
   if(!sheet || !sheet.classList.contains('yp-budget-sheet')) return true;
   /* Add Category form: auto-save valid work; if incomplete, stay and show the existing error. */
-  if(bEl('yp-b-cat-name')){
-    const dirty = bFieldDirty(bEl('yp-b-cat-name')) || bFieldDirty(bEl('yp-b-cat-item')) || bFieldDirty(bEl('yp-b-cat-amt'));
+  const sb = bEl('sheetBody'), sq = id=>sb && sb.querySelector('#' + id);
+  if(sq('yp-b-cat-name')){
+    const dirty = bFieldDirty(sq('yp-b-cat-name')) || bFieldDirty(sq('yp-b-cat-item')) || bFieldDirty(sq('yp-b-cat-amt'));
     if(dirty && !bSaveAddCategoryFromForm()) return false;
   }else if(bEl('yp-b-item-save') && !bEl('yp-b-edit')){
     /* Legacy full-page Add/Edit Item: if the form has work, ask Save to run. */
@@ -2106,17 +2120,9 @@ function openItemSheet(mode, gid, iid){
   }
 }
 
-function openAddCategorySheet(){
-  const body = bEl('sheetBody');
-  if(!body || !bDraft) return;
-  let period = 'week';
-  const colors = ['c-blue','c-navy','c-ink','c-mid','c-orange'];
-  const pickColor = colors[bDraft.groups.length % colors.length];
-
-  setBudgetHead('Add Category', ()=>renderBudgetList());
-
-  body.innerHTML = `<div class="yp-b-scroll">
-      <p class="yp-b-edit-lead">Add your own category to your budget. You can also enter a first item now.</p>
+/* Add Category form: shared by the Budget and Bills sheet and the Money feed Your Budget card. */
+function bAddCategoryFormHtml(){
+  return `<p class="yp-b-edit-lead">Add your own category to your budget. You can also enter a first item now.</p>
       <div class="yp-b-field">
         <label for="yp-b-cat-name">Category Name</label>
         <input class="yp-b-input" id="yp-b-cat-name" type="text" autocomplete="off" placeholder="e.g. Boat">
@@ -2134,18 +2140,16 @@ function openAddCategorySheet(){
         <button type="button" data-p="year" role="tab" aria-selected="false">Yearly</button>
       </div>
       <p class="yp-b-conv" id="yp-b-cat-conv">That's $0 a week in your budget.</p>
-      <p class="yp-b-err" id="yp-b-cat-err" role="alert"></p>
-    </div>
-    <div class="yp-b-foot">
-      <button class="yp-b-cta" id="yp-b-cat-save" type="button">Save</button>
-    </div>`;
-
-  const catIn = bEl('yp-b-cat-name');
-  const itemIn = bEl('yp-b-cat-item');
-  const amtIn = bEl('yp-b-cat-amt');
-  const convEl = bEl('yp-b-cat-conv');
-  const errEl = bEl('yp-b-cat-err');
-  const segBtns = [...body.querySelectorAll('.yp-b-seg button')];
+      <p class="yp-b-err" id="yp-b-cat-err" role="alert"></p>`;
+}
+function bBindAddCategoryForm(scope, after){
+  let period = 'week';
+  const q = id=>scope.querySelector('#' + id);
+  const catIn = q('yp-b-cat-name');
+  const amtIn = q('yp-b-cat-amt');
+  const convEl = q('yp-b-cat-conv');
+  const errEl = q('yp-b-cat-err');
+  const segBtns = [...scope.querySelectorAll('.yp-b-seg button')];
 
   function refreshConv(){
     const r = bParse(amtIn.value);
@@ -2178,11 +2182,22 @@ function openAddCategorySheet(){
   amtIn.addEventListener('input', refreshConv);
   catIn.addEventListener('input', ()=>{ if(errEl.textContent) errEl.textContent = ''; });
 
-  bEl('yp-b-cat-save').addEventListener('click', ()=>{
-    bSaveAddCategoryFromForm();
+  q('yp-b-cat-save').addEventListener('click', ()=>{
+    bSaveAddCategoryFromForm(scope, after);
   });
 }
-
+function openAddCategorySheet(){
+  const body = bEl('sheetBody');
+  if(!body || !bDraft) return;
+  setBudgetHead('Add Category', ()=>renderBudgetList());
+  body.innerHTML = `<div class="yp-b-scroll">
+      ${bAddCategoryFormHtml()}
+    </div>
+    <div class="yp-b-foot">
+      <button class="yp-b-cta" id="yp-b-cat-save" type="button">Save</button>
+    </div>`;
+  bBindAddCategoryForm(body);
+}
 
 function dropEmptyTfnGroup(){
   if(!bDraft || !Array.isArray(bDraft.groups)) return;
