@@ -1225,8 +1225,19 @@ function ypBudgetMountList(root, opts){
   const openAll = opts.openAll ? `<a href="#" class="yp-link yp-b-open-all">${bFeedShowAll ? 'Close All' : 'Open All'}</a>` : '';
   if(opts.hideZero && !parts.groupsHtml && !parts.ownHtml){
     root.innerHTML = '<p class="yp-feed-note" id="yp-money-budget-none">No budget items yet.</p>' + openAll;
-  }else root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}</div>${openAll}`;
+  }else{
+    const addCat = opts.openAll && bFeedShowAll ? `<button class="yp-b-add-cat" type="button" data-feed-add-cat><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>` : '';
+    root.innerHTML = `<div class="yp-b-scroll">${parts.groupsHtml}${parts.ownHtml}${addCat}</div>${openAll}`;
+  }
   ypBudgetBindGroups(root, {sheet:false});
+  const ac = root.querySelector('[data-feed-add-cat]');
+  if(ac) ac.addEventListener('click', ()=>{
+    if(typeof UI !== 'undefined' && UI && typeof UI.expenses === 'function'){
+      UI.expenses();
+      renderBudgetList();
+      openAddCategorySheet();
+    }
+  });
   const oa = root.querySelector('.yp-b-open-all');
   if(oa) oa.addEventListener('click', e=>{
     e.preventDefault(); e.stopPropagation();
