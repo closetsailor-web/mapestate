@@ -2639,7 +2639,7 @@ function ypIncSourceList(){const inc=(typeof G!=='undefined'&&G&&G.income)||{};c
 function ypIncomeSheetLive(){const sh=document.getElementById('sheet'),sb=document.getElementById('sheetBody');if(!sb||!sb.querySelector('#inc_gross'))return false;if(sh&&sh.classList.contains('open'))return true;sb.textContent='';return false;} /* a closed sheet keeps its old form: clear it so only one copy of the ids exists */
 function ypIncomeFeedRender(mount){
  if(!mount)return;mount.textContent='';
- if(typeof ypBudgetInjectCss==='function')ypBudgetInjectCss();
+ if(typeof ypBudgetInjectCss==='function')ypBudgetInjectCss(); if(typeof ypBillsInjectCss==='function')ypBillsInjectCss(); /* the Paid dropdown uses the shared .yp-bill-freq-select style */
  const fm=n=>ypMoneyText(Math.round(+n||0));
  const F=ypRealLifeFigures(),period=ypIncPeriod(),per=ypIncPeriodLabel(period);
  const sheetOpen=ypIncomeSheetLive();
