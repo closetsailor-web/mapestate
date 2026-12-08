@@ -2705,12 +2705,13 @@ function ypIncomeFeedRender(mount){
  const wk=document.createElement('div');wk.innerHTML='<h3 class="yp-own-head-label">Your Week</h3>'+ypRealWeekRingHTML({periodFigures:ypRealLifePeriodFigures(period),period,money:fm})+'<p class="yp-feed-note">Totals update when you change a source.</p>';
  sheet.appendChild(wk);
  /* Hidden shared payment rows: their buttons open the existing payment editor sheet. */
- if(!sheetOpen){const h=document.createElement('div');h.id='yp-money-income-payhelper';h.hidden=true;h.innerHTML='<div class="ypb" id="pay-wrap"></div><div class="ypb" id="cs-wrap"></div><div class="ypb" id="oth-wrap"></div>';mount.appendChild(h);if(typeof ypIncomePayMount==='function')ypIncomePayMount();}
+ if(!sheetOpen){const h=document.createElement('div');h.id='yp-money-income-payhelper';h.hidden=true;h.innerHTML='<div class="ypb" id="pay-wrap"></div><div class="ypb" id="cs-wrap"></div><div class="ypb" id="oth-wrap"></div>';mount.appendChild(h);}
  if(typeof ypFeedFocusForm==='function')ypFeedFocusForm(mount);
 }
 function ypIncOpenSource(key,mount){
  if(key==='salary'){ypIncFeed.open=true;ypIncFeed.draft=null;ypIncFeed.yearlyExact=null;ypIncFeed.paid='year';ypIncomeFeedRender(mount);const f=document.getElementById('yp-money-income-form');const i=f&&f.querySelector('#inc_gross');if(i)try{i.focus({preventScroll:true});}catch(e){}return;}
  let h=document.getElementById('yp-money-income-payhelper');if(!h){ypIncomeFeedRender(mount);h=document.getElementById('yp-money-income-payhelper');}if(!h)return;
+ if(typeof ypIncomePayMount==='function')ypIncomePayMount(); /* filled on tap: while the card is being built it is not in the page yet, so a fill then finds no #pay-wrap and the rows stay empty */
  const sel=key==='gov'?'#pay-wrap .yp-b-row':key==='cs'?'#cs-wrap .yp-b-row':key==='oth'?'#oth-wrap .yp-b-row':'#oth-wrap [data-add],#pay-wrap [data-add]';
  const b=h.querySelector(sel);if(b)b.click();
 }
