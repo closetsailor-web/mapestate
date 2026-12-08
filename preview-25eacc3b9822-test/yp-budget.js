@@ -909,7 +909,7 @@ button.yp-b-row.yp-b-sel {
 .yp-b-rep-menu {
   position:absolute; left:0; right:0; top:100%; z-index:8; margin-top:4px;
   background:#fff; border:1px solid #dfe5ef; border-radius:12px;
-  box-shadow:0 8px 24px rgba(11,37,69,.14); padding:4px 0; overflow:hidden;
+  box-shadow:0 8px 24px rgba(11,37,69,.14); padding:4px 0; max-height:min(288px,50vh); overflow-y:auto; -webkit-overflow-scrolling:touch;
 }
 .yp-b-rep-opt {
   display:block; width:100%; min-height:36px; height:36px; padding:0 12px; border:0;
@@ -1662,27 +1662,37 @@ function bCloseConfirmDelete(now){
   if(scrim) scrim.classList.remove('on');
   setTimeout(done, 200);
 }
-function bConfirmDelete(onConfirm){
+function bConfirmDelete(onConfirm, inline){
+  /* inline = { el, cancel }: ask inside a Money feed form (.yp-b-feed-form) instead of a slide-up sheet */
   const body = bEl('sheetBody');
-  if(!body) return;
+  if(!inline && !body) return;
   bCloseConfirmDelete(true);
-  try{ const a = document.activeElement; if(a && body.contains(a) && a.blur) a.blur(); }catch(e){}
-  const scrim = document.createElement('div');
-  scrim.className = 'yp-b-scrim yp-b-confirm-scrim'; scrim.id = 'yp-b-del-scrim';
-  const sh = document.createElement('div');
-  sh.className = 'yp-b-edit yp-b-confirm'; sh.id = 'yp-b-del-sheet';
-  sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
-  sh.setAttribute('aria-labelledby', 'yp-b-del-title'); sh.setAttribute('aria-describedby', 'yp-b-del-lead');
-  sh.innerHTML = `<span class="yp-b-handle" aria-hidden="true"></span>
-    <h3 class="yp-b-edit-title" id="yp-b-del-title">Are you sure you want to delete?</h3>
-    <p class="yp-b-edit-lead" id="yp-b-del-lead">Type “remove” to confirm.</p>
+  try{ const a = document.activeElement; if(a && (inline ? inline.el : body).contains(a) && a.blur) a.blur(); }catch(e){}
+  const ask = `<p class="yp-b-edit-lead" id="yp-b-del-lead">Type “remove” to confirm.</p>
     <div class="yp-b-field"><input class="yp-b-input" id="yp-b-del-word" type="text" aria-label="Type remove to confirm" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="40"></div>
     <p class="yp-b-err" id="yp-b-del-err" role="alert"></p>
-    <button class="yp-b-cta" id="yp-b-del-ok" type="button">Delete Item</button>
+    <button class="yp-b-cta" id="yp-b-del-ok" type="button">Delete Item</button>`;
+  let sh, scrim = null;
+  if(inline){
+    sh = inline.el;
+    sh.innerHTML = `<h3 class="yp-own-head-label" id="yp-b-del-title">Are you sure you want to delete?</h3>
+    ${ask}
+    <a href="#" class="yp-link yp-b-feed-cancel" id="yp-b-del-cancel">Cancel</a>`;
+  }else{
+    scrim = document.createElement('div');
+    scrim.className = 'yp-b-scrim yp-b-confirm-scrim'; scrim.id = 'yp-b-del-scrim';
+    sh = document.createElement('div');
+    sh.className = 'yp-b-edit yp-b-confirm'; sh.id = 'yp-b-del-sheet';
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+    sh.setAttribute('aria-labelledby', 'yp-b-del-title'); sh.setAttribute('aria-describedby', 'yp-b-del-lead');
+    sh.innerHTML = `<span class="yp-b-handle" aria-hidden="true"></span>
+    <h3 class="yp-b-edit-title" id="yp-b-del-title">Are you sure you want to delete?</h3>
+    ${ask}
     <button class="yp-b-del-link" id="yp-b-del-cancel" type="button">Cancel</button>`;
-  body.append(scrim, sh);
-  try{ ypSheetFollowKeyboard(sh); }catch(e){}
-  requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
+    body.append(scrim, sh);
+    try{ ypSheetFollowKeyboard(sh); }catch(e){}
+    requestAnimationFrame(()=>{ scrim.classList.add('on'); sh.classList.add('on'); });
+  }
   const wordIn = sh.querySelector('#yp-b-del-word');
   const errEl = sh.querySelector('#yp-b-del-err');
   const tryDelete = ()=>{
@@ -1691,14 +1701,14 @@ function bConfirmDelete(onConfirm){
       wordIn.focus();
       return;
     }
-    bCloseConfirmDelete(true);
+    if(!inline) bCloseConfirmDelete(true);
     onConfirm();
   };
   wordIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   wordIn.addEventListener('keydown', ev=>{ if(ev.key === 'Enter'){ ev.preventDefault(); tryDelete(); } });
   sh.querySelector('#yp-b-del-ok').addEventListener('click', tryDelete);
-  sh.querySelector('#yp-b-del-cancel').addEventListener('click', ()=>bCloseConfirmDelete());
-  scrim.addEventListener('click', ()=>bCloseConfirmDelete());
+  sh.querySelector('#yp-b-del-cancel').addEventListener('click', inline ? ev=>{ ev.preventDefault(); ev.stopPropagation(); inline.cancel(); } : ()=>bCloseConfirmDelete());
+  if(scrim) scrim.addEventListener('click', ()=>bCloseConfirmDelete());
   setTimeout(()=>{ try{ wordIn.focus({ preventScroll:true }); }catch(e){} }, 220);
 }
 
@@ -2526,6 +2536,7 @@ window.ypBudgetTakeHomeWeekly = takeHomeWeekly;
 window.ypBudgetRender = renderBudgetList;
 window.ypBudgetMountList = ypBudgetMountList;
 window.ypFeedFocusForm = ypFeedFocusForm;
+window.ypBudgetConfirmDelete = bConfirmDelete;
 window.ypBudgetGroupsHtml = ypBudgetGroupsHtml;
 window.expOpen = expOpen;
 window.ypBudgetOpenBill = ypBudgetOpenBill;

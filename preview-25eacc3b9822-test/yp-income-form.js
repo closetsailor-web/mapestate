@@ -418,50 +418,221 @@
     setTimeout(done, 200);
   }
 
+  /* Shared by the full Real Life Income screen (rows + slide-up sheet) and the Income Streams feed card (inline form). */
+  const PAY_CHOICES = ['week', 'fortnight', 'month', 'quarter', 'year'];
+  const PAY_LEADS = { week: 'A Week Before', '3days': '3 Days Before', day: '1 Day Before' };
+  /* Type picker entries that are not in the payment catalogue. */
+  const PAY_OTHER = { own: 'Other Government Payment', cs: 'Child Support', oth: 'Other Income' };
+  const CHEV = '<svg class="yp-b-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const payLbl = () => (typeof ypBudgetPeriodLabel !== 'undefined' && ypBudgetPeriodLabel) || { week: 'Weekly', fortnight: 'Fortnightly', month: 'Monthly', quarter: 'Quarterly', sixmonths: 'Every 6 Months', year: 'Yearly' };
+  const icon = k => { try { return ypBudgetSvg(k); } catch (_) { return ''; } };
+  const pIso = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
+  const today = () => { try { return ypBrisbaneYmd(Date.now()); } catch (_) { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } };
+  const dueText = iso => { const d = pIso(iso), t = pIso(today()); if (!d || !t) return ''; const n = Math.round((d - t) / 864e5); if (n === 0) return 'Coming In Today'; if (n > 0 && n < 7) return 'Coming In ' + DAYS[d.getDay()]; return 'Coming In ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+  const fmt0 = n => '$' + Math.round(+n || 0).toLocaleString('en-AU');
+  const parseMoney = t => { t = String(t).replace(/[$,\s]/g, ''); if (t === '') return { v: null }; if (!/^-?\d*\.?\d{0,2}$/.test(t) || t === '.' || t === '-') return { e: 'Numbers only, like 450 or 89.50.' }; const v = +t; if (v < 0) return { e: "Amounts can't be less than $0." }; return { v }; };
+  const tc = s => (typeof incPayTitle === 'function' ? incPayTitle(s) : String(s || ''));
+  const payCat = id => payCatalog().find(p => p.id === id);
+
+  function payCss() {
+    if (document.getElementById('ypb-css')) return true;
+    let b = '', n = '';
+    try {
+      ypBudgetInjectCss();
+      ypBillsInjectCss();
+      b = document.getElementById('yp-budget-css').textContent;
+      n = document.getElementById('yp-bills-css').textContent;
+    } catch (_) { return false; }
+    const rules = (src, keep) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:is\(#sheet\.yp-budget-sheet, \.yp-b-feed-form\)/g, '#sheet.yp-budget-sheet').replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
+      const parts = sel.split(',').map(s => s.trim()).filter(s => s && keep(s)).map(s => s.replace(/^#sheet\.yp-budget-sheet\s+/, '.ypb '));
+      return parts.length ? parts.join(',') + '{' + body + '}' : '';
+    });
+    const bad = /#sheetBody|#exp_tot|\.yp-card-head|\.yp-b-back|\.yp-b-scroll|^#sheet\.yp-budget-sheet$|^\.yp-b-(sum|pie|leg|sw|hint|seg|conv|btn-delete|foot|edit-lead)/;
+    const st = document.createElement('style');
+    st.id = 'ypb-css';
+    /* Same host and row rules as the start-of-game component; z-index 80 sits above the in-game #sheet (60). */
+    st.textContent = rules(b, s => !bad.test(s)) + rules(n, s => /yp-bill-date|yp-bill-freq-select/.test(s) && !/#yp-bill/.test(s)) +
+      '\n#ypb-host{position:fixed;inset:0;z-index:80}\n#ypb-host[hidden]{display:none}\n.ypb .yp-b-group{margin:8px 0 0}\n.ypb .yp-b-item{width:100%}\n.ypb .yp-b-item,.ypb button.yp-b-row,.ypb .yp-b-add-in,.ypb .yp-b-items > button.yp-b-row:first-child{border-top:0;border-bottom:0}';
+    document.head.appendChild(st);
+    return true;
+  }
+
+
+  function payHost() {
+    let h = document.getElementById('ypb-host');
+    if (!h) {
+      h = document.createElement('div');
+      h.id = 'ypb-host';
+      h.className = 'ypb';
+      h.hidden = true;
+      document.body.appendChild(h);
+    }
+    return h;
+  }
+
+  /* Type picker: catalogue payments not already received (one row each), plus the free-named kinds. cur stays listed. */
+  function payTypes(r, cur) {
+    const out = payCatalog().filter(p => !r.pay[p.id] || cur === 'pay:' + p.id).map(p => ['pay:' + p.id, tc(p.label)]);
+    out.push(['own', PAY_OTHER.own]);
+    if (!r.cs || cur === 'cs') out.push(['cs', PAY_OTHER.cs]);
+    out.push(['oth', PAY_OTHER.oth]);
+    return out;
+  }
+
+  /* One payment editor. key: 'pay:<id>', 'cs', 'own:<id>', 'oth:<id>', 'oth:default', or 'new:pay' / 'new:own' / 'new:oth' to add.
+     inline = { el, done(saved) } builds it inside a Money feed form (.yp-b-feed-form) instead of the slide-up sheet; after runs once a sheet save lands. */
+  function ypIncomePayEdit(key, inline, after) {
+    if (typeof G === 'undefined' || !G) return;
+    if (inline) { try { ypBudgetInjectCss(); ypBillsInjectCss(); } catch (_) {} }
+    else if (!payCss()) return;
+    G.income = G.income && typeof G.income === 'object' ? G.income : {};
+    const r = ypIncomeEnsurePayRows(G.income), LBL = payLbl();
+    let kind, id = '', x = null, isAdd = false;
+    if (key.indexOf('new:') === 0) { kind = key.slice(4); isAdd = true; }
+    else { const i = key.indexOf(':'); kind = i < 0 ? key : key.slice(0, i); id = i < 0 ? '' : key.slice(i + 1); }
+    if (kind === 'pay') {
+      if (isAdd) { const free = payCatalog().find(p => !r.pay[p.id]); if (free) id = free.id; else kind = 'own'; }
+      else if (!payCat(id)) return;
+      x = kind === 'pay' ? (r.pay[id] || null) : null;
+    } else if (kind === 'cs') x = r.cs || null;
+    else if (kind === 'own' || kind === 'oth') {
+      if (id === 'default') isAdd = true;
+      x = isAdd ? null : ((r[kind] || []).find(q => q.id === id) || null);
+      if (!isAdd && !x) return;
+    } else return;
+    const needName = t => t === 'own' || t === 'oth';
+    const typeName = t => t.indexOf('pay:') === 0 ? tc((payCat(t.slice(4)) || {}).label) : PAY_OTHER[t];
+    const catAmt = t => { const c = t.indexOf('pay:') === 0 && payCat(t.slice(4)); return c ? String(c.week) : ''; };
+    let type = kind === 'pay' ? 'pay:' + id : kind;
+    const types = payTypes(r, type);
+    const title = x ? 'Edit ' + (needName(type) ? x.name : typeName(type)) : (isAdd ? 'Add Income' : 'Add ' + typeName(type));
+    let repeat = x ? x.freq : 'week', remind = !!(x && x.remind), leadSet = x && x.leads && x.leads.length ? x.leads.slice() : ['week'];
+    let amtTouched = !!x;
+    const amt0 = x ? (+x.amount > 0 ? String(Math.round(x.amount * 100) / 100) : '') : catAmt(type);
+    const choices = PAY_CHOICES.slice(); if (repeat === 'sixmonths') choices.splice(4, 0, 'sixmonths');
+    const delLabel = x ? (kind === 'pay' || kind === 'cs' ? 'Not Received' : 'Delete Item') : '';
+    const menu = (idp, label, attr, cur, opts) => '<div class="yp-b-field yp-b-rep-field"><label id="' + idp + '-lab" for="' + idp + '">' + label + '</label><button type="button" class="yp-bill-freq-select" id="' + idp + '" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="' + idp + '-lab" aria-controls="' + idp + '-list">' + escH((opts.find(o => o[0] === cur) || opts[0])[1]) + '</button><div class="yp-b-rep-menu" id="' + idp + '-list" role="listbox" aria-labelledby="' + idp + '-lab" hidden>' + opts.map(o => '<button type="button" class="yp-b-rep-opt" role="option" ' + attr + '="' + escH(o[0]) + '" aria-selected="' + (o[0] === cur) + '">' + escH(o[1]) + '</button>').join('') + '</div></div>';
+    const fields = menu('yp-inc-type', 'Type', 'data-type', type, types) +
+      '<div class="yp-b-field" id="yp-inc-name-field"' + (needName(type) ? '' : ' style="display:none"') + '><label for="yp-inc-name">Name</label><input class="yp-b-input" id="yp-inc-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Side Job" value="' + escH(x && x.name ? x.name : '') + '"></div>' +
+      '<div class="yp-b-pair"><div class="yp-b-field"><label for="yp-inc-amt">Amount</label><div class="yp-b-money"><span class="cur">$</span><input id="yp-inc-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + escH(amt0) + '"></div></div>' +
+      '<div class="yp-b-field"><label for="yp-inc-date-btn">Next Payment</label><div class="yp-bill-date-wrap yp-b-date"><input type="hidden" id="yp-inc-date" value="' + escH(x && pIso(x.dueDate) ? x.dueDate : '') + '"><button type="button" class="yp-b-date-btn" id="yp-inc-date-btn" aria-haspopup="dialog" aria-label="Next Payment"><span class="yp-b-date-txt">Not Set</span></button></div></div></div>' +
+      menu('yp-inc-rep', 'Repeat', 'data-rep', repeat, choices.map(k => [k, LBL[k]])) +
+      '<div class="yp-b-remind"><span class="yp-b-remind-lab" id="yp-inc-remind-lab">Remind Me</span><button type="button" class="switch' + (remind ? ' on' : '') + '" id="yp-inc-remind" aria-labelledby="yp-inc-remind-lab" aria-pressed="' + remind + '"></button></div>' +
+      '<div class="yp-b-chips yp-b-leads" id="yp-inc-leads" role="group" aria-label="Remind Me When"' + (remind ? '' : ' hidden') + '>' + Object.keys(PAY_LEADS).map(k => '<button type="button" class="yp-b-chip" data-lead="' + k + '" aria-pressed="' + (leadSet.indexOf(k) >= 0) + '">' + PAY_LEADS[k] + '</button>').join('') + '</div>' +
+      '<p class="yp-b-err" id="yp-inc-err" role="alert"></p><button class="yp-b-cta" id="yp-inc-item-save" type="button">Save</button>' + (delLabel ? '<button class="yp-b-del-link" id="yp-inc-item-del" type="button">' + delLabel + '</button>' : '');
+    let sh, scrim = null;
+    if (inline) {
+      sh = inline.el;
+      sh.innerHTML = '<h3 class="yp-own-head-label">' + escH(title) + '</h3>' + fields + '<a href="#" class="yp-link yp-b-feed-cancel">Cancel</a>';
+      sh.querySelector('.yp-b-feed-cancel').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); inline.done(false); });
+    } else {
+      const h = payHost();
+      h.innerHTML = '';
+      h.hidden = false;
+      scrim = document.createElement('div'); scrim.className = 'yp-b-scrim'; scrim.id = 'yp-b-scrim';
+      sh = document.createElement('div'); sh.className = 'yp-b-edit'; sh.id = 'yp-b-edit'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'yp-b-edit-title');
+      sh.innerHTML = '<span class="yp-b-handle" aria-hidden="true"></span><h3 class="yp-b-edit-title" id="yp-b-edit-title">' + escH(title) + '</h3>' + fields;
+      h.append(scrim, sh);
+      try { ypSheetFollowKeyboard(sh); } catch (_) {}
+      requestAnimationFrame(() => { scrim.classList.add('on'); sh.classList.add('on'); });
+      scrim.addEventListener('click', () => ypIncomePayClose());
+      sh.addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.getElementById('yp-cal-scrim')) return; ypIncomePayClose(); } });
+    }
+    const q = s => sh.querySelector(s), nameField = q('#yp-inc-name-field'), nameIn = q('#yp-inc-name'), amtIn = q('#yp-inc-amt'), dateIn = q('#yp-inc-date'), dateBtn = q('#yp-inc-date-btn'), errEl = q('#yp-inc-err'), sw = q('#yp-inc-remind'), leadsEl = q('#yp-inc-leads');
+    try { ypBindDateField({ dateIn, dateWrap: q('.yp-b-date'), dateBtn, errEl, host: inline ? document.body : payHost() }); } catch (_) {}
+    amtIn.addEventListener('input', () => { amtTouched = true; errEl.textContent = ''; });
+    nameIn.addEventListener('input', () => { errEl.textContent = ''; });
+    /* Type and Repeat share the custom dropdown: one open at a time, a long list scrolls to the picked row and opens upward when it would run off the screen. */
+    const closers = [];
+    const bindMenu = (btnId, attr, pick) => {
+      const btn = q('#' + btnId), list = q('#' + btnId + '-list');
+      const close = () => { if (list.hidden) return; list.hidden = true; btn.setAttribute('aria-expanded', 'false'); sh.classList.remove('yp-b-rep-open'); };
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (!list.hidden) { close(); return; }
+        closers.forEach(c => c());
+        list.hidden = false; btn.setAttribute('aria-expanded', 'true'); sh.classList.add('yp-b-rep-open');
+        list.style.top = list.style.bottom = list.style.marginTop = list.style.marginBottom = '';
+        if (list.getBoundingClientRect().bottom > window.innerHeight - 8 && btn.getBoundingClientRect().top > list.offsetHeight + 8) { list.style.top = 'auto'; list.style.bottom = '100%'; list.style.marginTop = '0'; list.style.marginBottom = '4px'; }
+        const on = list.querySelector('[aria-selected=true]'); if (on) list.scrollTop = Math.max(0, on.offsetTop - 4);
+      });
+      list.querySelectorAll('[' + attr + ']').forEach(o => o.addEventListener('click', e => {
+        e.stopPropagation();
+        btn.textContent = o.textContent;
+        list.querySelectorAll('[' + attr + ']').forEach(z => z.setAttribute('aria-selected', String(z === o)));
+        errEl.textContent = '';
+        close();
+        pick(o.getAttribute(attr));
+      }));
+      closers.push(close);
+    };
+    bindMenu('yp-inc-type', 'data-type', v => { type = v; nameField.style.display = needName(v) ? '' : 'none'; if (!amtTouched) amtIn.value = catAmt(v); });
+    bindMenu('yp-inc-rep', 'data-rep', v => { repeat = v; });
+    sh.addEventListener('pointerdown', e => { if (!e.target.closest('.yp-b-rep-field')) closers.forEach(c => c()); });
+    sw.addEventListener('click', () => { remind = !remind; sw.classList.toggle('on', remind); sw.setAttribute('aria-pressed', String(remind)); leadsEl.hidden = !remind; errEl.textContent = ''; });
+    sh.querySelectorAll('[data-lead]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.lead, i = leadSet.indexOf(k); if (i >= 0) leadSet.splice(i, 1); else leadSet.push(k); b.setAttribute('aria-pressed', String(i < 0)); errEl.textContent = ''; }));
+    const drop = () => {
+      if (kind === 'pay') delete r.pay[id];
+      else if (kind === 'cs') r.cs = null;
+      else { const arr = r[kind] || []; const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); }
+    };
+    const commit = () => {
+      ypIncomePaySync(G.income);
+      try { if (typeof ypIncomeRemindersSet === 'function') ypIncomeRemindersSet(ypIncomePayReminderRows(G.income)); } catch (e) {}
+      try { if (typeof ypBorrowView === 'function') ypBorrowView.cache = null; } catch (e) {}
+      if (typeof save === 'function') save();
+      if (inline) { inline.done(true); return; }
+      ypIncomePayClose();
+      if (after) after();
+      try { if (typeof incLive === 'function') incLive(); } catch (e) {}
+      try { const f = document.getElementById('yp-feed'); if (f && typeof ypSyncFeed === 'function') { f.dataset.key = ''; ypSyncFeed(); } } catch (e) {}
+    };
+    q('#yp-inc-item-save').addEventListener('click', () => {
+      const nm = needName(type) ? String(nameIn.value || '').trim() : '';
+      if (needName(type) && !nm) { errEl.textContent = 'Enter a name for this income.'; nameIn.focus(); return; }
+      const m = parseMoney(amtIn.value);
+      if (m.e) { errEl.textContent = m.e; amtIn.focus(); return; }
+      if (!(m.v > 0)) { errEl.textContent = 'Enter an amount above $0.'; amtIn.focus(); return; }
+      if (rowWk({ amount: m.v, freq: repeat }) > 5e4) { errEl.textContent = "That's over $50,000 a week. Check the number."; amtIn.focus(); return; }
+      const dueDate = pIso(dateIn.value) ? dateIn.value : '';
+      if (remind && !dueDate) { errEl.textContent = 'Set the Next Payment date to get a reminder.'; (dateBtn || dateIn).focus(); return; }
+      const leadKeys = Object.keys(PAY_LEADS).filter(k => leadSet.indexOf(k) >= 0);
+      if (remind && !leadKeys.length) { errEl.textContent = 'Pick at least one time to be reminded.'; return; }
+      const rec = { amount: Math.round(m.v * 100) / 100, freq: repeat, dueDate, remind, leads: leadKeys.length ? leadKeys : ['week'] };
+      /* A changed type moves the payment to its new place; an unchanged named one keeps its id and spot. */
+      const inPlace = x && type === kind && needName(type);
+      if (x && !inPlace) drop();
+      if (type.indexOf('pay:') === 0) r.pay[type.slice(4)] = rec;
+      else if (type === 'cs') r.cs = rec;
+      else {
+        rec.name = tc(nm);
+        const arr = r[type] = r[type] || [];
+        if (inPlace) { rec.id = x.id; arr[arr.indexOf(x)] = rec; }
+        else { rec.id = type + '-' + (++r.seq); arr.push(rec); }
+      }
+      commit();
+    });
+    const del = q('#yp-inc-item-del');
+    if (del) del.addEventListener('click', () => {
+      /* In the feed it asks first, the same way a Budget item is deleted. */
+      if (inline && typeof ypBudgetConfirmDelete === 'function') ypBudgetConfirmDelete(() => { drop(); commit(); }, { el: sh, cancel: () => ypIncomePayEdit(key, inline, after) });
+      else { drop(); commit(); }
+    });
+    setTimeout(() => { try { (isAdd && needName(type) ? nameIn : amtIn).focus({ preventScroll: true }); } catch (_) {} }, 220);
+  }
+
   function ypIncomePayMount() {
     const wrap = document.getElementById('pay-wrap');
     if (!wrap || typeof G === 'undefined' || !G) return;
     G.income = Object.assign({}, G.income || {});
-    const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const LBL = (typeof ypBudgetPeriodLabel !== 'undefined' && ypBudgetPeriodLabel) || { week: 'Weekly', fortnight: 'Fortnightly', month: 'Monthly', quarter: 'Quarterly', sixmonths: 'Every 6 Months', year: 'Yearly' };
-    const CHOICES = ['week', 'fortnight', 'month', 'quarter', 'year'];
-    const LEADS = { week: 'A Week Before', '3days': '3 Days Before', day: '1 Day Before' };
-    const CHEV = '<svg class="yp-b-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-    const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-    const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
-    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const icon = k => { try { return ypBudgetSvg(k); } catch (_) { return ''; } };
-    const pIso = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; };
-    const today = () => { try { return ypBrisbaneYmd(Date.now()); } catch (_) { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } };
-    const dueText = iso => { const d = pIso(iso), t = pIso(today()); if (!d || !t) return ''; const n = Math.round((d - t) / 864e5); if (n === 0) return 'Coming In Today'; if (n > 0 && n < 7) return 'Coming In ' + DAYS[d.getDay()]; return 'Coming In ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; };
-    const fmt0 = n => '$' + Math.round(+n || 0).toLocaleString('en-AU');
-    const parseMoney = t => { t = String(t).replace(/[$,\s]/g, ''); if (t === '') return { v: null }; if (!/^-?\d*\.?\d{0,2}$/.test(t) || t === '.' || t === '-') return { e: 'Numbers only, like 450 or 89.50.' }; const v = +t; if (v < 0) return { e: "Amounts can't be less than $0." }; return { v }; };
-    const tc = s => (typeof incPayTitle === 'function' ? incPayTitle(s) : String(s || ''));
+    const LBL = payLbl();
     const R = () => ypIncomeEnsurePayRows(G.income);
     const PAYMENTS = payCatalog();
-
-    function css() {
-      if (document.getElementById('ypb-css')) return true;
-      let b = '', n = '';
-      try {
-        ypBudgetInjectCss();
-        ypBillsInjectCss();
-        b = document.getElementById('yp-budget-css').textContent;
-        n = document.getElementById('yp-bills-css').textContent;
-      } catch (_) { return false; }
-      const rules = (src, keep) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:is\(#sheet\.yp-budget-sheet, \.yp-b-feed-form\)/g, '#sheet.yp-budget-sheet').replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
-        const parts = sel.split(',').map(s => s.trim()).filter(s => s && keep(s)).map(s => s.replace(/^#sheet\.yp-budget-sheet\s+/, '.ypb '));
-        return parts.length ? parts.join(',') + '{' + body + '}' : '';
-      });
-      const bad = /#sheetBody|#exp_tot|\.yp-card-head|\.yp-b-back|\.yp-b-scroll|^#sheet\.yp-budget-sheet$|^\.yp-b-(sum|pie|leg|sw|hint|seg|conv|btn-delete|foot|edit-lead)/;
-      const st = document.createElement('style');
-      st.id = 'ypb-css';
-      /* Same host and row rules as the start-of-game component; z-index 80 sits above the in-game #sheet (60). */
-      st.textContent = rules(b, s => !bad.test(s)) + rules(n, s => /yp-bill-date|yp-bill-freq-select/.test(s) && !/#yp-bill/.test(s)) +
-        '\n#ypb-host{position:fixed;inset:0;z-index:80}\n#ypb-host[hidden]{display:none}\n.ypb .yp-b-group{margin:8px 0 0}\n.ypb .yp-b-item{width:100%}\n.ypb .yp-b-item,.ypb button.yp-b-row,.ypb .yp-b-add-in,.ypb .yp-b-items > button.yp-b-row:first-child{border-top:0;border-bottom:0}';
-      document.head.appendChild(st);
-      return true;
-    }
+    const css = payCss;
 
     function sub(x) {
       return x && x.remind && pIso(x.dueDate) ? '<small class="yp-b-due">' + BELL + '<span>' + escH(dueText(x.dueDate)) + '</span></small>' : '';
@@ -496,133 +667,9 @@
       [pw, cw, ow].forEach(w => {
         if (!w) return;
         w.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const id = b.dataset.toggle; r.open[id] = !r.open[id]; paint(); });
-        w.querySelectorAll('.yp-b-row').forEach(b => b.onclick = () => openSheet(b.dataset.k));
-        w.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openSheet('new:' + b.dataset.add));
+        w.querySelectorAll('.yp-b-row').forEach(b => b.onclick = () => ypIncomePayEdit(b.dataset.k, null, paint));
+        w.querySelectorAll('[data-add]').forEach(b => b.onclick = () => ypIncomePayEdit('new:' + b.dataset.add, null, paint));
       });
-    }
-    function host() {
-      let h = document.getElementById('ypb-host');
-      if (!h) {
-        h = document.createElement('div');
-        h.id = 'ypb-host';
-        h.className = 'ypb';
-        h.hidden = true;
-        document.body.appendChild(h);
-      }
-      return h;
-    }
-    function closeSheet(now) { ypIncomePayClose(now); }
-    function commit() {
-      ypIncomePaySync(G.income);
-      try { if (typeof ypIncomeRemindersSet === 'function') ypIncomeRemindersSet(ypIncomePayReminderRows(G.income)); } catch (e) {}
-      try { if (typeof ypBorrowView === 'function') ypBorrowView.cache = null; } catch (e) {}
-      if (typeof save === 'function') save();
-      closeSheet();
-      paint();
-      try { if (typeof incLive === 'function') incLive(); } catch (e) {}
-      try { const f = document.getElementById('yp-feed'); if (f && typeof ypSyncFeed === 'function') { f.dataset.key = ''; ypSyncFeed(); } } catch (e) {}
-    }
-    function openSheet(key) {
-      if (!css()) return;
-      const r = R();
-      let kind, id, x = null, cat = null, isAdd = false;
-      if (key.indexOf('new:') === 0) { kind = key.slice(4); isAdd = true; }
-      else { const i = key.indexOf(':'); kind = i < 0 ? key : key.slice(0, i); id = i < 0 ? '' : key.slice(i + 1); }
-      if (kind === 'pay') { cat = PAYMENTS.find(p => p.id === id); x = r.pay[id] || null; }
-      else if (kind === 'cs') { x = r.cs; }
-      else if (kind === 'own') { x = isAdd ? null : (r.own || []).find(q => q.id === id); }
-      else if (kind === 'oth') { if (id === 'default') isAdd = true; x = isAdd ? null : (r.oth || []).find(q => q.id === id); }
-      if (!isAdd && kind !== 'cs' && kind !== 'pay' && !x) return;
-      const needName = kind === 'own' || kind === 'oth';
-      const name0 = kind === 'pay' ? tc(cat.label) : kind === 'cs' ? 'Child Support' : (x ? x.name : '');
-      const title = isAdd ? 'Add Item' : 'Edit ' + name0;
-      let repeat = x ? x.freq : 'week', remind = !!(x && x.remind), leadSet = x && x.leads && x.leads.length ? x.leads.slice() : ['week'];
-      const amt0 = x ? (+x.amount > 0 ? String(Math.round(x.amount * 100) / 100) : '') : (cat ? String(cat.week) : '');
-      const choices = CHOICES.slice(); if (repeat === 'sixmonths') choices.splice(4, 0, 'sixmonths');
-      const delLabel = (!isAdd && x) ? (kind === 'pay' || kind === 'cs' ? 'Not Received' : 'Delete Item') : '';
-      const h = host();
-      h.innerHTML = '';
-      h.hidden = false;
-      const scrim = document.createElement('div'); scrim.className = 'yp-b-scrim'; scrim.id = 'yp-b-scrim';
-      const sh = document.createElement('div'); sh.className = 'yp-b-edit'; sh.id = 'yp-b-edit'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'yp-b-edit-title');
-      sh.innerHTML = '<span class="yp-b-handle" aria-hidden="true"></span><h3 class="yp-b-edit-title" id="yp-b-edit-title">' + escH(title) + '</h3>' +
-        (needName ? '<div class="yp-b-field"><label for="yp-b-name">Name</label><input class="yp-b-input" id="yp-b-name" type="text" autocomplete="off" maxlength="80" placeholder="' + (kind === 'oth' ? 'e.g. Side Job' : 'e.g. Scholarship') + '" value="' + escH(x ? x.name : '') + '"></div>' : '') +
-        '<div class="yp-b-pair"><div class="yp-b-field"><label for="yp-b-amt">Amount</label><div class="yp-b-money"><span class="cur">$</span><input id="yp-b-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + escH(amt0) + '"></div></div>' +
-        '<div class="yp-b-field"><label for="yp-b-date-btn">Next Payment</label><div class="yp-bill-date-wrap yp-b-date"><input type="hidden" id="yp-b-date" value="' + escH(x && pIso(x.dueDate) ? x.dueDate : '') + '"><button type="button" class="yp-b-date-btn" id="yp-b-date-btn" aria-haspopup="dialog" aria-label="Next Payment"><span class="yp-b-date-txt">Not Set</span></button></div></div></div>' +
-        '<div class="yp-b-field yp-b-rep-field"><label id="yp-b-rep-lab" for="yp-b-rep">Repeat</label><button type="button" class="yp-bill-freq-select" id="yp-b-rep" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="yp-b-rep-lab" aria-controls="yp-b-rep-list">' + escH(LBL[repeat]) + '</button><div class="yp-b-rep-menu" id="yp-b-rep-list" role="listbox" aria-labelledby="yp-b-rep-lab" hidden>' + choices.map(k => '<button type="button" class="yp-b-rep-opt" role="option" data-rep="' + k + '" aria-selected="' + (k === repeat) + '">' + escH(LBL[k]) + '</button>').join('') + '</div></div>' +
-        '<div class="yp-b-remind"><span class="yp-b-remind-lab" id="yp-b-remind-lab">Remind Me</span><button type="button" class="switch' + (remind ? ' on' : '') + '" id="yp-b-remind" aria-labelledby="yp-b-remind-lab" aria-pressed="' + remind + '"></button></div>' +
-        '<div class="yp-b-chips yp-b-leads" id="yp-b-leads" role="group" aria-label="Remind Me When"' + (remind ? '' : ' hidden') + '>' + Object.keys(LEADS).map(k => '<button type="button" class="yp-b-chip" data-lead="' + k + '" aria-pressed="' + (leadSet.indexOf(k) >= 0) + '">' + LEADS[k] + '</button>').join('') + '</div>' +
-        '<p class="yp-b-err" id="yp-b-err" role="alert"></p><button class="yp-b-cta" id="yp-b-item-save" type="button">Save</button>' + (delLabel ? '<button class="yp-b-del-link" id="yp-b-item-del" type="button">' + delLabel + '</button>' : '');
-      h.append(scrim, sh);
-      try { ypSheetFollowKeyboard(sh); } catch (_) {}
-      requestAnimationFrame(() => { scrim.classList.add('on'); sh.classList.add('on'); });
-      const q = s => sh.querySelector(s), nameIn = q('#yp-b-name'), amtIn = q('#yp-b-amt'), dateIn = q('#yp-b-date'), dateWrap = q('.yp-b-date'), dateBtn = q('#yp-b-date-btn'), errEl = q('#yp-b-err'), sw = q('#yp-b-remind'), leadsEl = q('#yp-b-leads'), repIn = q('#yp-b-rep'), repMenu = q('#yp-b-rep-list');
-      try { ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, host: host() }); } catch (_) {}
-      amtIn.addEventListener('input', () => { errEl.textContent = ''; });
-      if (nameIn) nameIn.addEventListener('input', () => { errEl.textContent = ''; });
-      const closeRep = () => { if (repMenu.hidden) return; repMenu.hidden = true; repIn.setAttribute('aria-expanded', 'false'); sh.classList.remove('yp-b-rep-open'); };
-      repIn.addEventListener('click', e => {
-        e.stopPropagation();
-        if (repMenu.hidden) {
-          repMenu.hidden = false;
-          repIn.setAttribute('aria-expanded', 'true');
-          sh.classList.add('yp-b-rep-open');
-          repMenu.style.top = '';
-          repMenu.style.bottom = '';
-          repMenu.style.marginTop = '';
-          repMenu.style.marginBottom = '';
-          if (repMenu.getBoundingClientRect().bottom > window.innerHeight - 8) {
-            repMenu.style.top = 'auto';
-            repMenu.style.bottom = '100%';
-            repMenu.style.marginTop = '0';
-            repMenu.style.marginBottom = '4px';
-          }
-        } else closeRep();
-      });
-      repMenu.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('click', e => {
-        e.stopPropagation();
-        repeat = b.dataset.rep;
-        repIn.textContent = LBL[repeat];
-        repMenu.querySelectorAll('[data-rep]').forEach(o => o.setAttribute('aria-selected', String(o.dataset.rep === repeat)));
-        errEl.textContent = '';
-        closeRep();
-      }));
-      sh.addEventListener('pointerdown', e => { if (repMenu.hidden || repIn.contains(e.target) || repMenu.contains(e.target)) return; closeRep(); });
-      sw.addEventListener('click', () => { remind = !remind; sw.classList.toggle('on', remind); sw.setAttribute('aria-pressed', String(remind)); leadsEl.hidden = !remind; errEl.textContent = ''; });
-      sh.querySelectorAll('[data-lead]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.lead, i = leadSet.indexOf(k); if (i >= 0) leadSet.splice(i, 1); else leadSet.push(k); b.setAttribute('aria-pressed', String(i < 0)); errEl.textContent = ''; }));
-      scrim.addEventListener('click', () => closeSheet());
-      sh.addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.getElementById('yp-cal-scrim')) return; closeSheet(); } });
-      q('#yp-b-item-save').addEventListener('click', () => {
-        const nm = nameIn ? String(nameIn.value || '').trim() : name0;
-        if (!nm) { errEl.textContent = 'Enter a name for this item.'; nameIn && nameIn.focus(); return; }
-        const m = parseMoney(amtIn.value);
-        if (m.e) { errEl.textContent = m.e; amtIn.focus(); return; }
-        if (!(m.v > 0)) { errEl.textContent = 'Enter an amount above $0.'; amtIn.focus(); return; }
-        const cand = { amount: m.v, freq: repeat };
-        if (rowWk(cand) > 5e4) { errEl.textContent = "That's over $50,000 a week. Check the number."; amtIn.focus(); return; }
-        const dueDate = pIso(dateIn.value) ? dateIn.value : '';
-        if (remind && !dueDate) { errEl.textContent = 'Set the Next Payment date to get a reminder.'; (dateBtn || dateIn).focus(); return; }
-        const leadKeys = Object.keys(LEADS).filter(k => leadSet.indexOf(k) >= 0);
-        if (remind && !leadKeys.length) { errEl.textContent = 'Pick at least one time to be reminded.'; return; }
-        const rec = { amount: Math.round(m.v * 100) / 100, freq: repeat, dueDate, remind, leads: leadKeys.length ? leadKeys : ['week'] };
-        if (kind === 'pay') { r.pay[id] = rec; }
-        else if (kind === 'cs') { r.cs = rec; }
-        else {
-          rec.name = tc(nm);
-          const arr = kind === 'own' ? (r.own = r.own || []) : (r.oth = r.oth || []);
-          if (isAdd) { rec.id = kind + '-' + (++r.seq); arr.push(rec); }
-          else { rec.id = x.id; arr[arr.indexOf(x)] = rec; }
-        }
-        commit();
-      });
-      const del = q('#yp-b-item-del');
-      if (del) del.addEventListener('click', () => {
-        if (kind === 'pay') delete r.pay[id];
-        else if (kind === 'cs') r.cs = null;
-        else { const arr = kind === 'own' ? r.own : r.oth; const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); }
-        commit();
-      });
-      setTimeout(() => { try { (nameIn && isAdd ? nameIn : amtIn).focus({ preventScroll: true }); } catch (_) {} }, 220);
     }
 
     paint();
@@ -641,4 +688,5 @@
   root.ypIncomePayReminderRows = ypIncomePayReminderRows;
   root.ypIncomePayClose = ypIncomePayClose;
   root.ypIncomePayMount = ypIncomePayMount;
+  root.ypIncomePayEdit = ypIncomePayEdit;
 })(typeof window !== 'undefined' ? window : this);
