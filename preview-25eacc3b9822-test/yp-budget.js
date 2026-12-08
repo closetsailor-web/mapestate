@@ -1219,6 +1219,19 @@ function ypBudgetBindGroups(root, opts){
     });
   });
 }
+/* Fade everything around an open feed form (.yp-b-feed-form) so the player can see where they are working. Shared by the Your Budget and Income Streams cards; call it after every re-render of root. */
+function ypFeedFocusForm(root){
+  const openForm = root.querySelector('.yp-b-feed-form');
+  root.classList.toggle('yp-b-focus', !!openForm);
+  if(root.parentNode) root.parentNode.classList.toggle('yp-b-card-focus', !!openForm);
+  if(openForm){
+    let el = openForm;
+    while(el && el !== root){
+      [...el.parentNode.children].forEach(sib=>{ if(sib !== el) sib.classList.add('yp-b-fade'); });
+      el = el.parentNode;
+    }
+  }
+}
 function ypBudgetMountList(root, opts){
   if(!root) return;
   opts = opts || {};
@@ -1257,17 +1270,7 @@ function ypBudgetMountList(root, opts){
     form.querySelector('.yp-b-feed-cancel').addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); bFeedAddCat = false; ypBudgetMountList(root, opts); });
     try{ form.querySelector('#yp-b-cat-name').focus({preventScroll:true}); }catch(e){}
   }
-  /* Fade everything around the open form so the player can see where they are working. */
-  const openForm = root.querySelector('.yp-b-feed-form');
-  root.classList.toggle('yp-b-focus', !!openForm);
-  if(root.parentNode) root.parentNode.classList.toggle('yp-b-card-focus', !!openForm);
-  if(openForm){
-    let el = openForm;
-    while(el && el !== root){
-      [...el.parentNode.children].forEach(sib=>{ if(sib !== el) sib.classList.add('yp-b-fade'); });
-      el = el.parentNode;
-    }
-  }
+  ypFeedFocusForm(root);
   /* Show All Budget sits under the grey box, where the card's bottom link goes. */
   const nx = root.nextElementSibling;
   if(nx && nx.classList.contains('yp-b-open-all')) nx.remove();
@@ -2522,6 +2525,7 @@ window.ypBudgetSummarySlices = summarySlices;
 window.ypBudgetTakeHomeWeekly = takeHomeWeekly;
 window.ypBudgetRender = renderBudgetList;
 window.ypBudgetMountList = ypBudgetMountList;
+window.ypFeedFocusForm = ypFeedFocusForm;
 window.ypBudgetGroupsHtml = ypBudgetGroupsHtml;
 window.expOpen = expOpen;
 window.ypBudgetOpenBill = ypBudgetOpenBill;

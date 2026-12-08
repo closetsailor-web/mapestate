@@ -328,26 +328,26 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 #yp-paycalc .yp-pc-tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid #dfe5ef;border-radius:999px;padding:3px;margin:0 0 8px}
 #yp-paycalc .yp-pc-tabs button{appearance:none;-webkit-appearance:none;border:0;background:transparent;min-height:36px;border-radius:999px;font:750 13.5px Inter,system-ui,sans-serif;color:#5a6780;cursor:pointer}
 #yp-paycalc .yp-pc-tabs button.on{background:#0a3a8c;color:#fff}
-#yp-paycalc .yp-pc-sum{display:grid;grid-template-columns:100px 1fr;gap:4px 10px;align-items:center}
-#yp-paycalc .yp-pc-donut{width:100px;height:100px;display:block}
-#yp-paycalc .yp-pc-lines{min-width:0}
-#yp-paycalc .yp-pc-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 0}
-#yp-paycalc .yp-pc-line + .yp-pc-line{border-top:1px solid #e3e9f2}
-#yp-paycalc .yp-pc-line .lbl{font-size:13px;font-weight:600;min-width:0;line-height:1.25}
-#yp-paycalc .yp-pc-line .amt{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-#yp-paycalc .yp-pc-line.tax .amt,#yp-paycalc .yp-pc-line.med .amt{color:#b8410a}
-#yp-paycalc .yp-pc-line.super .amt{color:#1557c0}
-#yp-paycalc .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
-#yp-paycalc .yp-pc-take{margin-top:8px;padding-top:8px;border-top:1px solid #e3e9f2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-#yp-paycalc .yp-pc-take .lbl,#yp-paycalc .yp-pc-take .amt{color:#0a3a8c;font-weight:800}
-#yp-paycalc .yp-pc-take .lbl{font-size:13.5px;line-height:1.25;min-width:0}
-#yp-paycalc .yp-pc-take .amt{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-#yp-paycalc .yp-pc-legend{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;margin:8px 0 0}
-#yp-paycalc .yp-pc-legend i{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#14213d;font-style:normal}
-#yp-paycalc .yp-pc-legend i::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
-#yp-paycalc .yp-pc-legend .p{color:#1557c0}
-#yp-paycalc .yp-pc-legend .t{color:#b8410a}
-#yp-paycalc .yp-pc-legend .m{color:#c46a28}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-sum{display:grid;grid-template-columns:100px 1fr;gap:4px 10px;align-items:center}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-donut{width:100px;height:100px;display:block}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-lines{min-width:0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line + .yp-pc-line{border-top:1px solid #e3e9f2}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:13px;font-weight:600;min-width:0;line-height:1.25}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line.tax .amt,:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line.med .amt{color:#b8410a}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line.super .amt{color:#1557c0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:8px;padding-top:8px;border-top:1px solid #e3e9f2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .lbl,:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .amt{color:#0a3a8c;font-weight:800}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13.5px;line-height:1.25;min-width:0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .amt{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;margin:8px 0 0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend i{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#14213d;font-style:normal}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend i::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend .p{color:#1557c0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend .t{color:#b8410a}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend .m{color:#c46a28}
 #yp-paycalc .yp-pc-bandbox h3{margin:0 0 2px;font-size:13.5px;font-weight:750;color:#14213d}
 #yp-paycalc .yp-pc-band{position:relative;margin-top:6px;padding-top:26px}
 #yp-paycalc .yp-pc-you{position:absolute;top:0;transform:translateX(-50%);font-size:11px;font-weight:800;color:#b8410a;white-space:nowrap;letter-spacing:-.15px;line-height:1}
@@ -384,12 +384,12 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 #yp-paycalc .yp-pc-hours .yp-pc-hint{margin:4px 2px 0}
 #yp-paycalc .yp-pc-tabs{margin:0 0 6px}
 #yp-paycalc .yp-pc-tabs button{min-height:32px;font-size:13px}
-#yp-paycalc .yp-pc-donut{width:76px;height:76px}
-#yp-paycalc .yp-pc-sum{grid-template-columns:76px 1fr;gap:2px 8px}
-#yp-paycalc .yp-pc-line{padding:2px 0}
-#yp-paycalc .yp-pc-superhint{margin:0 0 2px;font-size:11.5px}
-#yp-paycalc .yp-pc-take{margin-top:4px;padding-top:4px}
-#yp-paycalc .yp-pc-legend{margin:4px 0 0;gap:4px 10px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-donut{width:76px;height:76px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-sum{grid-template-columns:76px 1fr;gap:2px 8px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line{padding:2px 0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0 0 2px;font-size:11.5px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:4px;padding-top:4px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend{margin:4px 0 0;gap:4px 10px}
 #yp-paycalc .yp-pc-footnote{margin:2px 2px 0;font-size:12px}
 #yp-paycalc .yp-pc-foot{padding:6px 0 0}
 #yp-paycalc .yp-pc-done{min-height:48px}
@@ -410,16 +410,16 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 #yp-paycalc .yp-pc-hours{margin-top:4px}
 #yp-paycalc .yp-pc-tabs{margin:0 0 4px;padding:2px}
 #yp-paycalc .yp-pc-tabs button{min-height:30px;font-size:12.5px}
-#yp-paycalc .yp-pc-donut{width:58px;height:58px}
-#yp-paycalc .yp-pc-sum{grid-template-columns:58px 1fr;gap:0 8px}
-#yp-paycalc .yp-pc-line{padding:1px 0}
-#yp-paycalc .yp-pc-line .lbl{font-size:12.5px}
-#yp-paycalc .yp-pc-line .amt{font-size:13px}
-#yp-paycalc .yp-pc-superhint{margin:0;font-size:11px}
-#yp-paycalc .yp-pc-take{margin-top:2px;padding-top:2px}
-#yp-paycalc .yp-pc-take .lbl{font-size:13px}
-#yp-paycalc .yp-pc-take .amt{font-size:14px}
-#yp-paycalc .yp-pc-legend{display:none}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-donut{width:58px;height:58px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-sum{grid-template-columns:58px 1fr;gap:0 8px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line{padding:1px 0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:12.5px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0;font-size:11px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:2px;padding-top:2px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .amt{font-size:14px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend{display:none}
 #yp-paycalc .yp-pc-footnote{margin:2px 0 0;font-size:11px;line-height:1.25}
 #yp-paycalc .yp-pc-foot{padding:4px 0 0}
 #yp-paycalc .yp-pc-done,#yp-paycalc #yp-paycalc-setpay{min-height:44px}
@@ -429,13 +429,21 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 #yp-paycalc .yp-pc-one{padding:4px;margin:0 0 2px}
 #yp-paycalc .yp-pc-toggle .sub{line-height:1.2}
 #yp-paycalc .yp-pc-footnote{font-size:10.5px;line-height:1.2;margin:0}
-#yp-paycalc .yp-pc-superhint{margin:0;line-height:1.2}
-#yp-paycalc .yp-pc-take{margin-top:1px;padding-top:1px}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0;line-height:1.2}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:1px;padding-top:1px}
 #yp-paycalc .card,#yp-paycalc .yp-listing{padding-bottom:0}
 #yp-paycalc{padding-bottom:4px}
 #yp-paycalc .yp-pc-foot{padding-top:2px}
 }
 
+
+/* Money feed Your Week: the Pay Calculator summary box (same grey panel as .yp-pc-one) around the shared ring-plus-rows block. */
+.yp-pc-embed.yp-rw-box{display:block;background:#f4f7fb;border:1px solid #dfe5ef;border-radius:18px;padding:10px;margin:0}
+:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take.neg .lbl,:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take.neg .amt{color:#b8410a}
+/* Money feed Edit Salary: the mock-up's live take-home preview box. */
+#yp-money-income .yp-inc-preview{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#f4f7fb;border:1px solid #dfe5ef;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#3d4a63}
+#yp-money-income .yp-inc-preview b{font-weight:700;color:#1e40af}
+#yp-money-income .yp-inc-preview[hidden]{display:none}
 
 `;
     document.head.appendChild(s);
@@ -583,20 +591,27 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     paint();
   }
 
-  function donutSvg(r) {
+  /* Ring chart from parts [{ n, color }] in drawing order. The Pay Calculator passes pay / tax / Medicare of the yearly gross. */
+  function ringSvg(parts, base) {
     const c = 2 * Math.PI * 40;
+    const total = base != null ? base : parts.reduce((t, p) => t + Math.max(0, +p.n || 0), 0);
+    let off = 0;
+    const arcs = parts.map(p => {
+      const len = total > 0 ? Math.max(0, +p.n || 0) / total * c : 0;
+      const arc = '<circle cx="60" cy="60" r="40" fill="none" stroke="' + p.color + '" stroke-width="16" stroke-dasharray="' + len.toFixed(3) + ' ' + c.toFixed(3) + '" stroke-dashoffset="' + (-off).toFixed(3) + '" transform="rotate(-90 60 60)"/>';
+      off += len;
+      return arc;
+    }).join('\n  ');
+    return '<svg class="yp-pc-donut" viewBox="0 0 120 120" aria-hidden="true">\n  <circle cx="60" cy="60" r="40" fill="none" stroke="#e6edf6" stroke-width="16"/>\n  ' + arcs + '\n</svg>';
+  }
+
+  function donutSvg(r) {
     const gross = Math.max(0, r && r.yearlyGross || 0);
-    const take = Math.max(0, r && r.takeHome || 0);
-    const tax = Math.max(0, r && r.incomeTax || 0);
-    const med = Math.max(0, r && r.medicareLevy || 0);
-    const part = (n) => gross > 0 ? (n / gross) * c : 0;
-    const t = part(take), x = part(tax), m = part(med);
-    return `<svg class="yp-pc-donut" viewBox="0 0 120 120" aria-hidden="true">
-  <circle cx="60" cy="60" r="40" fill="none" stroke="#e6edf6" stroke-width="16"/>
-  <circle cx="60" cy="60" r="40" fill="none" stroke="#1557c0" stroke-width="16" stroke-dasharray="${t.toFixed(3)} ${c.toFixed(3)}" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
-  <circle cx="60" cy="60" r="40" fill="none" stroke="#b8410a" stroke-width="16" stroke-dasharray="${x.toFixed(3)} ${c.toFixed(3)}" stroke-dashoffset="${(-t).toFixed(3)}" transform="rotate(-90 60 60)"/>
-  <circle cx="60" cy="60" r="40" fill="none" stroke="#f0a060" stroke-width="16" stroke-dasharray="${m.toFixed(3)} ${c.toFixed(3)}" stroke-dashoffset="${(-(t + x)).toFixed(3)}" transform="rotate(-90 60 60)"/>
-</svg>`;
+    return ringSvg([
+      { n: Math.max(0, r && r.takeHome || 0), color: '#1557c0' },
+      { n: Math.max(0, r && r.incomeTax || 0), color: '#b8410a' },
+      { n: Math.max(0, r && r.medicareLevy || 0), color: '#f0a060' }
+    ], gross);
   }
 
   function taxBandHtml(r) {
@@ -636,6 +651,71 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
       const on = it.key === selected;
       return `<li><button type="button" role="option" class="${on ? 'on' : ''}" data-pc-pick="${kind}" data-pc-key="${it.key}" aria-selected="${on ? 'true' : 'false'}">${it.label}${on ? TICK : ''}</button></li>`;
     }).join('')}</ul>`;
+  }
+
+  /* The ring chart, Gross Pay / Income Tax / Medicare / Employer Super lines, super hint, Estimated Take-Home Pay and legend.
+     One builder for the Pay Calculator popup and the Money feed's Income Streams card. opts.ids=false leaves out the popup's ids. */
+  /* One ring-plus-rows block: ring chart, rows beside it, an optional hint, a bold bottom total line and a legend.
+     Used by the Pay Calculator summary and the Money feed's Your Week. o = { ring, rows: [{ label, value, cls }], hint, total: { label, value, cls }, legend: [{ cls, label }], ids } */
+  function ypRingRowsHTML(o) {
+    const id = k => !o.ids || !o.ids[k] ? '' : ' id="' + o.ids[k] + '"';
+    const lines = o.rows.map(x => '<div class="yp-pc-line' + (x.cls ? ' ' + x.cls : '') + '"><span class="lbl">' + x.label + '</span><span class="amt"' + id(x.key) + '>' + x.value + '</span></div>').join('\n          ');
+    const legend = o.legend.map(x => '<i class="' + x.cls + '">' + x.label + '</i>').join('');
+    return '\n      <div class="yp-pc-sum"' + id('summary') + '>\n        <div class="yp-pc-donutwrap">' + o.ring + '</div>\n        <div class="yp-pc-lines">\n          ' + lines + '\n        </div>\n      </div>'
+      + (o.hint != null ? '\n      <p class="yp-pc-superhint"' + id('hint') + '>' + o.hint + '</p>' : '')
+      + '\n      <div class="yp-pc-take' + (o.total.cls ? ' ' + o.total.cls : '') + '"><span class="lbl">' + o.total.label + '</span><span class="amt"' + id('take') + '>' + o.total.value + '</span></div>'
+      + '\n      <div class="yp-pc-legend" aria-hidden="true">' + legend + '</div>';
+  }
+  function ypPayCalcSummaryHTML(r, sl, opts) {
+    opts = opts || {};
+    sl = sl || { gross: 0, incomeTax: 0, medicareLevy: 0, employerSuper: 0, takeHome: 0 };
+    const ids = opts.ids === false ? null : { summary: 'yp-pc-summary', gross: 'yp-pc-gross', tax: 'yp-pc-tax', med: 'yp-pc-med', super: 'yp-pc-super', hint: 'yp-pc-superhint', take: 'yp-pc-take' };
+    return ypRingRowsHTML({ ids, ring: donutSvg(r),
+      rows: [
+        { key: 'gross', label: 'Gross Pay', value: fmtMoney(sl.gross) },
+        { key: 'tax', label: 'Income Tax', value: fmtMoney(sl.incomeTax), cls: 'tax' },
+        { key: 'med', label: 'Medicare', value: fmtMoney(sl.medicareLevy), cls: 'med' },
+        { key: 'super', label: 'Employer Super', value: fmtMoney(sl.employerSuper), cls: 'super' }
+      ],
+      hint: 'Paid on top of your pay. Super is not take-home.',
+      total: { label: 'Estimated Take-Home Pay', value: fmtMoney(sl.takeHome) },
+      legend: [{ cls: 'p', label: 'Pay' }, { cls: 't', label: 'Tax' }, { cls: 'm', label: 'Medicare' }] });
+  }
+  /* Money feed Your Week: the same ring-plus-rows block for the shared real-life weekly figures, shown for one period.
+     Ring = expenses and savings split of income (all expenses when spending is more than income). o = { incomeWk, expensesWk, leftWk, period, money(n) } */
+  function ypRealWeekRingHTML(o) {
+    css();
+    const per = { fortnightly: 'A Fortnight', monthly: 'A Month' }[o.period] || 'A Week';
+    /* Figures come ready for the period from the shared ypRealLifePeriodFigures (map-preview.js). */
+    const pf = o.periodFigures || {};
+    const inc = Math.round(+pf.income || 0), exp = Math.round(+pf.expenses || 0), left = Math.round(+pf.left || 0);
+    const money = o.money || (n => '$' + Math.round(n).toLocaleString('en-AU'));
+    const neg = left < 0;
+    const ring = neg || !(inc > 0) ? ringSvg([{ n: exp > 0 ? 1 : 0, color: '#b8410a' }]) : ringSvg([{ n: exp, color: '#b8410a' }, { n: left, color: '#1557c0' }]);
+    return '<div class="yp-pc-embed yp-rw-box">' + ypRingRowsHTML({
+      ring,
+      rows: [
+        { label: 'Total Income', value: money(inc) + ' ' + per, cls: 'super' },
+        { label: 'Total Expenses', value: money(exp) + ' ' + per, cls: 'tax' }
+      ],
+      total: { label: 'Potential Savings', value: (neg ? '\u2212 ' : '') + money(Math.abs(left)) + ' ' + per, cls: neg ? 'neg' : '' },
+      legend: [{ cls: 't', label: 'Expenses' }, { cls: 'p', label: 'Savings' }]
+    }) + '</div>';
+  }
+  /* Take-home of a yearly gross for one period, from the same slice the summary shows (rounded to the dollar). */
+  function ypPayCalcTakeHome(yearlyGross, period) {
+    const r = ypPayCalc({ yearlyGross: Math.max(0, +yearlyGross || 0) });
+    const key = { week: 'weekly', fortnight: 'fortnightly', month: 'monthly' }[period] || period || 'weekly';
+    const sl = r ? (r[key] || r.weekly) : null;
+    return sl ? Math.round(+sl.takeHome || 0) : 0;
+  }
+  /* Feed card: the same summary for a typed yearly gross, for one period (weekly, fortnightly, monthly). */
+  function ypPayCalcSummaryFor(yearlyGross, period) {
+    css();
+    const r = ypPayCalc({ yearlyGross: Math.max(0, +yearlyGross || 0) });
+    const key = { week: 'weekly', fortnight: 'fortnightly', month: 'monthly' }[period] || period || 'weekly';
+    const sl = r ? (r[key] || r.weekly) : null;
+    return '<div class="yp-pc-embed">' + ypPayCalcSummaryHTML(r, sl, { ids: false }) + '</div>';
   }
 
   function paint() {
@@ -683,19 +763,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
         </div>` : ''}
       </div>` : '';
 
-    const summary = `
-      <div class="yp-pc-sum" id="yp-pc-summary">
-        <div class="yp-pc-donutwrap">${donutSvg(r)}</div>
-        <div class="yp-pc-lines">
-          <div class="yp-pc-line"><span class="lbl">Gross Pay</span><span class="amt" id="yp-pc-gross">${fmtMoney(sl.gross)}</span></div>
-          <div class="yp-pc-line tax"><span class="lbl">Income Tax</span><span class="amt" id="yp-pc-tax">${fmtMoney(sl.incomeTax)}</span></div>
-          <div class="yp-pc-line med"><span class="lbl">Medicare</span><span class="amt" id="yp-pc-med">${fmtMoney(sl.medicareLevy)}</span></div>
-          <div class="yp-pc-line super"><span class="lbl">Employer Super</span><span class="amt" id="yp-pc-super">${fmtMoney(sl.employerSuper)}</span></div>
-        </div>
-      </div>
-      <p class="yp-pc-superhint" id="yp-pc-superhint">Paid on top of your pay. Super is not take-home.</p>
-      <div class="yp-pc-take"><span class="lbl">Estimated Take-Home Pay</span><span class="amt" id="yp-pc-take">${fmtMoney(sl.takeHome)}</span></div>
-      <div class="yp-pc-legend" aria-hidden="true"><i class="p">Pay</i><i class="t">Tax</i><i class="m">Medicare</i></div>`;
+    const summary = ypPayCalcSummaryHTML(r, sl);
 
     body.innerHTML = `
       <div class="yp-pc-one">
@@ -761,7 +829,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     set('yp-pc-tax', fmtMoney(sl.incomeTax));
     set('yp-pc-med', fmtMoney(sl.medicareLevy));
     set('yp-pc-take', fmtMoney(sl.takeHome));
-    const wrap = document.querySelector('#yp-paycalc .yp-pc-donutwrap');
+    const wrap = document.querySelector(':is(#yp-paycalc, .yp-pc-embed) .yp-pc-donutwrap');
     if (wrap) wrap.innerHTML = donutSvg(r);
     const hh = document.getElementById('yp-pc-hours-hint');
     if (hh && r) hh.textContent = 'Full-time is 38 hours. That is ' + fmtMoney(state.includesSuper ? r.package : r.yearlyGross, true) + ' a year.';
@@ -893,35 +961,14 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     const doc = fr && (fr.contentDocument || (fr.contentWindow && fr.contentWindow.document));
     const win = fr && fr.contentWindow;
     const onboarding = !!(doc && doc.getElementById('band') && (doc.getElementById('f-income') || doc.getElementById('s-income') || doc.getElementById('h-income')));
-    if (onboarding) {
-      const sel = doc.getElementById('band');
-      if (sel && idx != null) {
-        sel.value = String(idx);
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      if (win && typeof win.ypApplyCalcPay === 'function') win.ypApplyCalcPay(yearly, freq, exact);
-      else if (win && typeof win.renderIncome === 'function') win.renderIncome();
-      return;
-    }
-    if (typeof G !== 'undefined' && G && G.income && typeof G.income === 'object') {
-      if (idx != null) G.income.band = idx;
-      if (exact && yearly > 0) {
-        G.income.exactPay = yearly;
-        G.income.amt = yearly;
-      } else {
-        delete G.income.exactPay;
-        if (idx != null && typeof bandMid === 'function') G.income.amt = bandMid(idx);
-      }
-      if (freq === 'weekly' || freq === 'fortnightly' || freq === 'monthly') G.income.view = freq;
-    }
-    const sel = document.getElementById('inc_band');
+    if (!onboarding) return; /* in-game pay is typed in the Gross Salary field now */
+    const sel = doc.getElementById('band');
     if (sel && idx != null) {
       sel.value = String(idx);
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    if (typeof save === 'function') save();
-    if (typeof hud === 'function') hud();
-    if (typeof incLive === 'function' && document.getElementById('inc_band')) incLive();
+    if (win && typeof win.ypApplyCalcPay === 'function') win.ypApplyCalcPay(yearly, freq, exact);
+    else if (win && typeof win.renderIncome === 'function') win.renderIncome();
   }
   function ypPayCalcSetPay() {
     if (!state) return;
@@ -938,6 +985,10 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
   }
 
   root.ypPayCalcSetPay = ypPayCalcSetPay;
+  root.ypPayCalcSummaryHTML = ypPayCalcSummaryHTML;
+  root.ypPayCalcSummaryFor = ypPayCalcSummaryFor;
+  root.ypRealWeekRingHTML = ypRealWeekRingHTML;
+  root.ypPayCalcTakeHome = ypPayCalcTakeHome;
   root.ypPayCalcApplyToIncome = ypPayCalcApplyToIncome;
   root.ypPayCalcOpen = ypPayCalcOpen;
   root.ypOpenPayCalc = ypPayCalcOpen;

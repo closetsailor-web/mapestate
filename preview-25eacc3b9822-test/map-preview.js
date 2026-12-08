@@ -2398,6 +2398,20 @@ function ypRealLifeMoney(){
   const budget=Math.max(0,budgetRows.reduce((s,r)=>s+ypRoundDollar(r&&r.amount),0)+billRows.reduce((s,r)=>s+ypRoundDollar(r&&r.amount),0)+debtR);
   return {income,budget,left:income-budget,take,salaryTake,liv,billsWk,debt,gross,pay,tax,payList,cs,hasBand,incomeRows,budgetRows,billRows,livHint:budgetRows.length?('Your Budget, '+f(Math.round(liv*52/12))+' a month'):''};
 }
+/* Period view of the ONE shared real-life calculation, for the Income Streams hero, its savings line and Your Week.
+   Salary take-home uses the Pay Calculator's own period slice of the yearly take-home; other income and expenses are the shared weekly figures scaled to the period.
+   Savings is income minus expenses, so the three lines always add up. Weekly returns the shared weekly figures unchanged. */
+function ypRealLifePeriodFigures(period){
+ const F=ypRealLifeFigures(),m=F.money||{};
+ const k={fortnightly:2,monthly:52/12}[period]||1;
+ const salWk=ypRoundDollar(m.salaryTake!=null?m.salaryTake:0);
+ const otherWk=F.incomeWk-salWk;
+ let salPer=Math.round(salWk*k);
+ if(m.hasBand&&F.grossYr>0&&typeof ypPayCalcTakeHome==='function')salPer=ypPayCalcTakeHome(F.grossYr,period);
+ const income=k===1?F.incomeWk:salPer+Math.round(otherWk*k);
+ const expenses=k===1?F.expensesWk:Math.round(F.expensesWk*k);
+ return {income,expenses,left:k===1?F.leftWk:income-expenses,weekly:F};
+}
 /* dates130: the ONE shared real-life calculation. Reality Check, Real Life Income and Real Week all read these figures, so they always match. */
 function ypRealLifeFigures(){const m=ypRealLifeMoney();let power=0,repayMo=0;try{const view=typeof ypBankView==='function'?ypBankView('real'):null;const a=typeof ypBankAfford==='function'?ypBankAfford(view||{}):null;power=Math.max(0,Math.round(+(a&&a.power)||0));repayMo=power>0?Math.round(+(a&&a.repay)||0):0;}catch(e){}const incomeWk=Math.round(+m.income||0),expensesWk=Math.round(+m.budget||0);return {incomeWk,expensesWk,leftWk:incomeWk-expensesWk,power,repayMo,takeHomeWk:m.hasBand?Math.max(0,Math.round(m.salaryTake!=null?+m.salaryTake:(+m.pay||0)-(+m.tax||0))):0,grossYr:Math.round(+m.gross||0),money:m};}
 function ypRealIncomeSummary(pre){pre=pre||'inc';const F=ypRealLifeFigures(),f=n=>(typeof fmt==='function'?fmt(n):ypMoneyText(n)),ok=F.leftWk>=0,L=(t,v,c,id)=>`<div data-label="${t}"><dt>${t}</dt><dd${id?` id="${id}"`:''} style="${c||''}">${v}</dd></div>`;return `<dl class="yp-flow">${L('Total Income',f(F.incomeWk)+' a week','',pre+'_tinc')}${L('Total Expenses',f(F.expensesWk)+' a week','',pre+'_texp')}${L(ok?'Potential Savings':'Weekly Shortfall',f(Math.abs(F.leftWk))+' a week',ok?'color:#1a478a':'color:#c0672b',pre+'_tleft')}</dl>`;}
@@ -2605,12 +2619,107 @@ function ypRealWeekCard(){const card=document.createElement('section');card.clas
  const rsub=document.createElement('span');rsub.className='yp-feed-sub';if(rf){rsub.append('Income ');const ri=document.createElement('b');ri.textContent=fm(rf.incomeWk);rsub.appendChild(ri);}
  return ypFeedSection(card,'real-week',{sum:rf?ypFeedSummary({mark:'real',label:'Left Over A Week',big:fm(rf.leftWk),sub:rsub,total:rf.incomeWk,parts:[{k:'Budget',v:fm(rf.expensesWk),n:rf.expensesWk,tone:'out'},{k:'Left Over',v:fm(rf.leftWk),n:rf.leftWk,tone:'in'}]}):null});}
 /* Money feed: four fold cards, open by default. Previews read the shared real-life figures (ypRealLifeFigures, takeHomeWk, ypMoneyText); the open card shows the details inline with a link to the full screen. */
-function ypMoneyIncomeCard(){const card=ypFeedCardShell('yp-money-income','Current Income');const ui=typeof ypGameUI==='function'?ypGameUI():null;const F=ypRealLifeFigures();const m=F.money||{};const fm=n=>ypMoneyText(Math.round(+n||0));
- const rows=(m.incomeRows||[]).filter(r=>r&&Math.round(+r.amount||0)>0).map(r=>[r.label,fm(r.amount)+' A Week']);rows.push(['Total',fm(F.incomeWk)+' A Week','yp-money-income-total']);
- card.appendChild(ypFeedRowsList(rows,'yp-money-income-rows'));
- if(F.grossYr>0)card.appendChild(ypFeedRowsList([['Before Tax',fm(F.grossYr)+' A Year']]));
- card.appendChild(ypFeedLink('Open Real Life Income','yp-money-income-open',()=>{if(ui&&ui.income)ui.income();else ypOpenComingSoon('Real Life Income');}));
- return ypFeedSection(card,'real-income',{sum:ypFeedSummary({mark:'income',label:'Take-Home A Week',big:fm(F.takeHomeWk),sub:ypFeedSubLine('Income',fm(F.incomeWk)+' A Week')})});}
+/* Income Streams, mock-up Option B (Summary First): the take-home hero, the Weekly / Fortnightly / Monthly toggle, the shared Pay Calculator summary, Income Sources (grey box under an orange sub-title, Add Income link) and Your Week totals. Edit Salary opens a small inline form in the shared .yp-b-feed-form box with the focus fade and a Cancel link. Payment sources open their own editor sheet from the shared payment rows (ypIncomePayMount). */
+let ypIncFeed={open:false,draft:null,key:null,helper:false};
+const YP_INC_PERIODS=[['weekly','Weekly','A Week'],['fortnightly','Fortnightly','A Fortnight'],['monthly','Monthly','A Month']];
+const YP_INC_PAID=[['year','Per Year'],['month','Per Month'],['fortnight','Per Fortnight'],['week','Per Week']];
+function ypIncGroup(v){const t=String(v==null?'':v).replace(/,/g,'').trim();if(t===''||!/^[0-9]*\.?[0-9]*$/.test(t))return String(v==null?'':v);const [i,d]=t.split('.');const g=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return d!=null?g+'.'+d:g;}
+function ypIncPaidMult(p){return {week:52,fortnight:26,month:12}[p]||1;}
+function ypIncEntryYearly(v,paid){const t=String(v==null?'':v).replace(/[$,\s]/g,'');if(t===''||!isFinite(+t)||+t<0)return 0;return Math.round(+t*ypIncPaidMult(paid)*100)/100;}
+function ypIncPeriod(){const v=String(((typeof INC==='function'&&INC())||{}).view||'weekly').toLowerCase();return YP_INC_PERIODS.some(p=>p[0]===v)?v:'weekly';}
+function ypIncPer(wk,period){wk=+wk||0;return Math.round(period==='fortnightly'?wk*2:period==='monthly'?wk*52/12:wk);}
+function ypIncPeriodLabel(period){return (YP_INC_PERIODS.find(p=>p[0]===period)||YP_INC_PERIODS[0])[2];}
+function ypIncEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
+function ypIncSeg(period,attr){return '<div class="inc-fields"><div class="seg" role="radiogroup" aria-label="Show Amounts Per">'+YP_INC_PERIODS.map(p=>'<button type="button" role="radio" data-'+attr+'="'+p[0]+'" aria-checked="'+(p[0]===period?'true':'false')+'" class="'+(p[0]===period?'on':'')+'">'+p[1]+'</button>').join('')+'</div></div>';}
+function ypIncSources(){const inc=(typeof G!=='undefined'&&G&&G.income)||{};const rows=typeof ypIncomeEnsurePayRows==='function'?ypIncomeEnsurePayRows(inc):{pay:{},own:[],oth:[],cs:null};const cat=(typeof INCOME_PAYMENTS!=='undefined'&&INCOME_PAYMENTS)||[];const wk=x=>x&&typeof ypIncomeWeekly==='function'?ypIncomeWeekly(x.amount,x.freq):0;const gov=cat.reduce((t,p)=>t+(rows.pay&&rows.pay[p.id]?wk(rows.pay[p.id]):0),0)+(rows.own||[]).reduce((t,x)=>t+wk(x),0);const oth=(rows.oth||[]).reduce((t,x)=>t+wk(x),0);return {gov,oth,cs:rows.cs?wk(rows.cs):0,govN:cat.filter(p=>rows.pay&&rows.pay[p.id]).length+(rows.own||[]).length,othN:(rows.oth||[]).length};}
+function ypIncomeSheetLive(){const sh=document.getElementById('sheet'),sb=document.getElementById('sheetBody');if(!sb||!sb.querySelector('#inc_gross'))return false;if(sh&&sh.classList.contains('open'))return true;sb.textContent='';return false;} /* a closed sheet keeps its old form: clear it so only one copy of the ids exists */
+function ypIncomeFeedRender(mount){
+ if(!mount)return;mount.textContent='';
+ if(typeof ypBudgetInjectCss==='function')ypBudgetInjectCss();
+ const fm=n=>ypMoneyText(Math.round(+n||0));
+ const F=ypRealLifeFigures(),period=ypIncPeriod(),per=ypIncPeriodLabel(period),S=ypIncSources();
+ const sheetOpen=ypIncomeSheetLive();
+ if(ypIncFeed.open&&sheetOpen){ypIncFeed.open=false;ypIncFeed.draft=null;}
+ const editing=ypIncFeed.open;
+ const sheet=document.createElement('div');sheet.className='yp-own-sheet';mount.appendChild(sheet);
+ /* Period toggle and the shared Pay Calculator summary, right under the hero. */
+ const top=document.createElement('div');top.innerHTML=ypIncSeg(period,'inc-period')+'<p class="yp-feed-note">After tax and Medicare. Your pay before tax is '+fm(F.grossYr)+' a year.</p>';
+ while(top.firstChild)sheet.appendChild(top.firstChild);
+ sheet.querySelectorAll('[data-inc-period]').forEach(b=>b.addEventListener('click',()=>{G.income=Object.assign({},G.income||{},{view:b.dataset.incPeriod});if(typeof save==='function')save();const f=document.getElementById('yp-feed');if(f)f.dataset.key='';ypSyncFeed();}));
+ const fig=(k,v,sub,go,cls)=>'<div class="yp-own-fig"><dt>'+k+(sub?'<small class="yp-feed-note" style="display:block">'+sub+'</small>':'')+'</dt><dd'+(cls?' style="'+cls+'"':'')+'>'+v+(go?' <span aria-hidden="true">\u203A</span>':'')+'</dd></div>';
+ const box=h=>'<article class="yp-own-card"><dl class="yp-own-figs">'+h+'</dl></article>';
+ if(editing){
+  const paid=ypIncFeed.paid||'year',paidLab=(YP_INC_PAID.find(p=>p[0]===paid)||YP_INC_PAID[0])[1];
+  if(ypIncFeed.yearlyExact==null)ypIncFeed.yearlyExact=F.grossYr>0?+F.grossYr:0;
+  const gross=ypIncFeed.draft!=null?ypIncFeed.draft:(ypIncFeed.yearlyExact>0?String(Math.round(ypIncFeed.yearlyExact/ypIncPaidMult(paid))):'');
+  const form=document.createElement('div');form.className='yp-b-feed-form';form.id='yp-money-income-form';
+  form.innerHTML='<h3 class="yp-own-head-label">Edit Salary</h3><div class="yp-b-pair"><div class="yp-b-field"><label for="inc_gross">Gross Salary</label><div class="yp-b-money"><span class="cur">$</span><input id="inc_gross" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+ypIncEsc(ypIncGroup(gross))+'"></div></div>'
+   +'<div class="yp-b-field yp-b-rep-field"><label id="inc-paid-lab" for="inc-paid">Paid</label><button type="button" class="yp-bill-freq-select yp-b-input" id="inc-paid" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="inc-paid-lab" aria-controls="inc-paid-list">'+paidLab+'</button>'
+   +'<div class="yp-b-rep-menu" id="inc-paid-list" role="listbox" aria-labelledby="inc-paid-lab" hidden>'+YP_INC_PAID.map(p=>'<button type="button" class="yp-b-rep-opt" role="option" data-paid="'+p[0]+'" aria-selected="'+(p[0]===paid?'true':'false')+'">'+p[1]+'</button>').join('')+'</div></div></div>'
+   +'<p class="yp-b-conv">Before tax. We take off tax and Medicare for you.</p>'
+   +'<div id="inc_err" role="alert" hidden style="color:#c0672b;font-size:14px;margin:0 2px 8px"></div>'
+   +'<p class="yp-inc-preview" id="yp-money-income-preview"></p>'
+   +'<button class="yp-b-cta" id="inc_save" type="button">Save</button><a href="#" class="yp-link yp-b-feed-cancel" id="yp-money-income-cancel">Cancel</a>';
+  sheet.appendChild(form);
+  const inp=form.querySelector('#inc_gross');inp.dataset.paid=paid;inp.dataset.yearlyExact=String(ypIncFeed.yearlyExact||0);
+  const exactFromInput=()=>{const t=String(inp.value).replace(/[$,\s]/g,'');return t!==''&&isFinite(+t)&&+t>=0?Math.round(+t*ypIncPaidMult(ypIncFeed.paid||'year')*100)/100:0;};
+  const refresh=()=>{
+   ypIncFeed.draft=inp.value;
+   const yearly=+(inp.dataset.yearlyExact||0);
+   const errEl=form.querySelector('#inc_err');errEl.textContent=incRead().err.join(' \u00B7 ');errEl.hidden=!errEl.textContent;
+   const pv=form.querySelector('#yp-money-income-preview');
+   if(yearly>0&&typeof ypPayCalc==='function'){const c=ypPayCalc({yearlyGross:yearly});pv.innerHTML='Take-home about <b>'+fm(c.weekly.takeHome)+' a week</b>, '+fm(c.monthly.takeHome)+' a month';pv.hidden=false;}
+   else pv.hidden=true;
+  };
+  const regroup=()=>{const v=inp.value,g=ypIncGroup(v);if(g===v)return;const pos=inp.selectionStart==null?v.length:inp.selectionStart;const digitsBefore=v.slice(0,pos).replace(/,/g,'').length;inp.value=g;let k=0,i=0;while(i<g.length&&k<digitsBefore){if(g[i]!==',')k++;i++;}try{inp.setSelectionRange(i,i);}catch(e){}};
+  inp.addEventListener('input',()=>{regroup();ypIncFeed.yearlyExact=exactFromInput();inp.dataset.yearlyExact=String(ypIncFeed.yearlyExact);refresh();});
+  const btn=form.querySelector('#inc-paid'),menu=form.querySelector('#inc-paid-list');
+  const closeMenu=()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false');};
+  btn.addEventListener('click',e=>{e.stopPropagation();menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',String(!menu.hidden));});
+  menu.querySelectorAll('[data-paid]').forEach(o=>o.addEventListener('click',e=>{
+   e.stopPropagation();
+   const next=o.dataset.paid,prev=ypIncFeed.paid||'year';
+   if(next!==prev){const y=+(inp.dataset.yearlyExact||0);inp.value=y>0?ypIncGroup(String(Math.round(y/ypIncPaidMult(next)))):'';}
+   ypIncFeed.paid=next;inp.dataset.paid=next;btn.textContent=o.textContent;
+   menu.querySelectorAll('[data-paid]').forEach(x=>x.setAttribute('aria-selected',String(x===o)));
+   closeMenu();refresh();
+  }));
+  form.addEventListener('pointerdown',e=>{if(!menu.hidden&&!btn.contains(e.target)&&!menu.contains(e.target))closeMenu();});
+  refresh();
+  form.querySelector('#inc_save').addEventListener('click',()=>ypIncomeFeedSave());
+  form.querySelector('.yp-b-feed-cancel').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();ypIncFeed.open=false;ypIncFeed.draft=null;ypIncFeed.paid='year';ypIncFeed.yearlyExact=null;ypIncomeFeedRender(mount);});
+ }
+ /* Income Sources */
+ const srcRow=(k,v,sub,key)=>'<div class="yp-own-fig" role="button" tabindex="0" data-inc-src="'+key+'"><dt>'+k+(sub?'<small class="yp-feed-note"><br>'+sub+'</small>':'')+'</dt><dd>'+v+' <span aria-hidden="true">\u203A</span></dd></div>';
+ const srcs=document.createElement('div');
+ srcs.innerHTML='<h3 class="yp-own-head-label">Income Sources</h3><div class="yp-own-list"><article class="yp-own-card"><div class="yp-own-figs">'
+  +srcRow('Salary',F.grossYr>0?fm(F.grossYr):'$0','Paid Each Year \u00B7 Before Tax','salary')
+  +srcRow('Government Payments',fm(ypIncPer(S.gov,period)),S.govN?'Received '+per:'Not Received','gov')
+  +srcRow('Child Support',fm(ypIncPer(S.cs,period)),S.cs>0?'Received '+per:'Not Received','cs')
+  +srcRow('Other Income',fm(ypIncPer(S.oth,period)),S.othN?'Added':'None Added','oth')
+  +'</div></article></div>';
+ sheet.appendChild(srcs);
+ srcs.querySelectorAll('[data-inc-src]').forEach(b=>b.addEventListener('click',()=>ypIncOpenSource(b.dataset.incSrc,mount)));
+ srcs.insertAdjacentElement('beforeend',ypFeedLink('Add Income','yp-money-income-add',()=>ypIncOpenSource('add',mount)));
+ /* Your Week totals: the shared Real Life Income summary rows (Total Income, Total Expenses, Potential Savings). */
+ const wk=document.createElement('div');wk.innerHTML='<h3 class="yp-own-head-label">Your Week</h3>'+ypRealWeekRingHTML({periodFigures:ypRealLifePeriodFigures(period),period,money:fm})+'<p class="yp-feed-note">Totals update when you change a source.</p>';
+ sheet.appendChild(wk);
+ /* Hidden shared payment rows: their buttons open the existing payment editor sheet. */
+ if(!sheetOpen){const h=document.createElement('div');h.id='yp-money-income-payhelper';h.hidden=true;h.innerHTML='<div class="ypb" id="pay-wrap"></div><div class="ypb" id="cs-wrap"></div><div class="ypb" id="oth-wrap"></div>';mount.appendChild(h);if(typeof ypIncomePayMount==='function')ypIncomePayMount();}
+ if(typeof ypFeedFocusForm==='function')ypFeedFocusForm(mount);
+}
+function ypIncOpenSource(key,mount){
+ if(key==='salary'){ypIncFeed.open=true;ypIncFeed.draft=null;ypIncFeed.yearlyExact=null;ypIncFeed.paid='year';ypIncomeFeedRender(mount);const f=document.getElementById('yp-money-income-form');const i=f&&f.querySelector('#inc_gross');if(i)try{i.focus({preventScroll:true});}catch(e){}return;}
+ let h=document.getElementById('yp-money-income-payhelper');if(!h){ypIncomeFeedRender(mount);h=document.getElementById('yp-money-income-payhelper');}if(!h)return;
+ const sel=key==='gov'?'#pay-wrap .yp-b-row':key==='cs'?'#cs-wrap .yp-b-row':key==='oth'?'#oth-wrap .yp-b-row':'#oth-wrap [data-add],#pay-wrap [data-add]';
+ const b=h.querySelector(sel);if(b)b.click();
+}
+function ypIncomeFeedSave(){if(incSave(false)!==true)return;ypIncFeed.open=false;ypIncFeed.draft=null;ypIncFeed.paid='year';ypIncFeed.yearlyExact=null;const f=document.getElementById('yp-feed');if(f)f.dataset.key='';ypSyncFeed();}
+function ypIncomeFeedRelease(){ypIncFeed.open=false;ypIncFeed.draft=null;const h=document.getElementById('yp-money-income-payhelper');if(h)h.remove();}
+function ypMoneyIncomeCard(){const card=ypFeedCardShell('yp-money-income','Income Streams');const F=ypRealLifeFigures();const fm=n=>ypMoneyText(Math.round(+n||0));const period=ypIncPeriod();
+ const mount=document.createElement('div');mount.id='yp-money-income-mount';card.appendChild(mount);
+ if(ypIncFeed.open)setTimeout(()=>{const m=document.getElementById('yp-money-income-mount');if(m&&m.isConnected)ypIncomeFeedRender(m);},0);else ypIncomeFeedRender(mount);
+ return ypFeedSection(card,'real-income',{sum:ypFeedSummary({mark:'income',label:'Take-Home '+ypIncPeriodLabel(period),big:fm(ypRealLifePeriodFigures(period).income),sub:ypFeedSubLine('Savings',fm(ypRealLifePeriodFigures(period).left)+' '+ypIncPeriodLabel(period))})});}
 function ypMoneyBudgetCard(){const card=ypFeedCardShell('yp-money-budget','Your Budget');
  const mount=document.createElement('div');mount.id='yp-money-budget-list';card.appendChild(mount);if(typeof ypBudgetMountList==='function')ypBudgetMountList(mount,{hideZero:true,openAll:true});
  const ex=typeof ypBudgetEnsureEx==='function'?ypBudgetEnsureEx(typeof G!=='undefined'?G:null):null;

@@ -83,35 +83,27 @@
 
 /* Start-of-game Choose Your Income section styles, scoped to the in-game
    income sheet so headings, hints, dividers and Calculate Pay Here match. */
-#sheet.yp-income-sheet .inc-fields .inc-k{
+:is(#sheet.yp-income-sheet, #yp-money-income) .inc-fields .inc-k{
   font-size:20px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   font-weight:700;letter-spacing:-.4px
 }
-#sheet.yp-income-sheet #h-pay,
-#sheet.yp-income-sheet #h-cs,
-#sheet.yp-income-sheet #h-oth{padding-top:12px}
-#sheet.yp-income-sheet #inc-pay-rule,
-#sheet.yp-income-sheet #inc-cs-rule,
-#sheet.yp-income-sheet #inc-oth-rule,
-#sheet.yp-income-sheet #inc-total-rule{
+:is(#sheet.yp-income-sheet, #yp-money-income) #h-pay,
+:is(#sheet.yp-income-sheet, #yp-money-income) #h-cs,
+:is(#sheet.yp-income-sheet, #yp-money-income) #h-oth{padding-top:12px}
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-pay-rule,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-cs-rule,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-oth-rule,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-total-rule{
   display:block;height:1px;background:var(--line);margin:16px 0 0;padding:0;border:0;font-size:0;gap:0
 }
-#sheet.yp-income-sheet #inc-pay-rule::before,
-#sheet.yp-income-sheet #inc-pay-rule::after,
-#sheet.yp-income-sheet #inc-cs-rule::before,
-#sheet.yp-income-sheet #inc-cs-rule::after,
-#sheet.yp-income-sheet #inc-oth-rule::before,
-#sheet.yp-income-sheet #inc-oth-rule::after,
-#sheet.yp-income-sheet #inc-total-rule::before,
-#sheet.yp-income-sheet #inc-total-rule::after{content:none;display:none}
-#sheet.yp-income-sheet #inc-paycalc.btn.primary,
-#sheet.yp-income-sheet .inc-fields .btn.primary.compact{
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  width:fit-content;min-height:46px;padding:10px 22px;margin:12px auto 0;
-  font-weight:600;font-size:18px;box-shadow:none;border-radius:999px;border:0;
-  background:linear-gradient(135deg,#b8410a,#b8410a);color:#fff;cursor:pointer;
-  text-decoration:none;box-sizing:border-box
-}
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-pay-rule::before,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-pay-rule::after,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-cs-rule::before,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-cs-rule::after,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-oth-rule::before,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-oth-rule::after,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-total-rule::before,
+:is(#sheet.yp-income-sheet, #yp-money-income) #inc-total-rule::after{content:none;display:none}
 `;
 
   function injectCss() {
@@ -124,8 +116,8 @@
 
   function dollars(n) { return Math.round(Math.abs(+n || 0)); }
 
-  /* Real-life yearly gross is always the MIDDLE of the chosen band.
-     Exact pay lives only in the Pay Calculator and must not feed other screens. */
+  /* Real-life yearly gross: the typed Gross Salary (stored as exactPay, inside its band).
+     A save from before typed pay has no exactPay, so the middle of its band is used. */
   function bandGross(inc) {
     inc = inc || (typeof INC === 'function' && INC()) || {};
     if (!Number.isInteger(inc.band)) return 0;
@@ -163,13 +155,12 @@
     opts = opts || {};
     const F = figures(yearlyGross);
     const v = VIEW_ALIAS[view] || view || 'weekly';
-    const midNote = opts.midNote ? ' (the middle of your band)' : '';
     const gross = Math.max(0, +yearlyGross || 0);
     const others = ['weekly', 'fortnightly', 'monthly'].filter(k => k !== v)
       .map(k => moneyText(F[k]) + ' ' + VIEW_LBL[k]).join(' · ');
     const extra = opts.extraHTML ? opts.extraHTML : '';
     return 'Your take-home pay is about <b id="inc_per" data-yp-th="' + v + '" data-yp-th-weekly="' + F.weekly + '" data-yp-th-fortnightly="' + F.fortnightly + '" data-yp-th-monthly="' + F.monthly + '" data-yp-th-yearly="' + F.yearly + '">' + moneyText(F[v] || 0) + ' ' + (VIEW_LBL[v] || '') + '</b><br>' +
-      others + ' · ' + moneyText(F.yearly) + ' a year<br><small>This is what lands in your account after tax and Medicare. Pay before tax: ' + moneyText(gross) + ' a year' + midNote + '.</small>' + extra;
+      others + ' · ' + moneyText(F.yearly) + ' a year<br><small>This is what lands in your account after tax and Medicare. Pay before tax: ' + moneyText(gross) + ' a year.</small>' + extra;
   }
 
   /* Take-home line from the shared weekly income (Real Week / Reality Check), not salary-band only. */
@@ -196,7 +187,7 @@
     const gross = Math.max(0, +opts.yearlyGross || 0);
     let fine = 'This is what lands in your account after tax and Medicare.';
     if (gross > 0) {
-      fine += ' Pay before tax: ' + moneyText(gross) + ' a year' + (opts.midNote ? ' (the middle of your band)' : '') + '.';
+      fine += ' Pay before tax: ' + moneyText(gross) + ' a year.';
     }
     return 'Your take-home pay is about <b id="inc_per" data-yp-th="' + v + '" data-yp-th-weekly="' + F.weekly + '" data-yp-th-fortnightly="' + F.fortnightly + '" data-yp-th-monthly="' + F.monthly + '" data-yp-th-yearly="' + F.yearly + '">' + moneyText(F[v] || 0) + ' ' + (VIEW_LBL[v] || '') + '</b><br>' +
       others + ' · ' + moneyText(F.yearly) + ' a year<br><small>' + fine + '</small>' + (opts.extraHTML ? opts.extraHTML : '');
@@ -241,27 +232,17 @@
 
   function fieldsHTML(opts) {
     opts = opts || {};
-    const band = opts.band;
     const view = opts.view || 'weekly';
-    const bands = opts.bands || (typeof PAY_BANDS !== 'undefined' ? PAY_BANDS : []);
-    const labelOf = opts.bandLabel || (typeof bandLabel === 'function' ? bandLabel : (k => {
-      const b = bands[k];
-      return b ? ('$' + b[0].toLocaleString() + ' – $' + b[1].toLocaleString()) : '';
-    }));
-    const hasBand = Number.isInteger(band) && bands[band];
-    const optsHtml = '<option value=""' + (hasBand ? '' : ' selected') + '>Select your income</option>' +
-      bands.map((b, k) => '<option value="' + k + '"' + (hasBand && k === band ? ' selected' : '') + '>' + labelOf(k) + '</option>').join('');
+    const gross = opts.gross == null ? '' : String(opts.gross).replace(/[^0-9.]/g, '');
     const seg = ['weekly', 'fortnightly', 'monthly'].map(k =>
       '<button type="button" role="radio" data-v="' + k + '" aria-checked="' + (k === view ? 'true' : 'false') + '" onclick="incView(\'' + k + '\')">' + (k[0].toUpperCase() + k.slice(1)) + '</button>'
     ).join('');
     const title = opts.title ? ('<h2 id="h-income" style="margin-bottom:16px">' + opts.title + '</h2>') : '';
     return (
       '<div class="inc-fields">' + title +
-      '<div class="field" id="fd-band"><div class="inc-k" id="h-band">Yearly Pay</div><label for="inc_band" class="sr">Yearly Pay Before Tax</label>' +
-      '<div class="selw"><select id="inc_band" aria-describedby="m-band" onchange="incLive()">' + optsHtml + '</select></div>' +
-      '<div class="inc-exact" id="inc_exact_row" hidden><span class="inc-exact-lab">Exact Pay</span><span class="inc-exact-amt" id="inc_exact_amt"></span></div>' +
-      '<p class="msg" id="m-band">Pick the band your yearly pay (before tax) falls in. We then work out your take-home pay. <b>OR</b></p>' +
-      '<button type="button" class="btn primary compact" id="inc-paycalc" onclick="typeof ypPayCalcOpen===\'function\'&&ypPayCalcOpen()">Calculate Pay Here</button>' +
+      '<div class="field" id="fd-gross"><div class="inc-k" id="h-gross">Gross Salary</div><label for="inc_gross" class="sr">Gross Salary Per Year Before Tax</label>' +
+      '<div class="ctl money"><span class="cur">$</span><input id="inc_gross" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="m-gross" value="' + gross + '" oninput="incLive()"></div>' +
+      '<p class="msg" id="m-gross">Enter your yearly pay before tax, up to $200,000. We then work out your take-home pay.</p>' +
       '<div class="or" id="inc-pay-rule" aria-hidden="true"></div></div>' +
       '<div class="field" id="fd-pay">' +
       '<div class="inc-k" id="h-pay">Government Payments</div>' +
@@ -283,85 +264,6 @@
       '<div class="conv" id="inc_conv" aria-live="polite"></div>' +
       '</div></div>'
     );
-  }
-
-  function mountBand(sel) {
-    if (!sel || !sel.parentElement || sel.dataset.ypBandMounted) return;
-    const wrap = sel.parentElement;
-    sel.classList.add('band-native');
-    sel.setAttribute('aria-hidden', 'true');
-    sel.tabIndex = -1;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'inc_band_btn';
-    btn.className = 'band-btn ph';
-    btn.setAttribute('aria-haspopup', 'listbox');
-    btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-controls', 'inc_band_list');
-    btn.setAttribute('aria-describedby', 'm-band');
-    btn.setAttribute('aria-label', 'Yearly Pay');
-    const list = document.createElement('div');
-    list.id = 'inc_band_list';
-    list.className = 'band-list';
-    list.setAttribute('role', 'listbox');
-    list.setAttribute('aria-label', 'Yearly Pay');
-    list.hidden = true;
-    wrap.append(btn, list);
-    sel.dataset.ypBandMounted = '1';
-    let active = -1;
-    const opts = () => [...sel.options].filter(o => o.value !== '');
-    const chosen = () => sel.value !== '' && sel.selectedIndex >= 0 && !sel.options[sel.selectedIndex].disabled;
-    function paint() {
-      btn.textContent = chosen() ? sel.selectedOptions[0].textContent : 'Select your income';
-      btn.classList.toggle('ph', !chosen());
-      list.replaceChildren();
-      opts().forEach(o => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'band-opt';
-        b.id = 'inc_band_opt_' + o.value;
-        b.dataset.value = o.value;
-        b.textContent = o.textContent;
-        b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', sel.value === o.value ? 'true' : 'false');
-        b.tabIndex = -1;
-        b.addEventListener('click', () => choose(o.value));
-        list.appendChild(b);
-      });
-    }
-    function mark() {
-      [...list.children].forEach((el, i) => {
-        el.classList.toggle('on', i === active);
-        el.tabIndex = i === active ? 0 : -1;
-      });
-      if (list.children[active]) btn.setAttribute('aria-activedescendant', list.children[active].id);
-    }
-    function openList(focus) {
-      paint();
-      list.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
-      const cur = opts().findIndex(o => o.value === sel.value);
-      active = cur >= 0 ? cur : 0;
-      mark();
-      if (focus && list.children[active]) list.children[active].focus();
-    }
-    function closeList(back) {
-      list.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-      btn.removeAttribute('aria-activedescendant');
-      active = -1;
-      if (back) btn.focus();
-    }
-    function choose(value) {
-      sel.value = String(value);
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      paint();
-      closeList(true);
-    }
-    btn.addEventListener('click', () => list.hidden ? openList(true) : closeList(true));
-    document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) closeList(false); });
-    sel.addEventListener('change', paint);
-    paint();
   }
 
   injectCss();
@@ -547,7 +449,7 @@
         b = document.getElementById('yp-budget-css').textContent;
         n = document.getElementById('yp-bills-css').textContent;
       } catch (_) { return false; }
-      const rules = (src, keep) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
+      const rules = (src, keep) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:is\(#sheet\.yp-budget-sheet, \.yp-b-feed-form\)/g, '#sheet.yp-budget-sheet').replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => {
         const parts = sel.split(',').map(s => s.trim()).filter(s => s && keep(s)).map(s => s.replace(/^#sheet\.yp-budget-sheet\s+/, '.ypb '));
         return parts.length ? parts.join(',') + '{' + body + '}' : '';
       });
@@ -618,6 +520,7 @@
       closeSheet();
       paint();
       try { if (typeof incLive === 'function') incLive(); } catch (e) {}
+      try { const f = document.getElementById('yp-feed'); if (f && typeof ypSyncFeed === 'function') { f.dataset.key = ''; ypSyncFeed(); } } catch (e) {}
     }
     function openSheet(key) {
       if (!css()) return;
@@ -731,7 +634,6 @@
   root.ypIncomeConvHTML = convHTML;
   root.ypIncomeSharedConvHTML = sharedConvHTML;
   root.ypIncomeFieldsHTML = fieldsHTML;
-  root.ypIncomeMountBand = mountBand;
   root.ypFlowShareCalc = shareCalc;
   root.ypIncomeEnsurePayRows = ypIncomeEnsurePayRows;
   root.ypIncomePayList = ypIncomePayList;
