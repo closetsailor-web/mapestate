@@ -2708,8 +2708,8 @@ function ypIncomeFeedRender(mount){
  if(at&&typeof ypIncomePayEdit==='function'){const box=document.createElement('div');box.className='yp-b-feed-form'+(ypIncFeed.src==='add'?'':' yp-b-add-item');box.id='yp-money-income-src-form';at.replaceWith(box);
   ypIncomePayEdit(ypIncFeed.src==='add'?'new:pay':ypIncFeed.src,{el:box,done:saved=>{ypIncFeed.src=null;if(saved){const f=document.getElementById('yp-feed');if(f)f.dataset.key='';ypSyncFeed();}else ypIncomeFeedRender(mount);}});}
  else ypIncFeed.src=null;
- /* Your Week totals: the shared Real Life Income summary rows (Total Income, Total Expenses, Potential Savings). */
- const wk=document.createElement('div');wk.innerHTML='<h3 class="yp-own-head-label">Your Week</h3>'+ypRealWeekRingHTML({periodFigures:ypRealLifePeriodFigures(period),period,money:fm})+'<p class="yp-feed-note">Totals update when you change a source.</p>';
+ /* Your Week: the Pay Calculator's own summary block (ring, Gross Pay, Income Tax, Medicare, Employer Super, Estimated Take-Home Pay, legend) for the player's salary, in the grey box, for the chosen period. */
+ const wk=document.createElement('div');wk.innerHTML='<h3 class="yp-own-head-label">Your Week</h3>'+ypPayCalcSummaryFor(F.grossYr,period,{box:true})+'<p class="yp-feed-note">Totals update when you change a source.</p>';
  sheet.appendChild(wk);
  if(typeof ypFeedFocusForm==='function')ypFeedFocusForm(mount);
 }

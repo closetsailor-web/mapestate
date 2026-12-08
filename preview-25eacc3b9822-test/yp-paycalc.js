@@ -437,9 +437,9 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 }
 
 
-/* Money feed Your Week: the Pay Calculator summary box (same grey panel as .yp-pc-one) around the shared ring-plus-rows block. */
+/* Money feed Your Week: the Pay Calculator summary box (same grey panel as .yp-pc-one) around the shared summary block. */
 .yp-pc-embed.yp-rw-box{display:block;background:#f4f7fb;border:1px solid #dfe5ef;border-radius:18px;padding:10px;margin:0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take.neg .lbl,:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take.neg .amt{color:#b8410a}
+:is(#yp-paycalc, .yp-pc-embed).yp-rw-box .yp-pc-take .amt{font-size:18px}
 /* Money feed Edit Salary: the mock-up's live take-home preview box. */
 #yp-money-income .yp-inc-preview{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#f4f7fb;border:1px solid #dfe5ef;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#3d4a63}
 #yp-money-income .yp-inc-preview b{font-weight:700;color:#1e40af}
@@ -681,27 +681,6 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
       total: { label: 'Estimated Take-Home Pay', value: fmtMoney(sl.takeHome) },
       legend: [{ cls: 'p', label: 'Pay' }, { cls: 't', label: 'Tax' }, { cls: 'm', label: 'Medicare' }] });
   }
-  /* Money feed Your Week: the same ring-plus-rows block for the shared real-life weekly figures, shown for one period.
-     Ring = expenses and savings split of income (all expenses when spending is more than income). o = { incomeWk, expensesWk, leftWk, period, money(n) } */
-  function ypRealWeekRingHTML(o) {
-    css();
-    const per = { fortnightly: 'A Fortnight', monthly: 'A Month' }[o.period] || 'A Week';
-    /* Figures come ready for the period from the shared ypRealLifePeriodFigures (map-preview.js). */
-    const pf = o.periodFigures || {};
-    const inc = Math.round(+pf.income || 0), exp = Math.round(+pf.expenses || 0), left = Math.round(+pf.left || 0);
-    const money = o.money || (n => '$' + Math.round(n).toLocaleString('en-AU'));
-    const neg = left < 0;
-    const ring = neg || !(inc > 0) ? ringSvg([{ n: exp > 0 ? 1 : 0, color: '#b8410a' }]) : ringSvg([{ n: exp, color: '#b8410a' }, { n: left, color: '#1557c0' }]);
-    return '<div class="yp-pc-embed yp-rw-box">' + ypRingRowsHTML({
-      ring,
-      rows: [
-        { label: 'Total Income', value: money(inc) + ' ' + per, cls: 'super' },
-        { label: 'Total Expenses', value: money(exp) + ' ' + per, cls: 'tax' }
-      ],
-      total: { label: 'Potential Savings', value: (neg ? '\u2212 ' : '') + money(Math.abs(left)) + ' ' + per, cls: neg ? 'neg' : '' },
-      legend: [{ cls: 't', label: 'Expenses' }, { cls: 'p', label: 'Savings' }]
-    }) + '</div>';
-  }
   /* Take-home of a yearly gross for one period, from the same slice the summary shows (rounded to the dollar). */
   function ypPayCalcTakeHome(yearlyGross, period) {
     const r = ypPayCalc({ yearlyGross: Math.max(0, +yearlyGross || 0) });
@@ -709,13 +688,13 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     const sl = r ? (r[key] || r.weekly) : null;
     return sl ? Math.round(+sl.takeHome || 0) : 0;
   }
-  /* Feed card: the same summary for a typed yearly gross, for one period (weekly, fortnightly, monthly). */
-  function ypPayCalcSummaryFor(yearlyGross, period) {
+  /* Feed card: the same summary for a typed yearly gross, for one period (weekly, fortnightly, monthly). opts.box wraps it in the grey panel. */
+  function ypPayCalcSummaryFor(yearlyGross, period, opts) {
     css();
     const r = ypPayCalc({ yearlyGross: Math.max(0, +yearlyGross || 0) });
     const key = { week: 'weekly', fortnight: 'fortnightly', month: 'monthly' }[period] || period || 'weekly';
     const sl = r ? (r[key] || r.weekly) : null;
-    return '<div class="yp-pc-embed">' + ypPayCalcSummaryHTML(r, sl, { ids: false }) + '</div>';
+    return '<div class="yp-pc-embed' + (opts && opts.box ? ' yp-rw-box' : '') + '">' + ypPayCalcSummaryHTML(r, sl, { ids: false }) + '</div>';
   }
 
   function paint() {
@@ -987,7 +966,6 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
   root.ypPayCalcSetPay = ypPayCalcSetPay;
   root.ypPayCalcSummaryHTML = ypPayCalcSummaryHTML;
   root.ypPayCalcSummaryFor = ypPayCalcSummaryFor;
-  root.ypRealWeekRingHTML = ypRealWeekRingHTML;
   root.ypPayCalcTakeHome = ypPayCalcTakeHome;
   root.ypPayCalcApplyToIncome = ypPayCalcApplyToIncome;
   root.ypPayCalcOpen = ypPayCalcOpen;
