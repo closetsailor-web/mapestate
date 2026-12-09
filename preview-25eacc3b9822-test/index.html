@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates241";
+window.YP_BUILD="dates242";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1771,7 +1771,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates241"></script>
+<script src="yp-budget.js?v=dates242"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -2215,12 +2215,8 @@ const openPrice=id=>value(id);/* one price everywhere: never-sold lots sell at c
    Published averages: NSW $1,390 (2024-25), Victoria $2,017, Adelaide $2,387, Perth about $1,484, Darwin $2,014, ACT houses $3,718 and units $2,142 (2026-27) (checkrate.com.au, 'Average Council Rates in Australia 2026', Nov 2026).
    Councils charge land value x a rate in the dollar, or a minimum rate if that is higher (for example a $1,313.55 minimum, Tweed Shire Council 2026-27; about $1,373 in Queensland), so rates rise with value.
    Units sit lower: ACT units pay about 58% of a house. Game rule: a share of the property value kept between a minimum and a maximum, shown weekly. */
-const COUNCIL_RATES={house:{pct:.0028,min:1400,max:3700},unit:{pct:.0016,min:1200,max:2150}};
-const ratesYrFor=(v,kind)=>{const R=COUNCIL_RATES[kind]||COUNCIL_RATES.house;return Math.round(Math.min(R.max,Math.max(R.min,(+v||0)*R.pct)));};
-function ratesYr(id){const l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1;
-  if(comm)return 0;/* commercial keeps rates inside its bundled outgoings (see holdYr) */
-  if(l.type==='vacant'&&!d)return Math.round(ratesYrFor(value(id),'house')*.8);
-  return Math.round(ratesYrFor(value(id)/units,l.type==='unit'||d?'unit':'house')*units**.8);}
+const COUNCIL_RATES_YR=3300;/* flat council rates per property a year (commercial keeps rates in its bundled outgoings) */
+function ratesYr(id){const l=lot(id),p=propOf(id),d=p&&p.dev;return isComm(l.type)||(d&&d.kind!=='units')?0:COUNCIL_RATES_YR;}
 const ratesWk=id=>ratesYr(id)/52;
 function holdYr(id){const P=P_(id),v=value(id),l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1;
   if(l.type==='vacant'&&!d)return ratesYr(id)/*land-only rates*/;
@@ -4338,17 +4334,17 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates241"></script>
-<script src="yp-income-form.js?v=dates241"></script>
-<script src="map-preview.js?v=dates241"></script>
-<script src="player-market.js?v=dates241"></script>
-<script src="car-yard.js?v=dates241"></script>
-<script src="overture-layer.js?v=dates241"></script>
-<script src="yp-notify.js?v=dates241"></script>
-<script src="yp-career.js?v=dates241"></script>
-<script src="yp-skills.js?v=dates241"></script>
-<script src="yp-workexp.js?v=dates241"></script>
-<script src="yp-education.js?v=dates241"></script>
-<script src="yp-certs.js?v=dates241"></script>
+<script src="yp-paycalc.js?v=dates242"></script>
+<script src="yp-income-form.js?v=dates242"></script>
+<script src="map-preview.js?v=dates242"></script>
+<script src="player-market.js?v=dates242"></script>
+<script src="car-yard.js?v=dates242"></script>
+<script src="overture-layer.js?v=dates242"></script>
+<script src="yp-notify.js?v=dates242"></script>
+<script src="yp-career.js?v=dates242"></script>
+<script src="yp-skills.js?v=dates242"></script>
+<script src="yp-workexp.js?v=dates242"></script>
+<script src="yp-education.js?v=dates242"></script>
+<script src="yp-certs.js?v=dates242"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
