@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates240";
+window.YP_BUILD="dates241";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1771,7 +1771,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates240"></script>
+<script src="yp-budget.js?v=dates241"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -1820,11 +1820,11 @@ const BEDM={house:{2:.85,3:1,4:1.17,5:1.30},unit:{1:.76,2:1,3:1.22}};
 const bedM=l=>l&&l.beds&&l.type!=='vacant'?((BEDM[l.type==='unit'?'unit':'house']||{})[l.beds]||1):1;
 const REGP={};const regProf=k=>REGP[k]||(REGP[k]=(()=>{const r=REGIONS[k]||REGIONS.regional;return{...PROFILES[r.base],house:r.house,unit:r.unit,houseRent:r.houseRent,unitRent:r.unitRent,region:k};})());
 const PROFILES={
- bundaberg:{water:680/*EST water access charge $/yr*/,label:'Marlinvale QLD',house:703000,unit:495000,houseRent:524,unitRent:379,land:299000,growth:.145,comm:350,da:{house:1355,units:7385,shop:8675},rates:2300,ins:{house:1600,unit:1000},nq:false},
- mackay:{water:720/*EST water access charge $/yr*/,label:'Mackay QLD',house:613343,unit:416646,houseRent:567,unitRent:448,land:264000/*EST*/,growth:.0197,comm:330,da:{house:1355,units:7385,shop:8675}/*EST = Bundaberg*/,rates:2400,ins:{house:3000,unit:1800},nq:true},
- cairns:{water:560/*EST water access charge $/yr*/,label:'Cairns QLD',house:779000,unit:505000,houseRent:731,unitRent:536,land:335000/*EST*/,growth:.145,comm:600,da:{house:1135,units:6250,shop:4825},rates:2500,ins:{house:3200,unit:1900},nq:true},
- brisbane:{water:780/*EST water access charge $/yr*/,label:'Brisbane QLD',house:1240000,unit:815000,houseRent:700,unitRent:650/*EST*/,land:533000/*EST*/,growth:.143,comm:700/*EST*/,da:{house:2400,units:15150,shop:8850},rates:2800,ins:{house:1800,unit:1100},nq:false},
- agnes:{water:700/*EST water access charge $/yr*/,label:'Agnes Water QLD',house:920371,unit:522945,houseRent:670,unitRent:564,land:396000/*EST*/,growth:.0283,comm:300/*EST*/,da:{house:1084,units:7924,shop:4853},rates:2300,ins:{house:2200,unit:1300},nq:false}};
+ bundaberg:{water:680/*EST water access charge $/yr*/,label:'Marlinvale QLD',house:703000,unit:495000,houseRent:524,unitRent:379,land:299000,growth:.145,comm:350,da:{house:1355,units:7385,shop:8675},ins:{house:1600,unit:1000},nq:false},
+ mackay:{water:720/*EST water access charge $/yr*/,label:'Mackay QLD',house:613343,unit:416646,houseRent:567,unitRent:448,land:264000/*EST*/,growth:.0197,comm:330,da:{house:1355,units:7385,shop:8675}/*EST = Bundaberg*/,ins:{house:3000,unit:1800},nq:true},
+ cairns:{water:560/*EST water access charge $/yr*/,label:'Cairns QLD',house:779000,unit:505000,houseRent:731,unitRent:536,land:335000/*EST*/,growth:.145,comm:600,da:{house:1135,units:6250,shop:4825},ins:{house:3200,unit:1900},nq:true},
+ brisbane:{water:780/*EST water access charge $/yr*/,label:'Brisbane QLD',house:1240000,unit:815000,houseRent:700,unitRent:650/*EST*/,land:533000/*EST*/,growth:.143,comm:700/*EST*/,da:{house:2400,units:15150,shop:8850},ins:{house:1800,unit:1100},nq:false},
+ agnes:{water:700/*EST water access charge $/yr*/,label:'Agnes Water QLD',house:920371,unit:522945,houseRent:670,unitRent:564,land:396000/*EST*/,growth:.0283,comm:300/*EST*/,da:{house:1084,units:7924,shop:4853},ins:{house:2200,unit:1300},nq:false}};
 /* REAL Bundaberg Region suburbs (houses, last 12 months). Source: Microburbs suburb reports ("Market data updated October 2026"),
    https://www.microburbs.com.au/suburb-reports-lite/<slug>-qld-4670 — accessed 24 Oct 2026. See REAL-FIGURES.md. Lat/lon = approx. suburb centre (for map placement only).
    sales/rl = number of sales / rental listings behind the median (small samples flagged in-game). */
@@ -2210,19 +2210,31 @@ function weeklyRent(id){{const q=propOf(id);if(q&&q.occ)return 0;}if((p=>p&&p.su
   const wp=waterPrem(l).p,R=l.type!=='unit'&&realOf(l);return Math.round((R?R.rent:l.type==='unit'?P.unitRent:P.houseRent)*bedM(l)*(v/(1+wp)/bedM(l)/(R?R.med:l.type==='unit'?P.unit:P.house))**.8*(1+wp*WATER.rentShare)/5)*5;}
 /* Opening release price = last year's value (value ÷ (1 + real 12-month growth for that city)). GAME mechanic tied to real growth data. */
 const openPrice=id=>value(id);/* one price everywhere: never-sold lots sell at current value (same as listing cards) */
+/* Council rates (GAME rule, one shared function and one constant). Real-life basis, Australian councils 2025-26 and 2026-27:
+   a typical house pays about $1,500 to $4,000 a year (Landmark Valuations, 'Council Rates by Capital City 2025-26', Jul 2026).
+   Published averages: NSW $1,390 (2024-25), Victoria $2,017, Adelaide $2,387, Perth about $1,484, Darwin $2,014, ACT houses $3,718 and units $2,142 (2026-27) (checkrate.com.au, 'Average Council Rates in Australia 2026', Nov 2026).
+   Councils charge land value x a rate in the dollar, or a minimum rate if that is higher (for example a $1,313.55 minimum, Tweed Shire Council 2026-27; about $1,373 in Queensland), so rates rise with value.
+   Units sit lower: ACT units pay about 58% of a house. Game rule: a share of the property value kept between a minimum and a maximum, shown weekly. */
+const COUNCIL_RATES={house:{pct:.0028,min:1400,max:3700},unit:{pct:.0016,min:1200,max:2150}};
+const ratesYrFor=(v,kind)=>{const R=COUNCIL_RATES[kind]||COUNCIL_RATES.house;return Math.round(Math.min(R.max,Math.max(R.min,(+v||0)*R.pct)));};
+function ratesYr(id){const l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1;
+  if(comm)return 0;/* commercial keeps rates inside its bundled outgoings (see holdYr) */
+  if(l.type==='vacant'&&!d)return Math.round(ratesYrFor(value(id),'house')*.8);
+  return Math.round(ratesYrFor(value(id)/units,l.type==='unit'||d?'unit':'house')*units**.8);}
+const ratesWk=id=>ratesYr(id)/52;
 function holdYr(id){const P=P_(id),v=value(id),l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1;
-  if(l.type==='vacant'&&!d)return P.rates*.8/*EST land-only rates*/;
+  if(l.type==='vacant'&&!d)return ratesYr(id)/*land-only rates*/;
   if(comm)return v*.009/*EST commercial rates+outgoings*/+(p&&p.insTo>G.week?0:insYr(id));
-  return P.rates*units**.8+P.water*units**.8+(p&&p.insTo>G.week?0:insYr(id))+v*.005/*EST maintenance 0.5%/yr*/;}
+  return ratesYr(id)+P.water*units**.8+(p&&p.insTo>G.week?0:insYr(id))+v*.005/*EST maintenance 0.5%/yr*/;}
 const holdWk=id=>holdYr(id)/52;
 const VACANCY_WKS=2; // EST allowance: ~2 weeks/yr (regional QLD vacancy ~1–2%, SQM 2026)
 function costItems(id){const P=P_(id),v=value(id),l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1,rent=weeklyRent(id),wk=x=>x/52;
-  if(l.type==='vacant'&&!d)return[['Council rates (property)',wk(P.rates*.8)]];
+  if(l.type==='vacant'&&!d)return[['Council rates (property)',wk(ratesYr(id))]];
   if(comm)return[['Rates & outgoings (commercial, EST 0.9%)',wk(v*.009)],['Property insurance',p&&p.insTo>G.week?0:wk(insYr(id)),p&&p.insTo>G.week?'prepaid until '+gdate(p.insTo):''],['Property management '+(mgmt(id)*100)+'%',rent*mgmt(id)],['Vacancy allowance ('+VACANCY_WKS+' wks/yr)',rent*VACANCY_WKS/52]];
-  return[['Council rates',wk(P.rates*units**.8)],['Water access charge',wk(P.water*units**.8)],['Property insurance',p&&p.insTo>G.week?0:wk(insYr(id)),p&&p.insTo>G.week?'prepaid until '+gdate(p.insTo):''],['Maintenance (0.5% of value/yr)',wk(v*.005)],['Property management '+(mgmt(id)*100)+'%',rent*mgmt(id)],['Vacancy allowance ('+VACANCY_WKS+' wks/yr)',rent*VACANCY_WKS/52]];}
+  return[['Council rates',wk(ratesYr(id))],['Water access charge',wk(P.water*units**.8)],['Property insurance',p&&p.insTo>G.week?0:wk(insYr(id)),p&&p.insTo>G.week?'prepaid until '+gdate(p.insTo):''],['Maintenance (0.5% of value/yr)',wk(v*.005)],['Property management '+(mgmt(id)*100)+'%',rent*mgmt(id)],['Vacancy allowance ('+VACANCY_WKS+' wks/yr)',rent*VACANCY_WKS/52]];}
 function costTable(id,repay){const it=costItems(id),rent=weeklyRent(id),tot=it.reduce((a,x)=>a+x[1],0),p=propOf(id),biz=p&&p.dev&&p.dev.biz&&p.dev.stage==='done'?bizProfit(p.dev):0,prot=p&&p.prot?protFee(p.prot):0,net=rent+biz-tot-(repay||0)-prot;
   const r=(k,v,c,n)=>`<tr><td>${k}${n?` <small>(${n})</small>`:''}</td><td style="text-align:right;${c||''}">${v<0?'−':''}${fmt(Math.abs(v))}</td></tr>`;
-  return `<details><summary>Weekly figures: rent ${fmt(rent)}, costs ${fmt(tot)}, net ${cfTxt(net)}</summary><table style="width:100%;font-size:12.5px">${r('Rent (NPC tenant)',rent,'color:#1a478a')}${biz?r('Business trading profit',biz,'color:#1a478a'):''}${it.map(x=>r('− '+x[0],-x[1],'',x[2])).join('')}${repay?r('− Loan repayment',-repay):''}${prot?r('− Protection-price fee',-prot):''}${r('<b>Net weekly cash flow (expected)</b>',net,'font-weight:700;color:'+(net>=0?'#1a478a':'#c0672b'))}</table><small>Rates/water: council averages for ${P_(id).label} (EST). Property insurance is an illustrative game model, not an insurance quote: assumed rebuilding cost $2,500/m² × 0.005 a year, building only. No contents, GST or duty.</small></details>`;}
+  return `<details><summary>Weekly figures: rent ${fmt(rent)}, costs ${fmt(tot)}, net ${cfTxt(net)}</summary><table style="width:100%;font-size:12.5px">${r('Rent (NPC tenant)',rent,'color:#1a478a')}${biz?r('Business trading profit',biz,'color:#1a478a'):''}${it.map(x=>r('− '+x[0],-x[1],'',x[2])).join('')}${repay?r('− Loan repayment',-repay):''}${prot?r('− Protection-price fee',-prot):''}${r('<b>Net weekly cash flow (expected)</b>',net,'font-weight:700;color:'+(net>=0?'#1a478a':'#c0672b'))}</table><small>Council rates: a share of the property's value, kept between a minimum and a maximum (EST). Water: council averages for ${P_(id).label} (EST). Property insurance is an illustrative game model, not an insurance quote: assumed rebuilding cost $2,500/m² × 0.005 a year, building only. No contents, GST or duty.</small></details>`;}
 const mgmt=id=>{const p=propOf(id),d=p&&p.dev,comm=isComm(lot(id).type)||(d&&d.kind!=='units');return comm?CFG.pmFeeComm:CFG.pmFee;};
 function bizProfit(d){const b=BIZ[d.biz],T=d.turn,tier=b.tiers.find(t=>T<=t[0])||b.tiers[b.tiers.length-1];return(T*(1-tier[2])+T*tier[4]/*own premises: rent paid to yourself*/)/52;}
 function cashflow(id,repay){const p=propOf(id),d=p&&p.dev;let inc=weeklyRent(id)*(1-mgmt(id)-VACANCY_WKS/52);if(d&&d.biz&&d.stage==='done')inc+=bizProfit(d);
@@ -4326,17 +4338,17 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates240"></script>
-<script src="yp-income-form.js?v=dates240"></script>
-<script src="map-preview.js?v=dates240"></script>
-<script src="player-market.js?v=dates240"></script>
-<script src="car-yard.js?v=dates240"></script>
-<script src="overture-layer.js?v=dates240"></script>
-<script src="yp-notify.js?v=dates240"></script>
-<script src="yp-career.js?v=dates240"></script>
-<script src="yp-skills.js?v=dates240"></script>
-<script src="yp-workexp.js?v=dates240"></script>
-<script src="yp-education.js?v=dates240"></script>
-<script src="yp-certs.js?v=dates240"></script>
+<script src="yp-paycalc.js?v=dates241"></script>
+<script src="yp-income-form.js?v=dates241"></script>
+<script src="map-preview.js?v=dates241"></script>
+<script src="player-market.js?v=dates241"></script>
+<script src="car-yard.js?v=dates241"></script>
+<script src="overture-layer.js?v=dates241"></script>
+<script src="yp-notify.js?v=dates241"></script>
+<script src="yp-career.js?v=dates241"></script>
+<script src="yp-skills.js?v=dates241"></script>
+<script src="yp-workexp.js?v=dates241"></script>
+<script src="yp-education.js?v=dates241"></script>
+<script src="yp-certs.js?v=dates241"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
