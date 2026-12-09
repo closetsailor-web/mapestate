@@ -56,7 +56,7 @@
     if (boundary && !m.getSource('ypb-boundary')) m.addSource('ypb-boundary', {type: 'geojson', data: boundary});
     const layers = [
       {id: 'ypb-quarantine-fill', type: 'fill', source: 'ypb-quarantine', paint: {'fill-color': '#8b95a8', 'fill-opacity': 0.45}},
-      {id: 'ypb-fill', type: 'fill', source: 'ypb-buildings', paint: {'fill-color': ['match', ['get', 'tone'], 'home', '#e07a2f', 'trade', '#1f7a6b', 'other', '#c4a35a', 'none', '#d5dbe3', '#d5dbe3'], 'fill-opacity': 0.78}},
+      {id: 'ypb-fill', type: 'fill', source: 'ypb-buildings', paint: {'fill-color': ['match', ['coalesce', ['get', 'ub'], ''], 'U', '#d6285c', 'T', '#8e5bd1', 'C', '#1f7a6b', ['match', ['get', 'tone'], 'home', '#e07a2f', 'trade', '#1f7a6b', 'other', '#c4a35a', 'none', '#d5dbe3', '#d5dbe3']], 'fill-opacity': 0.78}},
       {id: 'ypb-line', type: 'line', source: 'ypb-buildings', paint: {'line-color': '#7a3410', 'line-width': 1.4}},
       {id: 'ypb-selected-fill', type: 'fill', source: 'ypb-selected', paint: {'fill-color': '#1a6fff', 'fill-opacity': 0.5}},
       {id: 'ypb-selected-halo', type: 'line', source: 'ypb-selected', paint: {'line-color': '#ffffff', 'line-width': 0, 'line-opacity': 0}},
@@ -103,7 +103,10 @@
     }
     const collections = await Promise.all(hits.map(chunk => fetch('data/chunks/' + chunk.id + '.json?v=prices1').then(response => response.json())));
     if (here !== token || !map()) return;
-    const features = collections.flatMap(collection => collection.features || []);
+    if (window.ypUnits && window.ypUnits.ready) { try { await window.ypUnits.ready; } catch (e) {} }
+    if (here !== token || !map()) return;
+    let features = collections.flatMap(collection => collection.features || []);
+    if (window.ypUnits) { try { features = window.ypUnits.decorate(features); } catch (e) { console.warn('ypUnits.decorate', e); } }
     parts = {
       adopted: {type: 'FeatureCollection', features: features.filter(feature => feature.properties && feature.properties.adopted)},
       held: {type: 'FeatureCollection', features: features.filter(feature => !(feature.properties && feature.properties.adopted))}
@@ -215,8 +218,10 @@
     const m = map();
     if (!m) return;
     const fill = linked ? {'fill-color':'#1a6fff','fill-opacity':0.55} : {'fill-color':'#1a6fff','fill-opacity':0.5};
-    const halo = linked ? {'line-color':'#ffffff','line-width':8,'line-opacity':0.95} : {'line-color':'#ffffff','line-width':0,'line-opacity':0};
-    const line = linked ? {'line-color':'#ff6a00','line-width':4} : {'line-color':'#0b2545','line-width':3};
+    let halo = linked ? {'line-color':'#ffffff','line-width':8,'line-opacity':0.95} : {'line-color':'#ffffff','line-width':0,'line-opacity':0};
+    let line = linked ? {'line-color':'#ff6a00','line-width':4} : {'line-color':'#0b2545','line-width':3};
+    const unit = !!(selected && selected.properties && selected.properties.ub === 'U');
+    if (unit) { fill['fill-opacity'] = 0; halo = {'line-color':'#ffffff','line-width':7,'line-opacity':0.9}; line = {'line-color':'#0b2545','line-width':3.5}; }
     const set = (layer, props) => {
       if (!m.getLayer(layer)) return;
       for (const [k,v] of Object.entries(props)) { try { m.setPaintProperty(layer, k, v); } catch (e) {} }
@@ -262,6 +267,12 @@
     syncSelMarker();
   }
   function openPopup(feature){
+    if (window.ypUnits) {
+      let handled = null;
+      try { handled = window.ypUnits.tap(feature); } catch (e) { console.warn('ypUnits.tap', e); }
+      if (handled === true) { selectFeature(feature); return; }
+      if (handled && handled.properties) feature = handled;
+    }
     const props = feature && feature.properties || {};
     selectFeature(feature);
     document.getElementById('yp-building')?.remove();
@@ -343,7 +354,7 @@
     const adopted = hits.find(hit => hit.layer && hit.layer.id === 'ypb-fill');
     const hit = adopted || hits[0];
     if (!hit) return;
-    const full = parts && parts.adopted.features.find(feature => feature.properties.gameId && feature.properties.gameId === hit.properties.gameId);
+    const full = parts && ((hit.properties.ubKey && parts.adopted.features.find(feature => feature.properties.ubKey === hit.properties.ubKey)) || parts.adopted.features.find(feature => feature.properties.gameId && feature.properties.gameId === hit.properties.gameId));
     const held = !full && parts && parts.held.features.find(feature => feature.properties.gersId === hit.properties.gersId);
     openPopup(full || held || hit);
   }

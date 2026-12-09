@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates248";
+window.YP_BUILD="dates249";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1771,7 +1771,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates248"></script>
+<script src="yp-budget.js?v=dates249"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -1936,7 +1936,7 @@ const NOTIF_TYPES={
  vacancy:{icon:'door',col:'#d95a06',label:'Tenant leaving / vacancy'},repay:{icon:'bank',col:'#475569',label:'Loan repayments & rates'},settled:{icon:'key',col:'#f47b20',label:'Settlement complete'},
  dev:{icon:'crane',col:'#084cb2',label:'Development milestone'},release:{icon:'route',col:'#0f4aa3',label:'New land release'},outbid:{icon:'alert',col:'#dc6f26',label:'Rival activity'},
  maint:{icon:'alert',col:'#d95a06',label:'Maintenance'},billDue:{icon:'bell',col:'#b8410a',label:'Bill Due'},regoDue:{icon:'car',col:'#b8410a',label:'Rego Due'},houseSettling:{icon:'key',col:'#0b2545',label:'House Settling'},houseSettled:{icon:'key',col:'#f47b20',label:'House Settled'},rentalApproved:{icon:'dollar',col:'#164ea3',label:'Rental Approved'},financeApproved:{icon:'bank',col:'#0b2545',label:'Finance Approved'},info:{icon:'bell',col:'#64748b',label:'Update'}};
-function ypNotifMsgHtml(msg){return String(esc(msg)).replace(/Property ID: ([A-Z]{3}-\d{4})/g,function(_,code){return 'Property ID: <button type="button" class="yp-notif-pid">'+esc(code)+'</button>';});}
+function ypNotifMsgHtml(msg){return String(esc(msg)).replace(/Property ID: ([A-Z]{3}-\d{4}(?:-\d{1,4})?)/g,function(_,code){return 'Property ID: <button type="button" class="yp-notif-pid">'+esc(code)+'</button>';});}
 function notify(type,msg,id,quiet){if(!NOTIF_TYPES[type])type='info';G.notifs=G.notifs||[];G.notifs.unshift({type,msg:String(msg).replace(EMO_RE,'').trim(),id:id||null,w:G.week,t:Date.now(),read:false});if(G.notifs.length>150)G.notifs.length=150;badge();if(!quiet)toast(msg);}
 function badge(){const b=document.getElementById('badge');if(!b)return;const n=(G.notifs||[]).filter(x=>!x.read).length;b.textContent=n>9?'9+':n;b.style.display=n?'grid':'none';}
 function openNotif(i){const n=G.notifs[i];n.read=true;save();badge();if(n.id&&lot(n.id))goMine(n.id);else UI.notifs();}
@@ -4334,17 +4334,18 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates248"></script>
-<script src="yp-income-form.js?v=dates248"></script>
-<script src="map-preview.js?v=dates248"></script>
-<script src="player-market.js?v=dates248"></script>
-<script src="car-yard.js?v=dates248"></script>
-<script src="overture-layer.js?v=dates248"></script>
-<script src="yp-notify.js?v=dates248"></script>
-<script src="yp-career.js?v=dates248"></script>
-<script src="yp-skills.js?v=dates248"></script>
-<script src="yp-workexp.js?v=dates248"></script>
-<script src="yp-education.js?v=dates248"></script>
-<script src="yp-certs.js?v=dates248"></script>
+<script src="yp-paycalc.js?v=dates249"></script>
+<script src="yp-income-form.js?v=dates249"></script>
+<script src="map-preview.js?v=dates249"></script>
+<script src="player-market.js?v=dates249"></script>
+<script src="car-yard.js?v=dates249"></script>
+<script src="yp-units.js?v=dates249"></script>
+<script src="overture-layer.js?v=dates249"></script>
+<script src="yp-notify.js?v=dates249"></script>
+<script src="yp-career.js?v=dates249"></script>
+<script src="yp-skills.js?v=dates249"></script>
+<script src="yp-workexp.js?v=dates249"></script>
+<script src="yp-education.js?v=dates249"></script>
+<script src="yp-certs.js?v=dates249"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
