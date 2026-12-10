@@ -67,6 +67,7 @@ const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const YP_BUDGET_CATS = [
   { id:'housing', name:'Housing', icon:'home', color:'c-blue', items:[
     { id:'rent', name:'Rent', icon:'home' },
+    { id:'room-share', name:'Room Share', icon:'home' },
     { id:'mortgage', name:'Mortgage', icon:'home' },
     { id:'council-rates', name:'Council Rates', icon:'doc', period:'year' },
     { id:'strata-fees', name:'Strata Fees', icon:'doc' },
@@ -402,7 +403,29 @@ function ensureSavingsTop(ex){
   grp.items = top.concat(grp.items);
   return ex;
 }
-function ensureFixedLines(ex){ return ensureSavingsTop(ensureHousingRent(ex)); }
+/* Real-life only: keep Room Share in Housing, straight after Rent, at $0 for existing saves, unless the player deleted it. */
+function ensureHousingRoomShare(ex){
+  if(!ex || !Array.isArray(ex.groups)) return ex;
+  const housing = ex.groups.find(g=>g && g.id==='housing');
+  if(!housing) return ex;
+  housing.items = Array.isArray(housing.items) ? housing.items : [];
+  const deleted = Array.isArray(ex.deleted) ? ex.deleted : [];
+  if(housing.items.some(it=>it && (it.id==='room-share' || String(it.name||'').trim().toLowerCase()==='room share'))) return ex;
+  if(deleted.includes('room-share')) return ex;
+  const rentIdx = housing.items.findIndex(it=>it && it.id==='rent');
+  housing.items.splice(rentIdx+1, 0, {
+    id: 'room-share',
+    billKey: 'room-share',
+    name: 'Room Share',
+    icon: 'home',
+    amount: 0,
+    period: 'week',
+    custom: false
+  });
+  return ex;
+}
+
+function ensureFixedLines(ex){ return ensureSavingsTop(ensureHousingRoomShare(ensureHousingRent(ex))); }
 
 function ypBudgetMigrateEx(rawEx, fallbackMonthlyExp){
   if(rawEx && rawEx.v === 2 && Array.isArray(rawEx.groups)){

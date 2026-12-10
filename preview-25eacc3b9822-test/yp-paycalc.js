@@ -5,9 +5,7 @@
  * Weekly and Daily.
  *
  * Update YP_PAYCALC_RATES each 1 July from the ATO pages linked below.
- * Real-life take-home (Reality Check, Real Life Income, Real Week) reads this engine.
- * In-game pay still uses the older helpers in index.html (incomeTax, lito,
- * taxNet, medicare, netIncome).
+ * Take-home pay on every screen, real or game, reads this engine.
  */
 (function (root) {
   'use strict';
@@ -528,7 +526,6 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
   function playerBand() {
     const inc = (typeof INC === 'function' && INC()) || {};
     if (Number.isInteger(inc.band) && bandList()[inc.band]) return inc.band;
-    if (typeof BAND_DEFAULT === 'number') return BAND_DEFAULT;
     if (typeof bandOf === 'function') return bandOf(75000);
     return 15;
   }

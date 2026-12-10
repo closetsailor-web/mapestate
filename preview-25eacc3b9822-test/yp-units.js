@@ -158,6 +158,25 @@ const YPU_CSS=`
 #ub-b-card .ub-cta .hwb[disabled]{opacity:.5}
 #ub-b-card .ub-cta .ub-note{margin:8px 0 0;font:500 12.5px/1.4 Inter,system-ui,sans-serif;color:#5a6780}
 #ub-b-card .ub-src{margin:12px 0 0;font:500 11px/1.4 Inter,system-ui,sans-serif;color:#8a97ad}
+/* Drawn building picture as the card header: fades into white, with a small pill tag and the card's own close button. */
+.yp-bldg-head{position:relative;display:block;overflow:hidden;background:#dcebf8;aspect-ratio:16/9;flex:none}
+.yp-bldg-head img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.yp-bldg-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to bottom,rgba(255,255,255,0) 0%,rgba(255,255,255,.72) 58%,#fff 100%);pointer-events:none;z-index:1}
+.yp-bldg-tag{position:absolute;top:14px;left:14px;z-index:2;display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:#fff;color:#1e40af;font:700 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 8px rgba(11,37,69,.14)}
+.yp-bldg-head .yp-x{position:absolute;top:12px;right:12px;z-index:3;width:36px;height:36px;border-radius:50%;background:#fff;color:#1e40af;box-shadow:0 2px 8px rgba(11,37,69,.18)}
+/* Unit block summary card (map popup) */
+#yp-unit-pop .card>.yp-bldg-head{margin:0 -22px}
+#yp-unit-pop .yp-bldg-head+.yp-card-head{background:none;color:#1e40af;height:auto;min-height:0;margin:2px 0 6px;padding:0}
+#yp-unit-pop .yp-bldg-head+.yp-card-head .yp-card-titles{padding:0}
+#yp-unit-pop .yp-bldg-head+.yp-card-head h2{color:#1e40af;font:700 22px/1.2 Inter,system-ui,sans-serif;white-space:normal;text-wrap:balance}
+/* Unit card (feed) */
+#ub-b-card>.yp-bldg-head{margin:-16px -16px 10px;border-radius:24px 24px 0 0}
+/* Map house/property card */
+#yp-sale-detail .card>.yp-bldg-head{margin:0 -22px}
+#yp-sale-detail .yp-bldg-head+.yp-card-head{background:none;color:#1e40af;height:auto;min-height:0;margin:0 -22px 4px;padding:0 22px;display:block;text-align:left}
+#yp-sale-detail .yp-bldg-head+.yp-card-head .yp-card-titles{padding:0;text-align:left}
+#yp-sale-detail .yp-bldg-head+.yp-card-head h2{color:#1e40af;font:700 24px/1.2 Inter,system-ui,sans-serif;text-align:left}
+#yp-sale-detail .yp-bldg-head+.yp-card-head .yp-plink{color:#1a5fd6}
 `;
 /* ---------- Map: colour, split blocks, taps ---------- */
 function ypUnitsDecorate(features){
@@ -186,6 +205,7 @@ function ypuOpenPopup(rec,gid){
    '</div><div class="yp-step-foot"><button type="button" class="hwb or" id="yp-unit-see">See All Units</button></div></div>';
   d.querySelector('.yp-x').addEventListener('click',()=>{d.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});
   d.querySelector('#yp-unit-see').addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid);});
+  ypBuildingHeadOn(d.querySelector('.card'),rec);
   document.body.appendChild(d);}
 /* ---------- Feed: unit list and unit card (Option B) ---------- */
 const V=YPU.view;
@@ -201,6 +221,7 @@ function ypuMount(){
   feed.querySelectorAll(':scope > *').forEach(s=>{if(s.id!=='ub-b-card'&&s.style.display!=='none'){s.style.display='none';s.setAttribute('data-ub-hid','1');}});
   document.getElementById('ub-b-card')?.remove();
   const t=document.createElement('div');t.innerHTML=V.mode==='unit'?ypuUnitHtml():ypuListHtml();const sec=t.firstElementChild;feed.insertBefore(sec,feed.firstChild);feed.hidden=false;
+  if(V.mode==='unit')ypBuildingHeadOn(sec,V.unit);
   ypuWire(sec);}
 function ypuRows(){const us=ypuUnitsOf(V.rec,V.gid);return us.map(u=>({u,s:ypuState(u)}));}
 function ypuListHtml(){
@@ -274,4 +295,42 @@ function ypuRelist(){const box=document.getElementById('ub-lvs');if(box)box.inne
   if(typeof ypOpenProperty==='function'){const open=ypOpenProperty;ypOpenProperty=function(id){const u=ypUnitOf(id);if(u){ypuOpenUnit(u);return true;}return open.apply(this,arguments);};}
   if(typeof YP_FEED_TYPES==='object'&&YP_FEED_TYPES&&!YP_FEED_TYPES.commercial)YP_FEED_TYPES.commercial='Commercial';
 })();
-window.ypUnits={ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
+/* Map house/property card: drawn picture header in place of the old house photo. */
+(function saleHook(){
+  if(typeof ypOpenSaleDetail!=='function'){setTimeout(saleHook,50);return;}
+  const open=ypOpenSaleDetail;ypOpenSaleDetail=function(feature){const r=open.apply(this,arguments);
+    try{const card=document.querySelector('#yp-sale-detail > .card');if(card){card.querySelectorAll('.yp-listing-media').forEach(m=>m.remove());ypBuildingHeadOn(card,feature);}}catch(e){console.warn('building picture',e);}
+    return r;};
+})();
+/* ---------- Drawn building pictures (card headers) ----------
+   One place that picks the picture, so it can later change when a player renovates or rebuilds. */
+function ypBuildingRecOf(x){
+  if(!x||!YPU.ready)return null;
+  if(typeof x==='object'&&x.rec&&x.rec.t)return x.rec;
+  if(typeof x==='object'&&x.t&&x.key&&!Array.isArray(x))return x;
+  let key='';
+  if(typeof x==='string')key=x;else{const p=x.properties||x;key=String(p.ubKey||p.gameId||p.id||'');}
+  if(!key)return null;
+  const direct=YPU.blocks.get(key);if(direct&&!Array.isArray(direct))return direct;
+  const u=ypuParse(key);if(u){const r=YPU.blocks.get(u.gid.slice(4,16)+(u.split?'#'+u.split:''));if(r&&!Array.isArray(r))return r;}
+  const m=/ypb-([0-9a-f]{12})(?:~([A-Z]+))?/.exec(key);if(!m)return null;
+  if(m[2]){const r=YPU.blocks.get(m[1]+'#'+m[2]);if(r&&!Array.isArray(r))return r;}
+  const r=YPU.blocks.get(m[1]);if(r&&!Array.isArray(r))return r;
+  const parts=YPU.blocks.get(m[1]+'#');return parts&&parts.length?parts[0]:null;}
+function ypBuildingPic(x){
+  const rec=ypBuildingRecOf(x);let file='house',tag='House';
+  if(rec&&rec.t==='U'){const lv=rec.lv|0;file=lv<=2?'old-brick-duplex':lv===3?'walkup-3-level':lv<=6?'apartment-block-5-level':lv<=9?'coastal-glass-apartments':'high-rise-tower';tag='Unit Block';}
+  else if(rec&&rec.t==='T'){file=(rec.n|0)<=2?'new-duplex-townhouse':'villa-row';tag='Townhouse';}
+  else if(rec&&rec.t==='C'){file='walkup-3-level';tag='Commercial';}
+  return {src:'images/buildings/'+file+'.webp',tag,type:rec?rec.t:'H',name:file};}
+function ypBuildingHead(x){
+  ypuCss();const p=ypBuildingPic(x);const h=document.createElement('div');h.className='yp-bldg-head';h.dataset.pic=p.name;
+  const img=document.createElement('img');img.src=p.src;img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);
+  const tag=document.createElement('span');tag.className='yp-bldg-tag';tag.textContent=p.tag;h.appendChild(tag);return h;}
+/* Puts the picture above the card's header and moves the header's own close button onto the picture. */
+function ypBuildingHeadOn(card,x){
+  if(!card||card.querySelector(':scope > .yp-bldg-head'))return;
+  const h=ypBuildingHead(x);const head=card.querySelector(':scope > .yp-card-head, :scope > .hwh, :scope > .yp-week-title');
+  card.insertBefore(h,head||card.firstChild);
+  const x0=head&&head.querySelector(':scope > .yp-x');if(x0)h.appendChild(x0);}
+window.ypUnits={pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};

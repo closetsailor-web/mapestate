@@ -82,7 +82,7 @@ function ypTickRentOutListings(s,week,nowMs){
 
 function ypActor(id){const s=ypEnsureMarket();return (s.players||[]).find(p=>p.id===id)||null;}
 function ypActorName(id){const a=ypActor(id);return a&&a.name||'A player';}
-function ypTakeHomeWk(){try{if(typeof salaryNetWk==='function')return Math.max(0,+salaryNetWk()||0);}catch(e){}return 1485;}
+function ypTakeHomeWk(){try{return Math.max(0,Math.round(+ypRealLifeFigures().incomeWk||0));}catch(e){return 0;}}
 function ypMoneySafe(n){n=Math.max(0,Math.round(+n||0));return typeof ypMoneyText==='function'?ypMoneyText(n):('$'+(n.toLocaleString('en-AU')));}
 function ypWeekNow(){try{return (typeof G!=='undefined'&&G)?(G.week|0):0;}catch(e){return 0;}}
 function ypCodeOf(id){return typeof ypPropertyIdCode==='function'?ypPropertyIdCode(id):'';}
