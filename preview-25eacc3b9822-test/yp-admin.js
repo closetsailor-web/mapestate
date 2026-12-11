@@ -1,0 +1,136 @@
+/* Admin market control.
+   The administrator owns every property that a player does not own. Admin mode is for the game's owner only:
+   open the game once with ?admin=1 on the end of the address (?admin=0 turns it off). Players never see any of this.
+   Each property is For Sale, For Rent or Off Market. The status, asking price and weekly rent live in G.mkt, so they are saved with the game.
+   Offers from players go to the administrator (see ypSubmitOffer, which marks the offer record seller:'admin'). */
+(function(){try{const q=new URLSearchParams(location.search).get('admin');if(q==='1')localStorage.setItem('yp-admin','1');else if(q==='0')localStorage.removeItem('yp-admin');}catch(e){}})();
+const YP_MKT_LABEL={sale:'For Sale',rent:'For Rent',off:'Off Market'};
+const YP_MKT_LIMIT={price:[50000,50000000],rent:[50,5000]};
+function ypAdminOn(){try{return localStorage.getItem('yp-admin')==='1';}catch(e){return false;}}
+function ypMkt(){const blank=()=>({st:{},price:{},rent:{},draft:{st:{},price:{},rent:{}},pub:0});if(typeof G==='undefined'||!G)return blank();if(!G.mkt)G.mkt=blank();if(!G.mkt.draft)G.mkt.draft={st:{},price:{},rent:{}};return G.mkt;}
+function ypMktStatus(id){return ypMkt().st[id]||'';}
+function ypMktBlocks(id,kind){const s=ypMktStatus(id);return !!s&&s!==kind;}
+function ypMktOverride(kind,id){const m=ypMkt();const v=kind==='price'?m.price[id]:m.rent[id];return +v>0?+v:0;}
+/* Units follow the same status: For Sale and For Rent show in the building lists, Off Market hides them. */
+(function(){const base=window.ypuUnitsOf;if(typeof base!=='function')return;window.ypuUnitsOf=function(rec,gid){const out=base.apply(this,arguments);const m=ypMkt();out.forEach(u=>{if(u.code0===undefined)u.code0=u.code;const st=m.st[u.id];u.code=st==='sale'?'S':st==='rent'?'L':st==='off'?'V':u.code0;});return out;};})();
+function ypMktSave(){try{if(typeof save==='function')save();}catch(e){}}
+function ypMktCentre(){return window.__ypListCentre||window.__ypPlace||null;}
+function ypMktFeatures(){return window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];}
+/* Every property inside the current 2 km search circle, with its status and owner. */
+function ypMktCollect(){
+ const place=ypMktCentre();const rows=[];let pending=!ypOverlayPartsReady();if(!place)return {rows,pending:false,place:null};
+ const area=ypAreaSearch(place);const suburb=area?'':ypSearchedSuburb(place);
+ const saleIds=new Set(ypSaleWeekListItems(place).items.map(i=>String(i.id)));
+ const stock=ypReadStock().rentals||[];const rentIds=new Set(stock.filter(r=>r.status==='available'||!r.status).map(r=>String(r.footprintId||r.id)));ypPickRentalSites(place).forEach(x=>rentIds.add(String(x.footprintId)));
+ const letIds=new Set(stock.filter(r=>r.owner==='player'&&r.status&&r.status!=='available').map(r=>String(r.footprintId||r.id)));
+ const owned=ypOwnedFootprints();const buys=ypReadBuys().buys||{};const m=ypMkt();const seen=new Set();
+ const push=(id,type,official,def,player)=>{const explicit=m.st[id]||'';rows.push({id,type,area:official,def,explicit,status:explicit||def,player,code:ypPublicCode(id)});};
+ for(const f of ypMktFeatures()){const p=f&&f.properties||{};const id=String(p.gameId||'');if(!id||seen.has(id)||!ypCardEligible(p))continue;
+  const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;
+  seen.add(id);const official=ypOfficialSuburb(id);if(!official){pending=true;ypPublicCode(id);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
+  if(p.ub==='U'&&window.ypUnits&&ypUnits.data.ready&&typeof ypuUnitsOf==='function'){const rec=ypUnits.data.blocks.get(p.ubKey);if(!rec||rec.t!=='U')continue;
+   ypuUnitsOf(rec,id).forEach(u=>{const b=buys[u.id];const yours=!!b&&(b.status==='owned'||b.status==='contract');const def=u.code0==='S'?'sale':u.code0==='L'?'rent':'off';push(u.id,'Apartment',official,def,yours?'sold':'');});continue;}
+  if(String(p.tone||'')!=='home')continue;
+  const def=saleIds.has(id)?'sale':rentIds.has(id)?'rent':'off';
+  push(id,'House',official,def,owned.has(id)?(letIds.has(id)?'let':'sold'):'');}
+ return {rows,pending,place};
+}
+/* Offers waiting for the administrator: any open negotiation, since every player offer is made to the admin. */
+function ypMktOffers(){const out=[];const buys=ypReadBuys().buys||{};Object.values(buys).forEach(r=>{if(!r||r.status!=='negotiating'||(r.seller&&r.seller!=='admin'))return;out.push({id:r.id,code:ypPublicCode(r.id),amount:+r.lastOffer||0,ask:+r.ask||0,player:(typeof G!=='undefined'&&G&&(G.username||G.nick))||'Player'});});return out;}
+function ypMktMoney(n){return typeof ypMoneyText==='function'?ypMoneyText(n):'$'+Math.round(n);}
+function ypMktRange(vals,suffix){if(!vals.length)return 'None';const lo=Math.min(...vals),hi=Math.max(...vals);return (lo===hi?ypMktMoney(lo):ypMktMoney(lo)+' To '+ypMktMoney(hi))+(suffix||'');}
+/* ---- live changes (one property at a time, from its detail card) ---- */
+function ypMktSetLive(id,status){const m=ypMkt();m.st[id]=status;delete m.draft.st[id];ypMktSave();if(typeof ypRunSearch==='function')ypRunSearch();}
+function ypMktSegment(id,current,onPick,disabled){const seg=document.createElement('div');seg.className='yp-listings-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Market Status');Object.keys(YP_MKT_LABEL).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=YP_MKT_LABEL[k];b.dataset.status=k;b.setAttribute('aria-selected',String(k===current));b.disabled=!!disabled;b.addEventListener('click',()=>{if(b.disabled)return;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));onPick(k);});seg.appendChild(b);});return seg;}
+function ypMktDefaultFor(id){const u=typeof ypUnitOf==='function'?ypUnitOf(id):null;if(u)return u.code0==='S'?'sale':u.code0==='L'?'rent':'off';const place=ypMktCentre();if(!place)return 'off';if(ypSaleWeekListItems(place).items.some(i=>String(i.id)===String(id)))return 'sale';if((ypReadStock().rentals||[]).some(r=>String(r.footprintId||r.id)===String(id)&&(r.status==='available'||!r.status)))return 'rent';return 'off';}
+function ypMktInject(panelId,pid,tries){
+ if(!ypAdminOn()||!pid)return;const panel=document.getElementById(panelId);
+ if(!panel){if((tries|0)<8)setTimeout(()=>ypMktInject(panelId,pid,(tries|0)+1),150);return;}
+ if(panel.querySelector('#yp-mkt-ctl'))return;
+ const host=panel.querySelector('.yp-step-body')||panel.querySelector('.card');if(!host)return;
+ const sec=document.createElement('section');sec.id='yp-mkt-ctl';sec.className='yp-week-card';
+ const h=document.createElement('h2');h.className='yp-week-title';h.textContent='Admin: Market Status';
+ const own=document.createElement('p');own.className='yp-limit';const rec=typeof ypBuyFor==='function'?ypBuyFor(pid):null;const player=!!rec&&(rec.status==='owned'||rec.status==='contract');own.textContent=player?'Owned By A Player':'Owned By The Administrator';
+ const msg=document.createElement('p');msg.className='yp-listings-hint';msg.id='yp-mkt-msg';
+ const cur=ypMktStatus(pid)||ypMktDefaultFor(pid);
+ sec.append(h,own,ypMktSegment(pid,cur,k=>{ypMktSetLive(pid,k);msg.textContent='Saved: '+YP_MKT_LABEL[k];},player),msg);
+ host.appendChild(sec);
+}
+(function(){const wrap=(name,idOf,panel)=>{const base=window[name];if(typeof base!=='function')return;window[name]=function(){const out=base.apply(this,arguments);if(ypAdminOn()){const pid=idOf.apply(this,arguments);setTimeout(()=>ypMktInject(panel,pid,0),120);}return out;};};
+ wrap('ypOpenSaleDetail',function(f){return f&&f.properties&&f.properties.gameId;},'yp-sale-detail');
+ wrap('ypOpenRentalDetail',function(id){const r=(ypReadStock().rentals||[]).find(x=>x.id===id);return r&&(r.footprintId||r.id);},'yp-rent-detail');})();
+/* ---- Market Report ---- */
+let ypMktView={chip:'all',q:'',shown:30,msg:'',saved:{}};
+function ypMktEff(row){const d=ypMkt().draft;return d.st[row.id]||row.status;}
+function ypMktChange(row){const d=ypMkt().draft;return d.st[row.id]!==undefined||d.price[row.id]!==undefined||d.rent[row.id]!==undefined;}
+function ypMktOpenReport(){const old=document.getElementById('yp-mkt-report');if(old)old.remove();const p=document.createElement('div');p.id='yp-mkt-report';p.setAttribute('role','dialog');p.setAttribute('aria-label','Market Report');document.body.appendChild(p);ypMktView={chip:'all',q:'',shown:30,msg:'',saved:{}};ypMktRender();}
+function ypMktRender(){
+ const root=document.getElementById('yp-mkt-report');if(!root)return;const keep=root.scrollTop;
+ const data=ypMktCollect();const m=ypMkt();const rows=data.rows;
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ const admin=rows.filter(r=>!r.player);const by=s=>admin.filter(r=>r.status===s);
+ const split=list=>{const h=list.filter(r=>r.type==='House').length,a=list.filter(r=>r.type==='Apartment').length;return h+' Houses, '+a+' Apartments';};
+ const wrap=el('div','yp-mkt-wrap');
+ const top=el('div','yp-mkt-top');top.append(el('h1','yp-week-title yp-mkt-h','Market Report'));const close=el('button','hwx','Close');close.type='button';close.id='yp-mkt-close';close.addEventListener('click',()=>root.remove());top.appendChild(close);wrap.appendChild(top);
+ const where=data.place?(ypSearchedSuburb(data.place)&&!ypAreaSearch(data.place)?ypSearchedSuburb(data.place):'The Current 2 km Search Area'):'';
+ wrap.appendChild(el('p','yp-limit',data.place?('Figures cover '+where+'. The administrator owns every property a player does not.'+(data.pending?' Still loading more properties.':'')):'Search a town or suburb on the map first.'));
+ const grid=el('div','yp-mkt-grid');
+ const stat=(label,big,sub)=>{const c=el('section','yp-week-card yp-mkt-stat');c.append(el('h2','yp-week-title',label),el('b','yp-feed-big',String(big)),el('span','yp-feed-sub',sub||''));return c;};
+ grid.append(stat('Admin Owns',admin.length,split(admin)),stat('For Sale',by('sale').length,split(by('sale'))),stat('For Rent',by('rent').length,split(by('rent'))),stat('Off Market',by('off').length,split(by('off'))),stat('Owned By Players',rows.length-admin.length,split(rows.filter(r=>r.player))));
+ const offers=ypMktOffers();const oc=el('section','yp-week-card yp-mkt-stat');oc.id='yp-mkt-offers';oc.append(el('h2','yp-week-title','Open Offers'),el('b','yp-feed-big',String(offers.length)),el('span','yp-feed-sub',offers.length?'Waiting for the administrator':'None waiting'));
+ offers.slice(0,5).forEach(o=>oc.appendChild(el('p','yp-mkt-offer',o.code+' · '+ypMktMoney(o.amount)+' · '+o.player)));grid.appendChild(oc);wrap.appendChild(grid);
+ const areas=new Map();admin.forEach(r=>{const a=areas.get(r.area)||{sale:[],rent:[],off:0};if(r.status==='sale')a.sale.push(r);else if(r.status==='rent')a.rent.push(r);else a.off++;areas.set(r.area,a);});
+ const ac=el('section','yp-week-card');ac.appendChild(el('h2','yp-week-title','By Area'));const tbl=el('div','yp-mkt-areas');
+ const hdr=['Area','For Sale','Sale Prices','For Rent','Weekly Rents','Off Market'];hdr.forEach(t=>tbl.appendChild(el('span','yp-mkt-th',t)));
+ [...areas.keys()].sort().forEach(k=>{const a=areas.get(k);tbl.append(el('span','yp-mkt-td yp-mkt-area',k),el('span','yp-mkt-td',String(a.sale.length)),el('span','yp-mkt-td',ypMktRange(a.sale.map(r=>ypHomeSalePrice(r.id)))),el('span','yp-mkt-td',String(a.rent.length)),el('span','yp-mkt-td',ypMktRange(a.rent.map(r=>ypHomeWeeklyRent(r.id)),' A Week')),el('span','yp-mkt-td',String(a.off)));});
+ if(!areas.size)tbl.appendChild(el('span','yp-mkt-td','No properties loaded yet'));ac.appendChild(tbl);wrap.appendChild(ac);
+ /* list: chips, search, rows */
+ const chips=[['all','All',rows.length],['sale','Available For Sale',by('sale').length],['rent','Available For Rent',by('rent').length],['player','Sold / Let To Players',rows.length-admin.length],['off','Off Market',by('off').length]];
+ const lc=el('section','yp-week-card');lc.appendChild(el('h2','yp-week-title','Properties'));
+ const chipRow=el('div','yp-mkt-chips');chips.forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-chip-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.chip===c[0]));b.addEventListener('click',()=>{ypMktView.chip=c[0];ypMktView.shown=30;ypMktRender();});chipRow.appendChild(b);});lc.appendChild(chipRow);
+ const q=el('input','yp-mkt-search');q.type='search';q.id='yp-mkt-search';q.placeholder='Search By Property ID Or Area';q.value=ypMktView.q;q.addEventListener('input',()=>{ypMktView.q=q.value;ypMktView.shown=30;ypMktList(lc,rows);});lc.appendChild(q);
+ const listBox=el('div','yp-mkt-list');listBox.id='yp-mkt-list';lc.appendChild(listBox);
+ const pub=el('div','yp-mkt-pub');const n=Object.keys(m.draft.st).length+Object.keys(m.draft.price).length+Object.keys(m.draft.rent).length;
+ const pb=el('button','hwb','Publish Prices');pb.type='button';pb.id='yp-mkt-publish';pb.disabled=!n;pb.addEventListener('click',ypMktPublish);pub.append(pb,el('span','yp-listings-hint',ypMktView.msg||(n?n+(n===1?' Draft Change Not Published':' Draft Changes Not Published'):'No Draft Changes')));
+ wrap.append(lc,pub);root.replaceChildren(wrap);ypMktList(lc,rows);root.scrollTop=keep;
+}
+function ypMktList(card,rows){
+ const box=card.querySelector('#yp-mkt-list');if(!box)return;const v=ypMktView;const qq=v.q.trim().toLowerCase();
+ let list=rows.filter(r=>v.chip==='all'||(v.chip==='player'?!!r.player:(!r.player&&r.status===v.chip)));
+ if(qq)list=list.filter(r=>String(r.code).toLowerCase().includes(qq)||String(r.area).toLowerCase().includes(qq));
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ const frag=document.createDocumentFragment();frag.appendChild(el('p','yp-mkt-count',list.length+(list.length===1?' Property':' Properties')));
+ list.slice(0,v.shown).forEach(r=>frag.appendChild(ypMktRow(r)));
+ if(list.length>v.shown){const more=el('button','hwx','Show More');more.type='button';more.id='yp-mkt-more';more.addEventListener('click',()=>{v.shown+=30;ypMktList(card,rows);});frag.appendChild(more);}
+ box.replaceChildren(frag);
+}
+function ypMktRow(r){
+ const m=ypMkt();const d=m.draft;const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ const row=el('div','yp-mkt-row');row.dataset.id=r.id;
+ const info=el('div','yp-mkt-info');info.append(el('b','',r.code),el('span','',r.area+' · '+r.type+(r.player?(r.player==='let'?' · Let To A Player':' · Sold To A Player'):'')));
+ const eff=ypMktEff(r);const changed=ypMktChange(r);if(changed)info.appendChild(el('span','yp-mkt-draft','Draft'));
+ row.appendChild(info);
+ if(r.player){row.appendChild(el('span','yp-mkt-note','Owned By A Player'));return row;}
+ const seg=ypMktSegment(r.id,eff,k=>{if(k===r.status)delete d.st[r.id];else d.st[r.id]=k;ypMktSave();ypMktRender();},false);row.appendChild(seg);
+ if(eff!=='off'){const sale=eff==='sale';const key=sale?'price':'rent';const lim=YP_MKT_LIMIT[key];
+  const cur=d[key][r.id]!==undefined?d[key][r.id]:(sale?ypHomeSalePrice(r.id):ypHomeWeeklyRent(r.id));
+  const f=el('label','yp-listings-field yp-mkt-field');f.appendChild(el('span','',sale?'Asking Price':'Weekly Rent'));
+  const inp=document.createElement('input');inp.type='text';inp.inputMode='numeric';inp.pattern='[0-9]*';inp.className='yp-mkt-input';inp.id='yp-mkt-in-'+key+'-'+String(r.id).slice(-8);inp.value=String(Math.round(cur));inp.setAttribute('aria-label',sale?'Asking price in dollars':'Rent in dollars a week');
+  const note=el('span','yp-mkt-hint','');
+  inp.addEventListener('change',()=>{const n=Math.round(+String(inp.value).replace(/[^0-9.]/g,''));
+   if(!(n>=lim[0]&&n<=lim[1])){note.textContent='Enter '+ypMktMoney(lim[0])+' To '+ypMktMoney(lim[1])+(sale?'':' A Week');note.className='yp-mkt-hint yp-mkt-bad';return;}
+   const live=sale?ypHomeSalePrice(r.id):ypHomeWeeklyRent(r.id);const liveBase=m[key][r.id]>0?m[key][r.id]:live;
+   if(n===Math.round(liveBase))delete d[key][r.id];else d[key][r.id]=n;ypMktSave();inp.value=String(n);note.textContent='Draft Saved';note.className='yp-mkt-hint yp-mkt-ok';
+   const draft=ypMktChange(r);let tag=info.querySelector('.yp-mkt-draft');if(draft&&!tag)info.appendChild(el('span','yp-mkt-draft','Draft'));else if(!draft&&tag)tag.remove();
+   const pub=document.getElementById('yp-mkt-publish');if(pub){const c=Object.keys(d.st).length+Object.keys(d.price).length+Object.keys(d.rent).length;pub.disabled=!c;const hint=pub.parentNode.querySelector('.yp-listings-hint');if(hint)hint.textContent=c?c+(c===1?' Draft Change Not Published':' Draft Changes Not Published'):'No Draft Changes';}});
+  f.append(inp,note);row.appendChild(f);}
+ return row;
+}
+/* Publish: draft statuses, asking prices and rents go live in the game market. */
+function ypMktPublish(){const m=ypMkt();const d=m.draft;let n=0;
+ Object.keys(d.st).forEach(id=>{m.st[id]=d.st[id];n++;});Object.keys(d.price).forEach(id=>{m.price[id]=d.price[id];n++;});Object.keys(d.rent).forEach(id=>{m.rent[id]=d.rent[id];n++;});
+ m.draft={st:{},price:{},rent:{}};m.pub=Date.now();ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
+ if(typeof ypRunSearch==='function')ypRunSearch();ypMktRender();}
+/* Admin entry: a Market Report button on the Listings form. */
+(function(){const base=window.ypRenderListingsScreen;if(typeof base!=='function')return;window.ypRenderListingsScreen=function(){const out=base.apply(this,arguments);if(ypAdminOn()){const panel=document.getElementById('yp-listings');if(panel&&!panel.querySelector('#yp-mkt-open')){const b=document.createElement('button');b.type='button';b.className='hwx';b.id='yp-mkt-open';b.textContent='Admin: Market Report';b.addEventListener('click',ypMktOpenReport);panel.appendChild(b);}}return out;};})();
+document.addEventListener('yp-codes',()=>{const r=document.getElementById('yp-mkt-report');if(r&&!window.__ypMktBusy){window.__ypMktBusy=1;setTimeout(()=>{window.__ypMktBusy=0;if(document.getElementById('yp-mkt-report')&&!document.activeElement?.classList?.contains('yp-mkt-input'))ypMktRender();},400);}});

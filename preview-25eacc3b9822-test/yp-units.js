@@ -77,14 +77,14 @@ const YPU_CSS=`
 .ub-b{align-items:flex-end;padding:0 16px 108px;pointer-events:none;background:rgba(11,37,69,.10)}
 .ub-ov .yp-card-head{min-height:48px;height:48px;flex:none}
 .ub-ov .yp-step-body{flex:1 1 auto;min-height:0;overflow:hidden}
-.ub-ov .yp-step-foot{flex:none;display:flex;flex-direction:column;background:#fff;padding-top:6px}
-.ub-ov .yp-step-foot .hwb,.ub-ov .yp-step-foot .hwx{appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:48px;margin-top:8px;border-radius:999px;font:700 16px Inter,system-ui,sans-serif;padding:0 16px}
+.ub-ov .yp-step-foot,#ub-b-card .yp-step-foot{flex:none;display:flex;flex-direction:column;background:#fff;padding-top:6px}
+.ub-ov .yp-step-foot .hwb,.ub-ov .yp-step-foot .hwx,#ub-b-card .yp-step-foot .hwx{appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:48px;margin-top:8px;border-radius:999px;font:700 16px Inter,system-ui,sans-serif;padding:0 16px}
 .ub-ov .yp-step-foot .hwb{border:0;background:radial-gradient(120% 160% at 85% 0%,#1a6fff 0%,#0a3fb0 55%,#0b2545 100%);color:#fff}
 .ub-ov .yp-step-foot .hwb.or{background:#b8410a}
-.ub-ov .yp-step-foot .hwx{border:2px solid #0a3a8c;background:#fff;color:#0a3a8c}
+.ub-ov .yp-step-foot .hwx,#ub-b-card .yp-step-foot .hwx{border:2px solid #0a3a8c;background:#fff;color:#0a3a8c}
 .ub-back{grid-column:1;grid-row:1;justify-self:start;z-index:2;width:36px;height:36px;border:0;background:transparent;color:#fff;font:700 26px/1 Inter,system-ui,sans-serif;padding:0;display:flex;align-items:center;justify-content:center}
 .ub-top{margin:6px 0 10px}
-.ub-top .yp-feed-mark{width:72px;height:72px}.ub-top .yp-feed-mark svg{width:64px;height:64px}
+.ub-top .yp-feed-big{font-size:23px}.ub-top .yp-feed-mark{width:72px;height:72px}.ub-top .yp-feed-mark svg{width:64px;height:64px}
 .ub-ov .yp-own-head-label{margin:6px 0 6px}
 .ub-ov .yp-own-card{padding:8px 12px 8px}
 .ub-ov .yp-own-card + .yp-own-head-label{margin-top:12px}
@@ -126,17 +126,6 @@ const YPU_CSS=`
 .ub-tile .n{margin-top:3px;font:700 24px/1.1 Inter,system-ui,sans-serif;color:#1e40af;font-variant-numeric:tabular-nums}
 .ub-tile .n.or{color:#b8410a}
 .ub-tile .s{margin-top:2px;font:500 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
-.ub-lv{border-top:1px solid #e3e8f0}
-.ub-lvh{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 0;width:100%}
-.ub-lvh .t{flex:1;min-width:0}
-.ub-lvh .n{font:600 16px/1.25 Inter,system-ui,sans-serif;color:#0b2545}
-.ub-lvh .c{font:500 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
-.ub-lvh .ub-pill{font-size:11px}
-.ub-lvh .ch{width:24px;text-align:center;color:#8a97ad;font-size:15px}
-.ub-lv .yp-own-card{margin:2px 0 4px}
-.ub-lv.shut .yp-own-card{display:none}
-.ub-lvh{appearance:none;-webkit-appearance:none;background:transparent;border:0;text-align:left;font:inherit;cursor:pointer;margin:0}
-.ub-lvh .t>div{text-align:left}
 .ub-chip i{background:transparent!important;min-width:0!important;height:auto!important;padding:0!important;font-size:12.5px!important;color:#1e40af!important}
 .ub-chip.on i{color:#fff!important;opacity:.9}
 .ub-chip{padding:0 10px;gap:5px}
@@ -164,7 +153,7 @@ const YPU_CSS=`
 #yp-unit-pop .card>.yp-bldg-head{margin:0 -22px}
 #yp-unit-pop .yp-bldg-head+.yp-card-head{background:none;color:#1e40af;height:auto;min-height:0;margin:2px 0 6px;padding:0}
 #yp-unit-pop .yp-bldg-head+.yp-card-head .yp-card-titles{padding:0}
-#yp-unit-pop .yp-bldg-head+.yp-card-head h2{color:#1e40af;font:700 22px/1.2 Inter,system-ui,sans-serif;white-space:normal;text-wrap:balance}
+#yp-unit-pop .yp-bldg-head+.yp-card-head h2{color:#1e40af;font:700 19px/1.2 Inter,system-ui,sans-serif;white-space:normal;text-wrap:balance}
 /* Unit card (feed) */
 #ub-b-card>.yp-bldg-head{margin:-16px -16px 10px;border-radius:24px 24px 0 0}
 /* Map house/property card */
@@ -195,20 +184,22 @@ function ypuOpenPopup(rec,gid){
   ypuCss();const S=ypuStats(rec,gid);const L=ypuBlockLetter(rec);const many=ypuComplex(rec).length;
   const d=document.createElement('div');d.id='yp-unit-pop';d.className='ub-ov ub ub-b';d.setAttribute('role','dialog');d.setAttribute('aria-label',ypuTitle(rec));
   d.innerHTML='<div class="card"><div class="yp-card-head"><div class="yp-card-titles"><h2>'+ypuEsc(ypuTitle(rec))+'</h2></div><button type="button" class="yp-x" aria-label="Close">✕</button></div><div class="yp-step-body">'+
-   '<div class="yp-feed-top ub-top"><span class="yp-feed-mark" aria-hidden="true">'+YPU_MARK+'</span><div class="yp-feed-copy"><span class="yp-feed-lab">Unit Block</span><b class="yp-feed-big">'+S.total+(S.total===1?' Unit':' Units')+'</b><span class="yp-feed-sub">'+ypuLevelsText(rec)+(L?', Block '+L+' Of '+many:'')+'</span></div></div>'+
-   '<div class="ub-tiles"><div class="ub-tile"><div class="l">For Sale</div><div class="n or">'+S.sale+'</div><div class="s">Units</div></div><div class="ub-tile"><div class="l">For Rent</div><div class="n">'+S.rent+'</div><div class="s">Units</div></div>'+
+   '<div class="yp-feed-top ub-top"><span class="yp-feed-mark" aria-hidden="true">'+YPU_MARK+'</span><div class="yp-feed-copy"><span class="yp-feed-lab">Apartments For Sale</span><b class="yp-feed-big">'+S.total+(S.total===1?' Apartment':' Apartments')+'</b><span class="yp-feed-sub">'+ypuLevelsText(rec)+(L?', Block '+L+' Of '+many:'')+'</span></div></div>'+
+   '<div class="ub-tiles"><div class="ub-tile"><div class="l">For Sale</div><div class="n or"><button type="button" class="yp-notif-pid" data-list="sale">'+S.sale+'</button></div><div class="s">Units</div></div><div class="ub-tile"><div class="l">For Rent</div><div class="n"><button type="button" class="yp-notif-pid" data-list="rent">'+S.rent+'</button></div><div class="s">Units</div></div>'+
    '<div class="ub-tile w"><div class="l">Price Range</div><div class="n">'+(S.min===S.max?ypuK(S.min):ypuK(S.min)+' – '+ypuK(S.max))+'</div><div class="s">Game Estimates For All '+S.total+' Units</div></div></div>'+
    '</div><div class="yp-step-foot"><button type="button" class="hwb or" id="yp-unit-see">See All Units</button></div></div>';
   d.querySelector('.yp-x').addEventListener('click',()=>{d.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});
-  d.querySelector('#yp-unit-see').addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid);});
+  d.querySelector('#yp-unit-see').addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid,false,'sale');});
+  d.querySelectorAll('.ub-tile [data-list]').forEach(b=>b.addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid,false,b.dataset.list);}));
   ypBuildingHeadOn(d.querySelector('.card'),rec);
   document.body.appendChild(d);}
 /* ---------- Feed: unit list and unit card (Option B) ---------- */
 const V=YPU.view;
-function ypuOpenList(rec,gid,keep){
-  if(!keep||V.rec!==rec){V.q='';V.open=new Set();}
+function ypuOpenList(rec,gid,keep,kind){
+  if(!keep||V.rec!==rec){V.q='';}
+  if(kind)V.listKind=kind;else if(!keep)V.listKind='sale';
   Object.assign(V,{on:true,rec,gid,unit:null,mode:'list'});ypuShowFeed();}
-function ypuOpenUnit(u){Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});if(!V.open)V.open=new Set();ypuShowFeed();}
+function ypuOpenUnit(u){Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});ypuShowFeed();}
 function ypuShowFeed(){ypuCss();V.internal=true;try{if(typeof ypExclusive==='function')ypExclusive(null);}catch(e){}try{ypShowFeed(typeof ypFeedSectionName==='function'?ypFeedSectionName():'home');}finally{V.internal=false;}ypuMount();const f=document.getElementById('yp-feed');if(f)f.scrollTop=0;}
 function ypuClose(){V.on=false;document.getElementById('ub-b-card')?.remove();document.querySelectorAll('#yp-feed > [data-ub-hid]').forEach(s=>{s.style.display='';s.removeAttribute('data-ub-hid');});}
 function ypuSection(title,sum,body){return '<section class="yp-week-card yp-feed-sec yp-open ub" id="ub-b-card" aria-label="'+ypuEsc(title)+'"><h2 class="yp-week-title yp-feed-head"><button type="button" class="yp-money-toggle ub-close" aria-label="Back To Map"><span class="yp-money-lab"><span class="yp-week-title">'+ypuEsc(title)+'</span></span><span class="yp-money-chev" aria-hidden="true">▴</span></button></h2><div class="yp-feed-sum">'+sum+'</div><div class="yp-money-body yp-feed-fold">'+body+'</div></section>';}
@@ -217,35 +208,32 @@ function ypuMount(){
   feed.querySelectorAll(':scope > *').forEach(s=>{if(s.id!=='ub-b-card'&&s.style.display!=='none'){s.style.display='none';s.setAttribute('data-ub-hid','1');}});
   document.getElementById('ub-b-card')?.remove();
   const t=document.createElement('div');t.innerHTML=V.mode==='unit'?ypuUnitHtml():ypuListHtml();const sec=t.firstElementChild;feed.insertBefore(sec,feed.firstChild);feed.hidden=false;
-  if(V.mode==='unit')ypBuildingHeadOn(sec,V.unit);
+  if(V.mode==='unit'){ypBuildingHeadOn(sec,V.unit);ypuCloseX(sec);}
   if(V.mode==='list'){ypuCss();const p=ypBuildingPic(V.rec);const h=document.createElement('div');h.className='yp-bldg-head';h.dataset.pic=p.name;
-    const img=document.createElement('img');img.src=p.src;img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);sec.insertBefore(h,sec.firstChild);}
+    const img=document.createElement('img');img.src=p.src;img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);sec.insertBefore(h,sec.firstChild);ypuCloseX(sec);}
   ypuWire(sec);}
-/* The building list shows the units for sale in the block only. */
-function ypuRows(){const us=ypuUnitsOf(V.rec,V.gid);return us.map(u=>({u,s:ypuState(u)})).filter(r=>r.u.code==='S'&&!r.s.yours);}
+/* Close cross on the picture, same button as the map unit popup and the house sale card. */
+function ypuCloseX(sec){const h=sec.querySelector(':scope > .yp-bldg-head');if(h&&!h.querySelector('.yp-x'))h.insertAdjacentHTML('beforeend','<button type="button" class="yp-x ub-close" aria-label="Close">✕</button>');}
+/* The building list shows the units for sale in the block, or the units for rent in rent mode. */
+function ypuListRent(){return V.listKind==='rent';}
+function ypuRows(){const us=ypuUnitsOf(V.rec,V.gid);const code=ypuListRent()?'L':'S';return us.map(u=>({u,s:ypuState(u)})).filter(r=>r.u.code===code&&!r.s.yours);}
 function ypuListHtml(){
   const rec=V.rec,rows=ypuRows();const sibs=ypuComplex(rec);
   const L=ypuBlockLetter(rec);
   const blocks=sibs.length>1?'<div class="ub-blocks" role="group" aria-label="Blocks In This Complex">'+sibs.map((r,i)=>'<button type="button" data-blk="'+ypuEsc(r.key)+'" class="'+(r===rec?'on':'')+'">Block '+ypuLetter(i)+' · '+r.n+' Units</button>').join('')+'</div>':'';
   const sum='<div class="yp-feed-top"><span class="yp-feed-mark" aria-hidden="true">'+YPU_MARK+'</span><div class="yp-feed-copy"><span class="yp-feed-sub">Unit Block, <b>'+ypuLevelsText(rec)+'</b>'+(L?', Block '+L+' Of '+sibs.length:'')+'</span></div></div>';
-  const body='<a href="#" class="yp-link yp-feed-open ub-tomap" style="margin:0 0 10px">Back To Map</a>'+blocks+
+  const body=blocks+
    '<label class="ub-search">'+YPU_MAG+'<input type="search" id="ub-q" inputmode="search" autocomplete="off" placeholder="Search Unit Number Or Property ID" aria-label="Search Unit Number Or Property ID" value="'+ypuEsc(V.q||'')+'"></label><div id="ub-lvs">'+ypuLevelsHtml(rows)+'</div>'+
-   '';
+   '<div class="yp-step-foot"><button type="button" class="hwx ub-close">Close</button></div>';
   return ypuSection(ypuTitle(rec),sum,body);}
 function ypuMatch(r){
   const q=String(V.q||'').trim().toUpperCase().replace(/^UNIT\s*/,'');if(!q)return true;if(/^\d+$/.test(q))return r.u.num.startsWith(q);const c=ypuCode(r.u);return /^[A-Z]{3}-\d{4}-\d+$/.test(q)?c===q:c.includes(q);}
 function ypuLevelsHtml(rows){
-  const rec=V.rec;const shown=rows.filter(ypuMatch);
-  let html='<h3 class="yp-own-head-label">'+rows.length+(rows.length===1?' Unit':' Units')+' For Sale, By Level</h3>';
+  const shown=rows.filter(ypuMatch).slice().sort((a,b)=>a.u.li-b.u.li);const rent=ypuListRent();
+  let html='<h3 class="yp-own-head-label">'+rows.length+(rows.length===1?' Unit':' Units')+(rent?' For Rent':' For Sale')+'</h3>';
   if(!shown.length)return html+'<p class="ub-empty">'+(V.q?'No unit matches that search.':'No units here right now.')+'</p>';
-  const per=new Map();ypuUnitsOf(V.rec,V.gid).forEach(u=>per.set(u.li,(per.get(u.li)||0)+1));
-  const lis=[...new Set(shown.map(r=>r.u.li))].sort((a,b)=>a-b);
-  if(V.q||lis.length===1)lis.forEach(li=>V.open.add(li));else if(![...V.open].some(li=>lis.includes(li)))V.open.add(lis[0]);
-  html+=lis.map(li=>{const us=shown.filter(r=>r.u.li===li);const open=V.open.has(li);
-    const pill='<span class="ub-pill ub-p-sale">'+us.length+' For Sale</span>';
-    return '<div class="ub-lv'+(open?'':' shut')+'"><button type="button" class="ub-lvh" data-li="'+li+'" aria-expanded="'+open+'"><span class="t"><div class="n">'+ypuLevelName(li)+'</div><div class="c">'+us.length+' Of '+per.get(li)+' Units</div></span>'+pill+'<span class="ch">'+(open?'▴':'▾')+'</span></button>'+
-     (open?'<article class="yp-own-card" style="cursor:default"><div class="ub-rows">'+us.map(r=>'<div class="ub-row" role="button" tabindex="0" data-u="'+ypuEsc(r.u.id)+'"><div class="ub-l"><div class="ub-id"><span>Property ID:</span> '+ypuCode(r.u)+'</div><div class="ub-meta">Unit '+r.u.num+' · '+r.u.beds+' Bed · '+(r.u.li?r.u.level:'Ground')+'</div></div><div class="ub-r"><div class="ub-amt">'+ypuPrice(r.u,r.s)+'</div><div class="ub-pl">'+ypuPill(r.u,r.s)+'</div></div><span class="ub-go">›</span></div>').join('')+'</div></article>':'')+'</div>';}).join('');
-  return html;}
+  const view='<span class="ub-pill '+(rent?'ub-p-rent':'ub-p-sale')+'">View</span>';
+  return html+'<article class="yp-own-card" style="cursor:default"><div class="ub-rows">'+shown.map(r=>'<div class="ub-row" role="button" tabindex="0" data-u="'+ypuEsc(r.u.id)+'"><div class="ub-l"><div class="ub-id"><span>Property ID:</span> '+ypuCode(r.u)+'</div><div class="ub-meta">Unit '+r.u.num+' · '+r.u.beds+' Bed · '+(r.u.li?r.u.level:'Ground')+'</div></div><div class="ub-r"><div class="ub-amt">'+ypuPrice(r.u,r.s)+'</div><div class="ub-pl">'+view+'</div></div><span class="ub-go">›</span></div>').join('')+'</div></article>';}
 function ypuBox(rows){return '<article class="yp-own-card" style="cursor:default"><dl class="yp-own-figs">'+rows.map(r=>'<div class="yp-own-fig"><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl></article>';}
 function ypuUnitHtml(){
   const u=V.unit,s=ypuState(u),name=ypuTitle(u.rec);const sale=u.code==='S'&&!s.yours;
@@ -257,10 +245,10 @@ function ypuUnitHtml(){
   if(s.yours)label='View Your Unit';else if(s.offer)label='Continue Offer';
   else{let ok=true;try{ok=typeof ypCanOffer!=='function'||ypCanOffer(s.rec,ypReadClock());}catch(e){}if(!ok){dis=true;note='The seller ended talks. You can make a new offer later.';}
     else if(!sale)note='This unit is not listed. The owner may still take an offer.';}
-  const body='<a href="#" class="yp-link yp-feed-open ub-tolevel" style="margin:0 0 6px">Back To '+u.level+'</a>'+
+  const body='<a href="#" class="yp-link yp-feed-open ub-tolevel" style="margin:0 0 6px">Back To List</a>'+
    '<h3 class="yp-own-head-label"><span class="yp-property-id"><span class="yp-pid-label">Property ID: </span><span>'+ypuCode(u)+'</span></span></h3><div class="yp-own-list">'+ypuBox(money)+
    ypuBox([['Type','Unit'],['Status',ypuPill(u,s).replace('>Yours<','>'+ypuEsc(s.yours?s.status:'Yours')+'<')],['Bedrooms',String(u.beds)],['Bathrooms',String(u.beds>2?2:1)],['Level',u.level]])+'</div>'+seller+
-   '<div class="ub-cta"><button type="button" class="hwb" id="yp-unit-offer"'+(dis?' disabled':'')+'>'+label+'</button>'+(note?'<p class="ub-note">'+note+'</p>':'')+'</div>';
+   '<div class="ub-cta"><button type="button" class="hwb" id="yp-unit-offer"'+(dis?' disabled':'')+'>'+label+'</button>'+(note?'<p class="ub-note">'+note+'</p>':'')+'</div><div class="yp-step-foot"><button type="button" class="hwx ub-close">Close</button></div>';
   return ypuSection('Unit '+u.num,sum,body);}
 function ypuUnitFeature(u){return {type:'Feature',properties:{gameId:u.id,adopted:true,eligible:true,estimate:ypHomeSalePrice(u.id),tone:'unit'},geometry:ypuBlockGeometry(u.rec,u.block)};}
 function ypuOffer(u){
@@ -273,10 +261,9 @@ function ypuBackToMap(then){const rec=V.rec,gid=V.gid;ypuClose();const go=()=>{t
   try{const r=typeof ypUseMap==='function'?ypUseMap():null;if(r&&typeof r.then==='function')r.then(go,go);else go();}catch(e){go();}}
 function ypuWire(sec){
   sec.addEventListener('click',e=>{const t=e.target.closest('button,a,.ub-row');if(!t)return;
-    if(t.classList.contains('ub-tomap')||t.classList.contains('ub-close')){e.preventDefault();ypuBackToMap();return;}
-    if(t.classList.contains('ub-tolevel')){e.preventDefault();V.open.add(V.unit.li);ypuOpenList(V.rec,V.gid,true);return;}
-    if(t.dataset.blk){const r=YPU.blocks.get(t.dataset.blk);if(r)ypuOpenList(r,ypuFullGid(r,r.gid12===V.rec.gid12?V.gid:''));return;}
-    if(t.dataset.li!=null){const li=+t.dataset.li;if(V.open.has(li))V.open.delete(li);else V.open.add(li);ypuRelist();return;}
+    if(t.classList.contains('ub-close')){e.preventDefault();ypuBackToMap();return;}
+    if(t.classList.contains('ub-tolevel')){e.preventDefault();ypuOpenList(V.rec,V.gid,true);return;}
+    if(t.dataset.blk){const r=YPU.blocks.get(t.dataset.blk);if(r)ypuOpenList(r,ypuFullGid(r,r.gid12===V.rec.gid12?V.gid:''),false,V.listKind||'sale');return;}
     if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u)ypuOpenUnit(u);return;}
     if(t.id==='yp-unit-offer'){ypuOffer(V.unit);}});
   sec.addEventListener('keydown',e=>{const t=e.target.closest('.ub-row');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();}});
