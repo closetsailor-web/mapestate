@@ -29,7 +29,7 @@ function ypMktCollect(){
   const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;
   seen.add(id);const official=ypOfficialSuburb(id);if(!official){pending=true;ypPublicCode(id);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
   if(p.ub==='U'&&window.ypUnits&&ypUnits.data.ready&&typeof ypuUnitsOf==='function'){const rec=ypUnits.data.blocks.get(p.ubKey);if(!rec||rec.t!=='U')continue;
-   ypuUnitsOf(rec,id).forEach(u=>{const b=buys[u.id];const yours=!!b&&(b.status==='owned'||b.status==='contract');const def=u.code0==='S'?'sale':u.code0==='L'?'rent':'off';push(u.id,'Apartment',official,def,yours?'sold':'');});continue;}
+   ypuUnitsOf(rec,id).forEach(u=>{const b=buys[u.id];const yours=!!b&&(b.status==='owned'||b.status==='contract');const def=u.code0==='S'?'sale':u.code0==='L'?'rent':'off';push(u.id,ypUnits.isApartment(rec)?'Apartment':'Unit',official,def,yours?'sold':'');});continue;}
   if(String(p.tone||'')!=='home')continue;
   const def=saleIds.has(id)?'sale':rentIds.has(id)?'rent':'off';
   push(id,'House',official,def,owned.has(id)?(letIds.has(id)?'let':'sold'):'');}
@@ -69,7 +69,7 @@ function ypMktRender(){
  const data=ypMktCollect();const m=ypMkt();const rows=data.rows;
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
  const admin=rows.filter(r=>!r.player);const by=s=>admin.filter(r=>r.status===s);
- const split=list=>{const h=list.filter(r=>r.type==='House').length,a=list.filter(r=>r.type==='Apartment').length;return h+' Houses, '+a+' Apartments';};
+ const split=list=>{const h=list.filter(r=>r.type==='House').length,a=list.filter(r=>r.type==='Apartment').length;return h+' Houses, '+a+' Apartments, '+list.filter(r=>r.type==='Unit').length+' Units';};
  const wrap=el('div','yp-mkt-wrap');
  const top=el('div','yp-mkt-top');top.append(el('h1','yp-week-title yp-mkt-h','Market Report'));const close=el('button','hwx','Close');close.type='button';close.id='yp-mkt-close';close.addEventListener('click',()=>root.remove());top.appendChild(close);wrap.appendChild(top);
  const where=data.place?(ypSearchedSuburb(data.place)&&!ypAreaSearch(data.place)?ypSearchedSuburb(data.place):'The Current 2 km Search Area'):'';

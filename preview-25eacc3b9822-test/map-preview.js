@@ -599,7 +599,7 @@ function ypRentMode(){return ypRentChoiceLock()||!window.__ypListKind||window.__
 function ypSyncListingHomes(items){if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-listing-homes'))return;const features=[];for(const rental of items||[]){if(!rental.footprintId||!rental.geometry)continue;features.push({type:'Feature',properties:{id:rental.id,footprintId:rental.footprintId},geometry:rental.geometry});}ypMap.getSource('yp-listing-homes').setData({type:'FeatureCollection',features});const anchor=ypMap.getLayer('ypb-selected-fill')?'ypb-selected-fill':null;const stack=['yp-listing-fill','yp-listing-line','yp-rental-shadow','yp-rental-point'];try{stack.forEach(id=>{if(!ypMap.getLayer(id))return;if(anchor)ypMap.moveLayer(id,anchor);else ypMap.moveLayer(id);});}catch(e){}if(typeof ypRaiseNameLabels==='function')ypRaiseNameLabels(ypMap);}
 let ypListingTapAt=0;
 function ypListingHit(event){const m=typeof ypMap!=='undefined'?ypMap:null;if(!m||!event)return '';const layers=['yp-listing-fill','yp-listing-line','yp-rental-point','yp-rental-shadow'].filter(id=>m.getLayer(id));if(event.point&&layers.length){try{const hits=m.queryRenderedFeatures(event.point,{layers})||[];const hit=hits.find(f=>f.properties&&f.properties.id);if(hit)return String(hit.properties.id);}catch(e){}}const lng=event.lngLat&&+event.lngLat.lng,lat=event.lngLat&&+event.lngLat.lat;if(!Number.isFinite(lng)||!Number.isFinite(lat))return '';const zoom=typeof m.getZoom==='function'?m.getZoom():0;if(zoom<14)return '';for(const d of window.__ypDots||[]){if(d.geometry&&ypOuterRings(d.geometry).some(ring=>ypPointInRing(lng,lat,ring)))return d.id;}return '';}
-function ypOpenListingTap(event){const id=ypListingHit(event);if(!id)return false;const now=performance.now();if(now-ypListingTapAt>450){ypListingTapAt=now;const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(id);else if(mine&&(mine.id===id||mine.footprintId===id)&&typeof ypOpenProperty==='function')ypOpenProperty(mine.footprintId||id);else{const dot=window.__ypDotMap&&window.__ypDotMap.get(id);if(dot&&dot.type==='Apartment'&&dot.openBlock)dot.openBlock();else if(dot&&dot.kind==='sale')dot.open();else ypOpenRentalDetail(id);}}return true;}
+function ypOpenListingTap(event){const id=ypListingHit(event);if(!id)return false;const now=performance.now();if(now-ypListingTapAt>450){ypListingTapAt=now;const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(id);else if(mine&&(mine.id===id||mine.footprintId===id)&&typeof ypOpenProperty==='function')ypOpenProperty(mine.footprintId||id);else{const dot=window.__ypDotMap&&window.__ypDotMap.get(id);if(dot&&ypIsUnitDot(dot)&&dot.openBlock)dot.openBlock();else if(dot&&dot.kind==='sale')dot.open();else ypOpenRentalDetail(id);}}return true;}
 function ypSyncRentalMarkers(){if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-rentals'))return;const seen=new Set();const dots=(window.__ypDots||[]).filter(d=>{if(!Number.isFinite(d.lon)||!Number.isFinite(d.lat))return false;const k=d.lon.toFixed(6)+','+d.lat.toFixed(6);if(seen.has(k))return false;seen.add(k);return true;});ypMap.getSource('yp-rentals').setData({type:'FeatureCollection',features:dots.map(d=>({type:'Feature',properties:{id:d.id},geometry:{type:'Point',coordinates:[d.lon,d.lat]}}))});ypSyncListingHomes(dots.filter(d=>d.geometry).map(d=>({id:d.id,footprintId:d.id,geometry:d.geometry})));}
 function ypOpenSelectedList(){ypCloseWhere();window.__ypListPage=1;ypShowResultList(null);}
 function ypSyncRadius(){const c=window.__ypListCentre;if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-search-radius'))return;if(!c){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}const ring=ypRadiusRing(c.lon,c.lat,2000);ypMap.getSource('yp-search-radius').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:{type:'Polygon',coordinates:[ring]}}]});}
@@ -632,20 +632,38 @@ function ypSearchItems(kind,flt,place){
  const want=t=>!flt||!flt.types||!flt.types.length||flt.types.includes(t);
  if(want('House')){
   if(sale){const r=ypSaleWeekListItems(place);pending=pending||!!r.pending;
-   r.items.forEach(it=>{const price=typeof ypSaleListPrice==='function'?ypSaleListPrice(it):ypListingSalePrice(it.id,it);if(!ypListingsMatch(flt,'House',price))return;items.push({id:String(it.id),kind:'sale',type:'House',lon:+it.lon,lat:+it.lat,price,geometry:it.feature&&it.feature.geometry,raw:it,open:()=>ypOpenSaleDetail(it.feature)});});
+   r.items.forEach(it=>{const price=typeof ypSaleListPrice==='function'?ypSaleListPrice(it):ypListingSalePrice(it.id,it);if(ypIsVillaId(it.id)||!ypListingsMatch(flt,'House',price))return;items.push({id:String(it.id),kind:'sale',type:'House',lon:+it.lon,lat:+it.lat,price,geometry:it.feature&&it.feature.geometry,raw:it,open:()=>ypOpenSaleDetail(it.feature)});});
   }else{
    const sites=ypPickRentalSites(place);const pend=!!ypRentalPoolPending||!ypOverlayPartsReady();pending=pending||pend;
    const key=ypSuburbKey(place.stockKey||place.label);const had=(ypReadStock().rentals||[]).filter(r=>r.suburbKey===key);const locked=had.some(r=>r.status&&r.status!=='available');
    window.__ypRentalPool={suburb:ypSearchedSuburb(place),eligible:sites.length,shown:sites.length,pending:pend,locked,stable:!pend,partsReady:ypOverlayPartsReady(),player:sites.filter(x=>x.playerListed).length};
    if(!pend&&!locked){const store=ypReadStock();if(had.some(r=>r.pool!=='eligible-v2'))store.rentals=store.rentals.filter(r=>r.suburbKey!==key||r.owner==='player'||(r.status&&r.status!=='available'));try{ypWriteStock(ypEnsureSuburbStock(store,place,sites));}catch(e){}}
-   ypRadiusList(ypReadStock(),place).items.forEach(r=>{const price=ypListingWeeklyRent(r);if(!ypListingsMatch(flt,'House',price))return;items.push({id:r.id,kind:'rent',type:'House',lon:+r.lon,lat:+r.lat,price,geometry:r.geometry||null,raw:r,open:()=>ypOpenRentalDetail(r.id)});});
+   ypRadiusList(ypReadStock(),place).items.forEach(r=>{const price=ypListingWeeklyRent(r);if(ypIsVillaId(r.footprintId||r.id)||!ypListingsMatch(flt,'House',price))return;items.push({id:r.id,kind:'rent',type:'House',lon:+r.lon,lat:+r.lat,price,geometry:r.geometry||null,raw:r,open:()=>ypOpenRentalDetail(r.id)});});
   }
  }
- if(want('Apartment')){const a=ypAptItems(sale?'sale':'rent',flt,place);pending=pending||a.pending;a.items.forEach(d=>items.push(d));}
+ if(want('Villa')){const a=ypVillaItems(sale?'sale':'rent',flt,place);pending=pending||a.pending;a.items.forEach(d=>items.push(d));}
+ if(want('Apartment')||want('Unit')){const a=ypAptItems(sale?'sale':'rent',flt,place);pending=pending||a.pending;a.items.forEach(d=>items.push(d));}
  return {items,pending};
 }
+function ypIsVillaId(id){return !!(window.ypUnits&&typeof ypUnits.isVilla==='function'&&ypUnits.isVilla(String(id||'')));}
+/* Villa buildings inside the circle: one dot per villa building, opening its normal property card. */
+function ypVillaItems(kind,flt,place){
+ const Y=window.ypUnits&&window.ypUnits.data;if(!Y||!Y.ready)return {items:[],pending:true};
+ const feats=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];const out=[];const seen=new Set();let pending=!ypOverlayPartsReady();
+ const suburb=ypAreaSearch(place)?'':ypSearchedSuburb(place);const owned=ypOwnedFootprints();
+ for(const f of feats){const p=f&&f.properties||{};const id=String(p.gameId||'');if(!id||seen.has(id)||!ypCardEligible(p)||!ypIsVillaId(id)||owned.has(id))continue;
+  if(typeof ypMktBlocks==='function'&&ypMktBlocks(id,kind))continue;
+  const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;
+  seen.add(id);const official=ypOfficialSuburb(id);if(!official){pending=true;ypPublicCode(id);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
+  const price=kind==='sale'?ypListingSalePrice(id,{id,feature:f}):ypHomeWeeklyRent(id);if(!ypListingsMatch(flt,'Villa',price))continue;
+  const feature=Object.assign({},f,{properties:Object.assign({},p,{tone:'villa'})});
+  out.push({id,kind,type:'Villa',lon:pt.lon,lat:pt.lat,price,geometry:f.geometry,raw:{id,feature,official,lon:pt.lon,lat:pt.lat},open:()=>kind==='sale'?ypOpenSaleDetail(feature):ypOpenVillaRent(id,feature)});}
+ return {items:out,pending};
+}
+function ypOpenVillaRent(id,feature){const r=(ypReadStock().rentals||[]).find(x=>x&&(x.id===id||x.footprintId===id));if(r)ypOpenRentalDetail(r.id);else ypOpenSaleDetail(feature);}
 /* Apartment units for sale or rent inside the circle, from the same unit stock the building lists use. */
 function ypAptItems(kind,flt,place){
+ const want2=t=>!flt||!flt.types||!flt.types.length||flt.types.includes(t);
  const Y=window.ypUnits&&window.ypUnits.data;if(!Y||typeof ypuUnitsOf!=='function')return {items:[],pending:false};
  if(!Y.ready)return {items:[],pending:true};
  const feats=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];
@@ -654,8 +672,8 @@ function ypAptItems(kind,flt,place){
   const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;
   const sig=rec.key+'|'+gid;if(seen.has(sig))continue;seen.add(sig);
   const official=ypOfficialSuburb(gid);if(!official){pending=true;ypPublicCode(gid);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
-  ypuUnitsOf(rec,gid).forEach(u=>{if(u.code!==want)return;let st=null;try{st=ypuState(u);}catch(e){}if(st&&st.yours)return;const price=kind==='sale'?(st?st.ask:ypHomeSalePrice(u.id)):(st?st.rent:ypHomeWeeklyRent(u.id));if(!ypListingsMatch(flt,'Apartment',price))return;
-   out.push({id:u.id,kind,type:'Apartment',lon:pt.lon,lat:pt.lat,price,geometry:f.geometry,raw:{id:u.id,feature:ypuUnitFeature(u),official,lon:pt.lon,lat:pt.lat},open:()=>ypuOpenUnit(u),openBlock:()=>ypuOpenList(rec,gid,false,kind)});});}
+  ypuUnitsOf(rec,gid).forEach(u=>{if(u.code!==want)return;let st=null;try{st=ypuState(u);}catch(e){}if(st&&st.yours)return;const price=kind==='sale'?(st?st.ask:ypHomeSalePrice(u.id)):(st?st.rent:ypHomeWeeklyRent(u.id));const typ=ypUnits.isApartment(rec)?'Apartment':'Unit';if(!want2(typ)||!ypListingsMatch(flt,typ,price))return;
+   out.push({id:u.id,kind,type:typ,lon:pt.lon,lat:pt.lat,price,geometry:f.geometry,raw:{id:u.id,feature:ypuUnitFeature(u),official,lon:pt.lon,lat:pt.lat},open:()=>ypuOpenUnit(u),openBlock:()=>ypuOpenPopup(rec,gid)});});}
  return {items:out,pending};
 }
 let ypRunTimer=0,ypRunTries=0;
@@ -675,7 +693,8 @@ function ypRunSearch(){
  if(typeof ypMountSearchArea==='function')ypMountSearchArea();
  if(document.getElementById('yp-rent-list'))ypShowResultList();
 }
-function ypResultCard(d){const deal=ypListingDealItem(d.type==='Apartment'?'sale':d.kind,d.raw,d.open);if(d.type==='Apartment'&&d.kind==='rent'){deal.tag='For Rent';deal.kind='rental';deal.priceText=ypMoneyText(d.price)+' a week';}const card=ypActivityCard(deal);card.dataset.id=d.id;return card;}
+function ypIsUnitDot(d){return !!d&&(d.type==='Apartment'||d.type==='Unit');}
+function ypResultCard(d){const deal=ypListingDealItem(ypIsUnitDot(d)?'sale':d.kind,d.raw,d.open);if(ypIsUnitDot(d)&&d.kind==='rent'){deal.tag='For Rent';deal.kind='rental';deal.priceText=ypMoneyText(d.price)+' a week';}const card=ypActivityCard(deal);card.dataset.id=d.id;return card;}
 function ypShowCards(items,place){
  document.getElementById('yp-pop-cards')?.remove();if(!items.length)return;
  const near=items.slice().sort((a,b)=>ypDistanceM(+place.lon,+place.lat,a.lon,a.lat)-ypDistanceM(+place.lon,+place.lat,b.lon,b.lat)).slice(0,4);
@@ -1941,12 +1960,12 @@ function ypOpenListingMap(kind){window.__ypListFlt=window.__ypListFltNext||null;
 function ypOpenListingsMenu(anchor){ypOpenNavMenu('Listings',[{label:'For Sale',run:()=>ypOpenListingMap('sale')},{label:'Auctions',run:()=>ypOpenListingMap('auction')},{label:'For Rent',id:'yp-cat-rent',run:()=>ypOpenListingMap('rent')},{label:'Room Share',run:()=>ypOpenListingMap('room')},{label:'Boarding',run:()=>ypOpenListingMap('family')}],anchor||ypNavButton('Simulation'));}
 const YP_LISTING_TABS=[{kind:'sale',label:'For Sale'},{kind:'auction',label:'Auctions'},{kind:'rent',label:'For Rent'},{kind:'room',label:'Room Share'},{kind:'family',label:'Boarding'}];
 const YP_LISTING_TONE_TYPE={home:'House'};
-const YP_LISTING_STYLE_TYPE={'Townhouses':'Townhouse','Unit block':'Unit Block','Vacant land':'Vacant Land'};
-const YP_LISTING_TYPE_ICON={'Apartment':'list','House':'home','Townhouse':'home','Unit Block':'list','Vacant Land':'leaf'};
+const YP_LISTING_STYLE_TYPE={'Townhouses':'Townhouse','Unit block':'Unit','Vacant land':'Vacant Land'};
+const YP_LISTING_TYPE_ICON={'Villa':'home','Apartment':'list','House':'home','Townhouse':'home','Unit':'list','Vacant Land':'leaf'};
 function ypListingType(item){if(!item)return '';if(item.rid){const l=typeof lot==='function'?lot(item.id):null;if(!l)return '';return YP_LISTING_STYLE_TYPE[l.style3d]||(l.type==='house'?'House':'');}let tone=item.feature&&item.feature.properties&&item.feature.properties.tone;if(!tone){const id=String(item.footprintId||item.id||'');const features=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];const f=features.find(x=>x&&x.properties&&String(x.properties.gameId)===id);tone=f&&f.properties.tone;}return YP_LISTING_TONE_TYPE[tone]||'';}
 function ypListingsMatch(flt,type,price){if(!flt)return true;if(flt.types&&flt.types.length&&!flt.types.includes(type))return false;const n=+price;if(flt.min!=null&&!(n>=flt.min))return false;if(flt.max!=null&&!(n<=flt.max))return false;return true;}
 function ypListingsPool(kind){if(kind==='room')return typeof roomFree==='function'?roomFree():[];return [];}
-function ypListingsTypes(kind){if(kind==='sale'||kind==='rent')return ['House','Apartment'];const pool=ypListingsPool(kind);const found=new Set(pool.map(ypListingType).filter(Boolean));if(!found.size&&kind!=='room')Object.values(YP_LISTING_TONE_TYPE).forEach(t=>found.add(t));return ['House','Townhouse','Unit Block','Vacant Land'].filter(t=>found.has(t));}
+function ypListingsTypes(kind){if(kind==='sale'||kind==='rent')return ['House','Unit','Apartment','Villa'];const pool=ypListingsPool(kind);const found=new Set(pool.map(ypListingType).filter(Boolean));if(!found.size&&kind!=='room')Object.values(YP_LISTING_TONE_TYPE).forEach(t=>found.add(t));return ['House','Townhouse','Unit','Vacant Land'].filter(t=>found.has(t));}
 function ypListingsBounds(kind){if(kind==='room'){const ps=(typeof ROOM_PRICES!=='undefined'?ROOM_PRICES:[]).concat(ypListingsPool('room').map(x=>+x.price||0)).filter(n=>n>0);return ps.length?{lo:Math.min(...ps),hi:Math.max(...ps)}:null;}const rent=kind==='rent';const meds=Object.values(ypSuburbMedians&&ypSuburbMedians.medians||{}).map(Number).filter(n=>n>0);meds.push((ypSuburbMedians&&ypSuburbMedians.fallback)||493000);const beds=Object.values(YP_HOME_BED_RATIO);const water=Object.values(rent?YP_WATER_RENT:YP_WATER_SALE);let lo=Infinity,hi=0;meds.forEach(m=>beds.forEach(b=>water.forEach(w=>{const v=rent?Math.round(YP_HOME_RENT_REF*(m/YP_HOME_MEDIAN_REF)*b*w/10)*10:Math.round(m*b*w/1000)*1000;lo=Math.min(lo,v);hi=Math.max(hi,v);})));return {lo,hi};}
 function ypListingsMoney(n){return n>=1e6?'$'+(Math.round(n/1e5)/10)+' Million':ypMoneyText(n);}
 function ypListingsLadder(b){const steps=[10,20,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000,250000,500000];const s=steps.find(x=>(b.hi-b.lo)/x<=16)||1000000;const out=[b.lo];for(let v=Math.ceil(b.lo/s)*s;v<b.hi;v+=s)if(v>b.lo)out.push(v);out.push(b.hi);return {step:s,values:[...new Set(out)]};}
@@ -2256,7 +2275,7 @@ function ypSyncNav(){if(!document.documentElement.classList.contains('yp-home')|
    Nearby rentals, homes for sale, and Current Listings stay off this feed; the Listings tab is unchanged.
    Sample seed events are not generated and are purged from yp.homeFeed.v1 on read. */
 const YP_FEED_KEY='yp.homeFeed.v1';
-const YP_FEED_TYPES={unit:'Unit',townhouse:'Townhouse',home:'Residential',trade:'Commercial',other:'Other building'};
+const YP_FEED_TYPES={unit:'Unit',villa:'Villa',townhouse:'Townhouse',home:'Residential',trade:'Commercial',other:'Other building'};
 /* House pictures are chosen by water band and sale price versus the suburb
    3-bed median, then by bedroom count. Beachfront and near-the-water homes
    always use the waterfront-luxury set. Inland cut-offs are tuned so a
