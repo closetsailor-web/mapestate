@@ -1,5 +1,5 @@
 /* Your Plot cloud (phase 1): player accounts, cloud saves, live settings and property fixes from Supabase.
-   Signed-out play is unchanged: the save stays in this browser only. Sign-in is offered in Settings > Account, never forced.
+   Signed-out play is unchanged: the save stays in this browser only. Sign-in is offered in Settings > Account and on the welcome screens (Create Account / Log In), never forced.
    Only the publishable key is here; it is safe in client code. Row Level Security lets each player read and write only their own save.
    Loaded before the main app script so it can note the local save time before the app saves again. */
 (function(){
@@ -52,7 +52,7 @@ function clock(ms){try{return new Date(ms).toLocaleTimeString('en-AU',{hour:'num
 function uploadOnHide(){if(!C.user||!C.sb||IN_FRAME||FRESH)return;try{if(typeof save==='function'&&!window.NOSAVE)save();}catch(e){}var g=gNow();if(!g||!g.started)return;var data=snapshot();var h=hashOf(data);if(h===C.lastHash)return;
  C.sb.auth.getSession().then(function(s){var tok=s&&s.data&&s.data.session&&s.data.session.access_token;if(!tok)return;var body=JSON.stringify(row(data));
   rest('saves?on_conflict=user_id',{method:'POST',token:tok,keepalive:body.length<60000,headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body}).then(function(r){if(r.ok){C.lastHash=h;C.lastUpload=Date.now();}}).catch(function(){});});}
-function restore(cloudRow){try{if(typeof backupNow==='function')backupNow('before cloud save');}catch(e){}
+function restore(cloudRow){C.restoring=true;try{if(typeof backupNow==='function')backupNow('before cloud save');}catch(e){}
  window.NOSAVE=1;try{NOSAVE=1;}catch(e){}window.onbeforeunload=null;var keys=(cloudRow.data&&cloudRow.data.keys)||{};
  var drop=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k!=null&&!EXCL.test(k))drop.push(k);}drop.forEach(function(k){localStorage.removeItem(k);});
  Object.keys(keys).forEach(function(k){if(!EXCL.test(k)&&keys[k]!=null)localStorage.setItem(k,keys[k]);});
@@ -79,18 +79,13 @@ function afterBoot(fn){if(document.readyState==='complete')setTimeout(fn,1500);e
 if(!IN_FRAME&&!FRESH&&hasStoredSession())afterBoot(function(){client().then(function(sb){return sb.auth.getSession();}).then(function(s){var u=s&&s.data&&s.data.session&&s.data.session.user;if(u)return signedIn(u,meta.uid===u.id?'boot':'signin');}).catch(function(){setStatus('Offline, Saved On This Device');});});
 
 
-/* Welcome screens: a new device can sign in straight away to bring back a cloud save. */
-function flowButton(){var f=document.getElementById('flow');var b=document.getElementById('ypc-flow-signin');if(!f||C.user){if(b)b.remove();return;}if(b)return;
- b=document.createElement('button');b.type='button';b.id='ypc-flow-signin';b.className='btn sec';b.textContent='Sign In';
- b.style.cssText='position:absolute;z-index:2;top:calc(var(--sat,0px) + 10px);right:12px;width:auto;margin:0;padding:8px 14px;font-size:14px;border-radius:999px';
- b.addEventListener('click',openAccount);f.appendChild(b);}
-if(!IN_FRAME&&!FRESH)setInterval(flowButton,800);
 /* ---------- Account sheet (Settings > Account) ---------- */
 function esc2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function msg(t){var el=document.getElementById('ypc-msg');if(el)el.textContent=t||'';}
 function when(ms){try{return new Date(ms).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});}catch(e){return '';}}
+var INP='width:100%;box-sizing:border-box;font-size:16px;padding:12px;margin:0 0 10px;border-radius:10px';
 function openAccount(){if(typeof UI==='undefined'||!UI||typeof UI.open!=='function')return;var I=typeof ic==='function'?ic('user')+' ':'';
- var inp='width:100%;box-sizing:border-box;font-size:16px;padding:12px;margin:0 0 10px;border-radius:10px';
+ var inp=INP;
  if(!C.user){UI.open('<h2>'+I+'Account</h2><div class="sub">Sign in to keep your save in the cloud and carry on from any device. Your Plot still works on this device without an account.</div>'+
   '<form id="ypc-form" onsubmit="event.preventDefault();ypCloudSignIn()"><input id="ypc-email" type="email" autocomplete="email" placeholder="Email" style="'+inp+'"><input id="ypc-pass" type="password" autocomplete="current-password" placeholder="Password, 8 Or More Characters" minlength="8" style="'+inp+'">'+
   '<button type="submit" class="btn buy" id="ypc-signin">Sign In</button><button type="button" class="btn sec" id="ypc-signup" onclick="ypCloudSignUp()">Create Account</button></form><p id="ypc-msg" class="sub" role="alert"></p>');UI.el.style.zIndex=document.getElementById("flow")?10000:60;return;}
@@ -104,9 +99,24 @@ function openAccount(){if(typeof UI==='undefined'||!UI||typeof UI.open!=='functi
 window.ypCloudOpen=openAccount;
 window.ypCloudLabel=function(){return C.user?C.user.email:'Sign in to save to the cloud';};
 function creds(){var e=(document.getElementById('ypc-email')||{}).value||'',p=(document.getElementById('ypc-pass')||{}).value||'';e=e.trim();if(!/^\S+@\S+\.\S+$/.test(e)){msg('Enter your email address.');return null;}if(p.length<8){msg('Your password needs 8 or more characters.');return null;}return {email:e,password:p};}
-function nice(err){var m=String(err&&err.message||err||'');if(/Invalid login/i.test(m))return 'That email and password do not match.';if(/already registered|already been registered/i.test(m))return 'That email already has an account. Tap Sign In.';if(/fetch|network|load/i.test(m))return 'No connection right now. Try again soon.';return m||'Something went wrong. Try again.';}
-window.ypCloudSignIn=function(){var c=creds();if(!c)return;msg('Signing In...');client().then(function(sb){return sb.auth.signInWithPassword(c);}).then(function(r){if(r.error)throw r.error;return signedIn(r.data.user,meta.uid===r.data.user.id?'boot':'signin').then(function(){if(!C.conflict)openAccount();});}).catch(function(e){msg(nice(e));});};
-window.ypCloudSignUp=function(){var c=creds();if(!c)return;msg('Creating Your Account...');client().then(function(sb){return sb.auth.signUp(c);}).then(function(r){if(r.error)throw r.error;if(!r.data.session){msg('Check your email to confirm your account, then sign in.');return;}return signedIn(r.data.user,'signin').then(function(){if(!C.conflict)openAccount();});}).catch(function(e){msg(nice(e));});};
+function nice(err){var m=String(err&&err.message||err||'');if(/Invalid login/i.test(m))return 'Wrong Email Or Password';if(/already registered|already been registered/i.test(m))return 'That email already has an account. Try logging in.';if(/fetch|network|load/i.test(m))return 'No connection right now. Try again soon.';return m||'Something went wrong. Try again.';}
+/* One set of sign-in functions, used by the Account sheet and by the welcome screens' Create Account / Log In forms. Each resolves when the
+   cloud step has finished (a cloud save may be restoring and reloading the app: C.restoring) and rejects with a simple message. */
+var CONFIRM_MSG='Check your email to confirm your account, then log in.';
+var Auth=window.ypCloudAuth={confirmMsg:CONFIRM_MSG,
+ signIn:function(email,password){return client().then(function(sb){return sb.auth.signInWithPassword({email:email,password:password});}).then(function(r){if(r.error)throw r.error;return signedIn(r.data.user,meta.uid===r.data.user.id?'boot':'signin').then(function(){return {user:r.data.user};});}).catch(function(e){throw new Error(nice(e));});},
+ signUp:function(email,password,name){var o={email:email,password:password};if(name)o.options={data:{name:name}};return client().then(function(sb){return sb.auth.signUp(o);}).then(function(r){if(r.error)throw r.error;if(!r.data.session)return {confirm:true};return signedIn(r.data.user,'signin').then(function(){return {user:r.data.user};});}).catch(function(e){throw new Error(nice(e));});},
+ reset:function(email){return client().then(function(sb){return sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});}).then(function(r){if(r.error)throw r.error;return {};}).catch(function(e){throw new Error(nice(e));});}};
+window.ypCloudSignIn=function(){var c=creds();if(!c)return;msg('Signing In...');Auth.signIn(c.email,c.password).then(function(){if(!C.conflict)openAccount();},function(e){msg(e.message);});};
+window.ypCloudSignUp=function(){var c=creds();if(!c)return;msg('Creating Your Account...');Auth.signUp(c.email,c.password).then(function(r){if(r.confirm){msg(CONFIRM_MSG);return;}if(!C.conflict)openAccount();},function(e){msg(e.message);});};
+/* ---------- Password reset: the emailed link opens the app with a recovery token; the player picks a new password ---------- */
+function openNewPassword(note){if(typeof UI==='undefined'||!UI||typeof UI.open!=='function')return;
+ UI.open('<h2>New Password</h2><div class="sub">'+(note||'Pick a new password, 8 or more characters.')+'</div>'+(note?'':'<form onsubmit="event.preventDefault();ypCloudNewPass()"><input id="ypc-newpass" type="password" autocomplete="new-password" placeholder="New Password" minlength="8" style="'+INP+'"><button type="submit" class="btn buy">Save Password</button></form>')+'<p id="ypc-msg" class="sub" role="alert"></p>');UI.el.style.zIndex=document.getElementById("flow")?10000:60;}
+window.ypCloudNewPass=function(){var p=(document.getElementById('ypc-newpass')||{}).value||'';if(p.length<8){msg('Your password needs 8 or more characters.');return;}msg('Saving...');
+ C.sb.auth.updateUser({password:p}).then(function(r){if(r.error)throw r.error;return signedIn(r.data.user,meta.uid===r.data.user.id?'boot':'signin').then(function(){if(!C.conflict){openAccount();msg('Your password is changed.');}});}).catch(function(e){msg(nice(e));});};
+(function(){var h=location.hash||'';if(IN_FRAME||!/type=recovery|error_code=/.test(h))return;var q=new URLSearchParams(h.replace(/^#/,'')),at=q.get('access_token'),rt=q.get('refresh_token');try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ afterBoot(function(){if(!at||!rt)return openNewPassword('That reset link has expired. Go to Log In, tap Forgot Password, and ask for a new one.');
+  client().then(function(sb){return sb.auth.setSession({access_token:at,refresh_token:rt});}).then(function(r){if(r.error)throw r.error;openNewPassword();}).catch(function(){openNewPassword('That reset link did not work. Go to Log In, tap Forgot Password, and ask for a new one.');});});})();
 window.ypCloudChoose=function(which){var c=C.conflict;if(!c)return;C.conflict=null;if(which==='cloud')return restore(c.cloud);setStatus('Saving...');upload(true).then(function(){openAccount();});};
 window.ypCloudSaveNow=function(){try{if(typeof save==='function')save();}catch(e){}setStatus('Saving...');upload(true);};
 window.ypCloudSignOut=function(){var done=function(){C.user=null;C.conflict=null;clearInterval(C.timer);C.timer=0;meta.uid='';wj(META_KEY,meta);openAccount();};
