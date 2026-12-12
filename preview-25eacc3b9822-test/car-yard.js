@@ -128,10 +128,10 @@ function ypCarFootButton(label,cls,onClick,id){
 }
 
 
-const YP_CAR_RATE=0.09;
+const YP_CAR_RATE=ypCfg('car.rate');
 const YP_CAR_TERMS=[3,5,7];
-const YP_CAR_MIN_DEPOSIT=0.10;
-const YP_CAR_MAX_AGE_AT_END=15;
+const YP_CAR_MIN_DEPOSIT=ypCfg('car.minDeposit');
+const YP_CAR_MAX_AGE_AT_END=ypCfg('car.maxAgeAtEnd');
 
 function ypCarGameYear(){
   try{

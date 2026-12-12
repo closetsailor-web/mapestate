@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Your Plot Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="admin.css?v=admin2">
+</head>
+<body>
+<main id="yd-login" class="yd-login" hidden>
+  <div class="lb"><span class="mark"></span>Your Plot <span style="font-weight:300;color:var(--mute)">Admin</span></div>
+  <form id="yd-login-form" class="card box" autocomplete="off">
+    <h1>Sign In</h1>
+    <p>Enter The Admin Password To Open The Admin Workspace.</p>
+    <div class="field"><label for="yd-pass">Password</label><input id="yd-pass" class="inp" type="password" required autocomplete="current-password"></div>
+    <button id="yd-login-btn" class="btn btn-p" type="submit">Sign In</button>
+    <p id="yd-login-msg" class="yd-msg" role="alert"></p>
+    <div class="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b8410a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b style="font-weight:500;color:var(--navy)">Admin Access Only.</b> This Workspace Is Not Part Of The Player App.</span></div>
+  </form>
+</main>
+<div id="yd-app" hidden>
+  <header class="top">
+    <div class="brand"><span class="mark"></span>Your Plot <small>Admin</small></div>
+    <span class="sp"></span>
+    <div class="user"><span class="av">AD</span><div><b>Admin</b><span id="yd-source">This Browser</span></div><button id="yd-signout" class="lnk out" type="button">Sign Out</button></div>
+  </header>
+  <div class="below">
+    <nav class="side" aria-label="Dashboard">
+      <button type="button" class="nav" data-view="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</button>
+      <button type="button" class="nav" data-view="flagged"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>Flagged Players<span class="n" id="yd-flag-n" hidden></span></button>
+      <button type="button" class="nav" data-view="players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4"/><path d="M18 14.8c1.8.7 3 2.4 3.4 5"/></svg>Players</button>
+      <button type="button" class="nav" data-view="properties"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Properties</button>
+      <button type="button" class="nav" data-view="market"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Market Tools</button>
+      <div class="hr"></div>
+      <button type="button" class="nav" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Settings</button>
+      <div class="foot" id="yd-foot"></div>
+    </nav>
+    <section id="yd-main" class="main" aria-live="polite"></section>
+  </div>
+</div>
+<iframe id="yd-frame" class="yd-frame" title="Player App Data" aria-hidden="true" tabindex="-1"></iframe>
+<script src="admin.js?v=admin2"></script>
+</body>
+</html>

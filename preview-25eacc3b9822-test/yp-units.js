@@ -12,7 +12,42 @@ YPU.readyP=fetch('data/unit-blocks.json?v=units2').then(r=>r.json()).then(j=>{
 }).catch(e=>console.warn('unit-blocks',e)).finally(()=>{YPU.ready=true;});
 /* Villa buildings: keys listed in data/villas.json. They are T records shown as Villa. */
 const YPU_VILLAS_P=fetch('data/villas.json?v=villas1').then(r=>r.json()).then(j=>{(j.keys||[]).forEach(k=>YPU.villas.add(String(k)));}).catch(e=>console.warn('villas',e));
-YPU.readyP=Promise.all([YPU.readyP,YPU_VILLAS_P]);
+/* Property fixes made in the admin dashboard. Published fixes: data/property-fixes.json. Fixes saved on this device: localStorage yp.propertyFixes.v1.
+   Shape: {v:1,b:{<building key>:{type,n,lv}},beds:{<property id>:bedrooms}}. type is House, Unit, Apartment, Townhouse, Villa or Commercial.
+   They are applied to the building data before the map reads it, so the map, popups and cards all use the fixed values. */
+const YPU_FIX_KEY='yp.propertyFixes.v1';
+const YPU_TYPES=['House','Unit','Apartment','Townhouse','Villa','Commercial'];
+const YPU_FIX={pub:{v:1,b:{},beds:{}},orig:new Map()};
+const YPU_FIX_P=fetch('data/property-fixes.json?v=fixes1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.b)YPU_FIX.pub={v:1,b:j.b||{},beds:j.beds||{}};}).catch(()=>{});
+function ypuFixesLocal(){try{const o=JSON.parse(localStorage.getItem(YPU_FIX_KEY)||'null');if(o&&o.v===1)return {v:1,b:o.b||{},beds:o.beds||{}};}catch(e){}return {v:1,b:{},beds:{}};}
+function ypuFixes(){const l=ypuFixesLocal(),p=YPU_FIX.pub;return {v:1,b:Object.assign({},p.b,l.b),beds:Object.assign({},p.beds,l.beds)};}
+function ypuFixBeds(id){const n=+ypuFixes().beds[String(id||'')];return n>0?n:0;}
+function ypuTypeOf(rec){if(!rec)return 'House';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
+/* Put one building back to its data-file record, then apply its fix. */
+function ypuApplyFix(key){
+  if(!YPU_FIX.orig.has(key))YPU_FIX.orig.set(key,YPU.blocks.get(key)||null);
+  const base=YPU_FIX.orig.get(key);const fix=ypuFixes().b[key];const old=YPU.blocks.get(key);
+  if(old&&old.t==='U'){const l=YPU.cx.get(old.cx);if(l){const i=l.indexOf(old);if(i>=0)l.splice(i,1);}}
+  YPU.blocks.delete(key);if(base)YPU.villas.delete(key);
+  for(const k of [...YPU.units.keys()])if(k.startsWith(key+'|'))YPU.units.delete(k);
+  let rec=base?Object.assign({},base):null;
+  if(fix&&YPU_TYPES.includes(fix.type)){
+    if(fix.type==='House')rec=null;
+    else{const t=fix.type==='Commercial'?'C':fix.type==='Townhouse'||fix.type==='Villa'?'T':'U';
+      rec=Object.assign(rec||{key,gid12:key,split:'',fl:0,cx:-(ypuHash(key)%1000000)-1,blk:0},{t,n:Math.max(1,fix.n|0||(rec&&rec.n)||1)});
+      let lv=Math.max(1,fix.lv|0||rec.lv|0||1);if(fix.type==='Apartment')lv=Math.max(3,lv);if(fix.type==='Unit')lv=Math.min(2,lv);rec.lv=lv;
+      if(fix.type==='Villa')YPU.villas.add(key);else YPU.villas.delete(key);}}
+  else if(YPU.villasBase&&YPU.villasBase.has(key))YPU.villas.add(key);
+  if(rec){YPU.blocks.set(key,rec);if(rec.t==='U'){const l=YPU.cx.get(rec.cx)||[];l.push(rec);l.sort((a,b)=>(a.blk-b.blk)||(a.split<b.split?-1:1));YPU.cx.set(rec.cx,l);}}
+  for(const [id,u] of [...YPU.byId])if(u.rec&&u.rec.key===key)YPU.byId.delete(id);
+}
+/* Save one building's fix on this device (null removes it) and apply it now. */
+function ypuSaveFix(key,fix,beds){
+  const l=ypuFixesLocal();if(fix)l.b[key]=fix;else delete l.b[key];
+  Object.keys(beds||{}).forEach(id=>{const n=+beds[id];if(n>0)l.beds[id]=n;else delete l.beds[id];});
+  try{localStorage.setItem(YPU_FIX_KEY,JSON.stringify(l));}catch(e){return false;}
+  ypuApplyFix(key);return true;}
+YPU.readyP=Promise.all([YPU.readyP,YPU_VILLAS_P,YPU_FIX_P]).then(()=>{YPU.villasBase=new Set(YPU.villas);Object.keys(ypuFixes().b).forEach(ypuApplyFix);});
 function ypuHash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function ypuRnd(s){return ypuHash(s)/4294967296;}
 function ypuLetter(i){return i<26?String.fromCharCode(65+i):ypuLetter(Math.floor(i/26)-1)+String.fromCharCode(65+i%26);}
@@ -32,7 +67,7 @@ function ypuUnitsOf(rec,gid){
   const per=Math.ceil(rec.n/rec.lv);const out=[];
   for(let i=0;i<rec.n;i++){const li=Math.floor(i/per),k=i%per;const num=multi?String(off+i+1):String(li?li*100+k+1:k+1);
     const id=gid+(rec.split?'~'+rec.split:'')+'-u'+num;const rb=ypuRnd(id+'|b');
-    const u={id,num,li,level:ypuLevelName(li),beds:rb<0.2?1:rb<0.75?2:3,block:gid,rec};
+    const u={id,num,li,level:ypuLevelName(li),beds:ypuFixBeds(id)||(rb<0.2?1:rb<0.75?2:3),block:gid,rec};
     const rs=ypuRnd(id+'|s');u.code=rs<0.14?'S':rs<0.23?'L':rs<0.27?'M':rs<0.30?'V':rs<0.62?'R':'O';
     out.push(u);YPU.byId.set(id,u);}
   ypuAptTopUp(rec,gid,out,multi);
@@ -49,7 +84,7 @@ function ypuAptTopUp(rec,gid,out,multi){
     if(have[li]>k)continue;
     const num=multi?String(++next):String(li?li*100+k+1:k+1);
     const id=gid+(rec.split?'~'+rec.split:'')+'-u'+num;const rb=ypuRnd(id+'|b');
-    const u={id,num,li,level:ypuLevelName(li),beds:rb<0.2?1:rb<0.75?2:3,block:gid,rec};
+    const u={id,num,li,level:ypuLevelName(li),beds:ypuFixBeds(id)||(rb<0.2?1:rb<0.75?2:3),block:gid,rec};
     const rs=ypuRnd(id+'|s');u.code=rs<0.14?'S':rs<0.23?'L':rs<0.27?'M':rs<0.30?'V':rs<0.62?'R':'O';
     out.push(u);YPU.byId.set(id,u);have[li]++;}}
 function ypuParse(id){const m=/^(ypb-[0-9a-f]+)(?:~([A-Z]+))?-u(\d+)$/.exec(String(id||''));return m?{gid:m[1],split:m[2]||'',num:m[3]}:null;}
@@ -186,7 +221,7 @@ function ypUnitsDecorate(features){
   for(const f of features){const p=f&&f.properties;if(!p||!p.adopted||!p.gameId){out.push(f);continue;}
     const k=String(p.gameId).slice(4,16);const parts=YPU.blocks.get(k+'#');
     if(parts&&parts.length){for(const r of parts)if(YPU.sp[r.key])out.push({type:'Feature',properties:Object.assign({},p,{ub:'U',ubKey:r.key}),geometry:{type:'Polygon',coordinates:[YPU.sp[r.key]]}});continue;}
-    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key});out.push(f);}
+    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key});else if(p.ub){const q=Object.assign({},p);delete q.ub;delete q.ubKey;f.properties=q;}out.push(f);}
   return out;}
 /* Called first by the map's openPopup. true = handled here; a feature = open the normal card with it. */
 function ypUnitsTap(feature){
@@ -330,7 +365,7 @@ function ypBuildingRecOf(x){
   const parts=YPU.blocks.get(m[1]+'#');return parts&&parts.length?parts[0]:null;}
 function ypBuildingPic(x){
   const rec=ypBuildingRecOf(x);let file='house',tag='House';
-  if(rec&&rec.t==='U'){const lv=rec.lv|0;file=lv<=1?'old-brick-duplex':lv<=3?'walkup-3-level':lv<=6?'apartment-block-5-level':lv<=9?'coastal-glass-apartments':'high-rise-tower';tag=ypuKindLabel(rec);}
+  if(rec&&rec.t==='U'){const lv=rec.lv|0;file=lv<=1?'villa-row':lv<=3?'walkup-3-level':lv<=6?'apartment-block-5-level':lv<=9?'coastal-glass-apartments':'high-rise-tower';tag=ypuKindLabel(rec);}
   else if(rec&&ypuIsVilla(rec)){file='villa-row';tag='Villa';}
   else if(rec&&rec.t==='T'){file=(rec.n|0)<=2?'new-duplex-townhouse':'villa-row';tag='Townhouse';}
   else if(rec&&rec.t==='C'){file='walkup-3-level';tag='Commercial';}
@@ -362,4 +397,4 @@ function ypBuildingHeadOn(card,x){
   const h=ypBuildingHead(x);const head=card.querySelector(':scope > .yp-card-head, :scope > .hwh, :scope > .yp-week-title');
   card.insertBefore(h,head||card.firstChild);
   const x0=head&&head.querySelector(':scope > .yp-x');if(x0)h.appendChild(x0);}
-window.ypUnits={isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
+window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,saveFix:ypuSaveFix,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};

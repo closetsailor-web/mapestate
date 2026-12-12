@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates257";
+window.YP_BUILD="dates258";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1524,41 +1524,7 @@ html.yp-rent-choice #yp-filters-btn,html.yp-home #yp-filters-btn,html.yp-menu-op
 @keyframes ypDotUp{from{transform:translateY(120%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#yp-dot-sheet{animation:none;transition:none}}
 html.yp-home #yp-dot-sheet,html.yp-menu-open #yp-dot-sheet,body.sheetopen #yp-dot-sheet{display:none!important}
-#yp-mkt-report{position:fixed;left:0;top:0;right:0;bottom:0;z-index:70;overflow:auto;background:#e9eef7;-webkit-overflow-scrolling:touch}
-.yp-mkt-wrap{max-width:1100px;margin:0 auto;padding:16px 14px 24px;font-family:Inter,system-ui,sans-serif;color:#14213d}
-.yp-mkt-wrap .yp-week-card{margin:0 0 12px;border-top:0}
-.yp-mkt-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.yp-mkt-h{font-size:26px;margin:0}
-.yp-mkt-top .hwx,#yp-mkt-report .yp-mkt-wrap > .hwx,#yp-mkt-more{border:0;background:none;color:#1557c0;font:700 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;cursor:pointer}
-.yp-mkt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
-.yp-mkt-grid .yp-week-card{margin:0}
-.yp-mkt-stat .yp-feed-big{display:block;margin:4px 0}
-.yp-mkt-stat .yp-feed-sub{display:block;font:500 13px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
-.yp-mkt-offer{margin:6px 0 0;font:600 13px/1.3 Inter,system-ui,sans-serif;color:#14213d}
-.yp-mkt-areas{display:grid;grid-template-columns:1.3fr .6fr 1.6fr .6fr 1.7fr .8fr;gap:8px 10px;min-width:560px;font:500 14px/1.3 Inter,system-ui,sans-serif}
-#yp-mkt-report .yp-week-card:has(.yp-mkt-areas){overflow-x:auto}
-.yp-mkt-th{font:700 12px Inter,system-ui,sans-serif;color:#5a6780}
-.yp-mkt-area{font-weight:700}
-.yp-mkt-chips{display:flex;flex-wrap:wrap;gap:8px}
-.yp-mkt-chip{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#f4f7fb;color:#3d4a63;font:500 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
-.yp-mkt-chip[aria-pressed=true]{background:#1e40af;color:#fff;font-weight:600}
-.yp-mkt-search{width:100%;box-sizing:border-box;min-height:44px;margin:12px 0 4px;padding:0 14px;border:0;border-radius:14px;background:#f4f7fb;font:500 16px Inter,system-ui,sans-serif;color:#14213d}
-.yp-mkt-count{margin:8px 0 0;font:500 13px Inter,system-ui,sans-serif;color:#5a6780}
-.yp-mkt-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(250px,1.5fr) minmax(150px,.8fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(20,33,61,.08)}
-.yp-mkt-row .yp-listings-seg button{min-height:38px;font-size:13px}
-.yp-mkt-info{display:flex;flex-direction:column;gap:2px;font:500 13px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}
-.yp-mkt-info b{font:700 15px Inter,system-ui,sans-serif;color:#14213d}
-.yp-mkt-draft{align-self:flex-start;padding:2px 8px;border-radius:999px;background:#ff8a33;color:#fff;font:700 12px Inter,system-ui,sans-serif}
-.yp-mkt-note{font:500 13px Inter,system-ui,sans-serif;color:#5a6780;grid-column:span 2}
-.yp-mkt-input{width:100%;min-height:28px;padding:0;border:0;background:transparent;font:600 16px Inter,system-ui,sans-serif;color:#14213d;-webkit-appearance:none;appearance:none}
-.yp-mkt-hint{display:block;min-height:14px;font:600 12px Inter,system-ui,sans-serif;color:#5a6780}
-.yp-mkt-ok{color:#1b7a3d}.yp-mkt-bad{color:#c0392b}
-.yp-mkt-pub{position:sticky;bottom:0;display:flex;align-items:center;gap:14px;padding:12px 0;background:#e9eef7}
 #yp-mkt-ctl{margin:12px 0 0;padding:12px;border-top:0;border-radius:16px;background:#f4f7fb;box-shadow:none}
-#yp-mkt-report .hwb{white-space:nowrap;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;cursor:pointer}
-#yp-mkt-report .hwb:disabled{opacity:.45;cursor:default}
-#yp-mkt-open{display:block;margin:8px auto;border:0;background:none;color:#1557c0;font:700 15px Inter,system-ui,sans-serif;min-height:44px;cursor:pointer}
-@media(max-width:760px){.yp-mkt-row{grid-template-columns:1fr}.yp-mkt-note{grid-column:auto}}
 .yp-listings-card{margin:0}
 .yp-listing-block{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid rgba(20,33,61,.08)}
 .yp-listing-block:last-of-type{margin-bottom:0;padding-bottom:0;border-bottom:0}
@@ -1826,7 +1792,8 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates257"></script>
+<script src="yp-config.js?v=dates258"></script>
+<script src="yp-budget.js?v=dates258"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -1834,7 +1801,7 @@ try{localStorage.setItem('mt.build',TEST_BUILD_ID);['mt.reset1','mt.reset2','mt.
 'use strict';
 /* ======================= CONFIG ======================= */
 /* Every $ figure is a real, sourced Australian/QLD number (see REAL-FIGURES.md) or is marked EST (estimate) or GAME (game mechanic, no real equivalent). */
-const STARTING_CASH=30000; // every player AND every SAMPLE AI rival starts with exactly this, no properties
+const STARTING_CASH=ypCfg('startingCash'); // every player AND every SAMPLE AI rival starts with exactly this, no properties
 const YP_WEEKS_PER_YEAR=52.1775;
 const YP_LIFE_GAME_YEARS=65;
 const YP_LIFE_REAL_YEARS=2.5;
@@ -1849,12 +1816,12 @@ function ypScaleGameMs(ms,from,to){if(!Number.isFinite(+ms)||!(from>0)||!(to>0)|
 function ypShiftClock(from,to){if(!(from>0)||!(to>0)||from===to)return;if(G&&G.acc>0)G.acc=Math.min(to-1,Math.round(G.acc*to/from));CFG.weekMs=to;if(G)G.clockMs=to;if(typeof ypRescaleClockRecords==='function')ypRescaleClockRecords(from,to);}
 function ypSetTestClock(on){const to=on?YP_TEST_WEEK_MS:YP_WEEK_MS,from=CFG.weekMs;try{localStorage.setItem('yp.clockSpeed',on?'test':'real');}catch(e){}ypShiftClock(from,to);if(typeof save==='function')save();if(typeof hud==='function')hud();if(typeof toast==='function')toast(ypClockSentence());}
 function ypMigrateSavedClock(){const next=CFG.weekMs,saved=Number(G&&G.clockMs),from=saved>0?saved:YP_TEST_WEEK_MS;if(from!==next){if(G&&G.acc>0)G.acc=Math.min(next-1,Math.round(G.acc*next/from));window.__ypClockFrom=from;}if(G)G.clockMs=next;}
-const CFG={startCash:STARTING_CASH,weekMs:ypResolveWeekMs()/*GAME: 65 game years = 2.5 real years*/,offlineCapWeeks:26,
-  rateIP:0.0672/*avg investor variable P&I, Ratesniffers 20 Oct 2026*/,rateIO:0.0714/*avg investor interest-only variable, Canstar 2 Oct 2026*/,termY:30,
-  pmFee:0.075/*QLD avg mgmt fee, LocalAgentFinder 2026*/,pmFeeComm:0.05/*EST commercial net-lease mgmt*/,lettingWeeks:1/*QLD avg letting fee*/,
-  commission:0.025/*QLD avg 2.57% (OpenAgent Aug 2026)*/,marketing:2000/*OpenAgent: campaigns from ~$2,000*/,aucMarketing:1900/*EST Bundaberg $800–3,000*/,auctioneer:700/*$400–1,000*/,legal:1800/*EST conveyancing*/,
-  superRate:0.12/*Superannuation Guarantee 12% from 1 Jul 2025*/,capRate:0.07/*EST regional commercial yield*/,longRunGrowth:0.06/*EST long-run dwelling growth*/,
-  demolish:25000/*EST house demolition*/,daWeeks:7/*~35 business days QLD code-assessment decision period (EST)*/,constrLVR:0.8/*EST max construction loan*/,
+const CFG={startCash:STARTING_CASH,weekMs:ypResolveWeekMs()/*GAME: 65 game years = 2.5 real years*/,offlineCapWeeks:ypCfg('offlineCapWeeks'),
+  rateIP:ypCfg('rateIP')/*avg investor variable P&I, Ratesniffers 20 Oct 2026*/,rateIO:ypCfg('rateIO')/*avg investor interest-only variable, Canstar 2 Oct 2026*/,termY:ypCfg('termY'),
+  pmFee:ypCfg('pmFee')/*QLD avg mgmt fee, LocalAgentFinder 2026*/,pmFeeComm:ypCfg('pmFeeComm')/*EST commercial net-lease mgmt*/,lettingWeeks:ypCfg('lettingWeeks')/*QLD avg letting fee*/,
+  commission:ypCfg('commission')/*QLD avg 2.57% (OpenAgent Aug 2026)*/,marketing:ypCfg('marketing')/*OpenAgent: campaigns from ~$2,000*/,aucMarketing:ypCfg('aucMarketing')/*EST Bundaberg $800–3,000*/,auctioneer:ypCfg('auctioneer')/*$400–1,000*/,legal:ypCfg('legal')/*EST conveyancing*/,
+  superRate:ypCfg('superRate')/*Superannuation Guarantee 12% from 1 Jul 2025*/,capRate:ypCfg('capRate')/*EST regional commercial yield*/,longRunGrowth:ypCfg('longRunGrowth')/*EST long-run dwelling growth*/,
+  demolish:ypCfg('demolish')/*EST house demolition*/,daWeeks:ypCfg('daWeeks')/*~35 business days QLD code-assessment decision period (EST)*/,constrLVR:ypCfg('constrLVR')/*EST max construction loan*/,
   protFeeWk:0.0002/*GAME*/,protDefault:1.5/*GAME*/,releaseBoost:0.06/*GAME*/,releaseRadius:1300,simPlayers:140,nwGate:true,saveKey:'fe.global'/*FIXED forever, never bump; use SCHEMA + migrate()*/};
 /* Real city profiles (Oct 2026). Sources in REAL-FIGURES.md. EST = estimate. */
 /* ===== REGION + BEDROOM CONFIG (adjust here). Each fictional suburb picks a region (BUNDY_SUBS.region); estate blocks inherit it from their suburb.
@@ -2270,7 +2237,7 @@ const openPrice=id=>value(id);/* one price everywhere: never-sold lots sell at c
    Published averages: NSW $1,390 (2024-25), Victoria $2,017, Adelaide $2,387, Perth about $1,484, Darwin $2,014, ACT houses $3,718 and units $2,142 (2026-27) (checkrate.com.au, 'Average Council Rates in Australia 2026', Nov 2026).
    Councils charge land value x a rate in the dollar, or a minimum rate if that is higher (for example a $1,313.55 minimum, Tweed Shire Council 2026-27; about $1,373 in Queensland), so rates rise with value.
    Units sit lower: ACT units pay about 58% of a house. Game rule: a share of the property value kept between a minimum and a maximum, shown weekly. */
-const COUNCIL_RATES_YR=3300;/* flat council rates per property a year (commercial keeps rates in its bundled outgoings) */
+const COUNCIL_RATES_YR=ypCfg('councilRatesYr');/* flat council rates per property a year (commercial keeps rates in its bundled outgoings) */
 function ratesYr(id){const l=lot(id),p=propOf(id),d=p&&p.dev;return isComm(l.type)||(d&&d.kind!=='units')?0:COUNCIL_RATES_YR;}
 const ratesWk=id=>ratesYr(id)/52;
 function holdYr(id){const P=P_(id),v=value(id),l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1;
@@ -2278,7 +2245,7 @@ function holdYr(id){const P=P_(id),v=value(id),l=lot(id),p=propOf(id),d=p&&p.dev
   if(comm)return v*.009/*EST commercial rates+outgoings*/+(p&&p.insTo>G.week?0:insYr(id));
   return ratesYr(id)+P.water*units**.8+(p&&p.insTo>G.week?0:insYr(id))+v*.005/*EST maintenance 0.5%/yr*/;}
 const holdWk=id=>holdYr(id)/52;
-const VACANCY_WKS=2; // EST allowance: ~2 weeks/yr (regional QLD vacancy ~1–2%, SQM 2026)
+const VACANCY_WKS=ypCfg('vacancyWks'); // EST allowance: ~2 weeks/yr (regional QLD vacancy ~1–2%, SQM 2026)
 function costItems(id){const P=P_(id),v=value(id),l=lot(id),p=propOf(id),d=p&&p.dev,comm=isComm(l.type)||(d&&d.kind!=='units'),units=d&&d.kind==='units'?d.n:1,rent=weeklyRent(id),wk=x=>x/52;
   if(l.type==='vacant'&&!d)return[['Council rates (property)',wk(ratesYr(id))]];
   if(comm)return[['Rates & outgoings (commercial, EST 0.9%)',wk(v*.009)],['Property insurance',p&&p.insTo>G.week?0:wk(insYr(id)),p&&p.insTo>G.week?'prepaid until '+gdate(p.insTo):''],['Property management '+(mgmt(id)*100)+'%',rent*mgmt(id)],['Vacancy allowance ('+VACANCY_WKS+' wks/yr)',rent*VACANCY_WKS/52]];
@@ -2301,16 +2268,16 @@ function repayWk(P,rt=CFG.rateIP){const r=rt/12,n=CFG.termY*12;return P<=0?0:P*r
 /* ======================= LENDERS (fictional names) ======================= */
 /* All at the same base rate CFG.rateIP (6.72%). Min deposits reflect real Australian market tiers: 5% (low-deposit lenders / 5% Deposit Scheme), 10% (common investor min), 20% (standard, no LMI). */
 const LENDERS=[
- {id:'hl',name:'Harbourline Mutual',min:.05,cMin:.10,note:'Low-deposit lender. 5% minimum, LMI applies under 20%. (Real 95% LVR loans are mostly for owner-occupiers; the game allows them for everyone.)'},
- {id:'sc',name:'Sandstone Credit Union',min:.10,cMin:.15,note:'10% minimum deposit, LMI applies under 20%.'},
- {id:'ib',name:'Ironbark Savings Bank',min:.20,cMin:.20,note:'20% minimum deposit, never LMI.'}];
+ {id:'hl',name:'Harbourline Mutual',min:ypCfg('lender.hl.min'),cMin:ypCfg('lender.hl.cMin'),note:'Low-deposit lender. 5% minimum, LMI applies under 20%. (Real 95% LVR loans are mostly for owner-occupiers; the game allows them for everyone.)'},
+ {id:'sc',name:'Sandstone Credit Union',min:ypCfg('lender.sc.min'),cMin:ypCfg('lender.sc.cMin'),note:'10% minimum deposit, LMI applies under 20%.'},
+ {id:'ib',name:'Ironbark Savings Bank',min:ypCfg('lender.ib.min'),cMin:ypCfg('lender.ib.cMin'),note:'20% minimum deposit, never LMI.'}];
 const curLender=()=>LENDERS.find(l=>l.id===localStorage.getItem('fe.lender'))||LENDERS[0];
 /* LMI premium % of loan by LVR band × loan size. Indicative table from Home Loan Experts (18 May 2026), cross-checked with Helia's LMI estimator (via tallyroo.au/lmi-calculator). QLD adds 9% stamp duty on the premium. Paid UPFRONT in cash. */
 const LMI_SIZES=[300000,500000,600000,750000,1e6];
 const LMI_TAB=[[.81,[.475,.568,.904,.904,.913]],[.82,[.485,.568,.904,.904,.913]],[.83,[.596,.699,.932,1.09,1.109]],[.84,[.662,.829,.96,1.09,1.146]],[.85,[.727,.969,1.165,1.333,1.407]],
  [.86,[.876,1.081,1.258,1.407,1.463]],[.87,[.932,1.146,1.407,1.631,1.733]],[.88,[1.062,1.305,1.463,1.631,1.752]],[.89,[1.295,1.621,1.948,2.218,2.395]],[.90,[1.463,1.873,2.18,2.367,2.516]],
  [.91,[2.013,2.618,3.513,3.783,3.82]],[.92,[2.013,2.674,3.569,3.867,3.932]],[.93,[2.33,3.028,3.802,4.081,4.156]],[.94,[2.376,3.028,3.802,4.286,4.324]],[.95,[2.609,3.345,3.998,4.613,4.603]]];
-const LMI_DUTY_QLD=.09;
+const LMI_DUTY_QLD=ypCfg('lmiDuty');
 function lmiFor(loan,price){const lvr=loan/price;if(lvr<=.8+1e-9)return 0;const row=(LMI_TAB.find(r=>lvr<=r[0]+1e-9)||LMI_TAB[LMI_TAB.length-1])[1];let k=LMI_SIZES.findIndex(s=>loan<=s);if(k<0)k=4;return Math.round(loan*row[k]/100*(1+LMI_DUTY_QLD));}
 function insYr(id){const l=lot(id),p=propOf(id),d=p&&p.dev;if(!l||(l.type==='vacant'&&!(d&&d.gfa>0)))return 0;const m2=d&&d.gfa>0?d.gfa:(l.a||0)*((TYPES[l.type]||{}).floors||1);if(!(m2>0))return 0;return m2*2500*0.005;}/* illustrative game model, not an insurance quote: assumed floor area × $2,500/m² rebuild × 0.005. Building only. No contents, GST or duty. Player-built d.gfa is the whole building once. Tower/warehouse l.a is one floor, so existing floor counts apply. Vacant land is $0. */
 /* Quote: loan = price − deposit exactly. Cash at settlement = deposit + transfer duty + LMI + conveyancing + 1st-year building/landlord insurance. */
@@ -2534,7 +2501,7 @@ function rentalAddr(k){const g=GEN.c1,n=BUNDY_SUBS[k].n;if(!g||!g.lots)return 'L
 function newLease(k,months){months=LEASE_WKS[months]?+months:12;const id=rentalLot(k);G.lease={id,k,addr:id?homeAddr(id):rentalAddr(k),rent:id?weeklyRent(id):BUNDY_SUBS[k].rent,months,start:G.week,end:G.week+LEASE_WKS[months],m2m:0};return G.lease;}
 function ensureLease(){const k=(G.rental&&G.rental.k)|0;if(!G.lease)newLease(k,(G.lease&&G.lease.months)||12);return G.lease;}
 const myRentWk=()=>{const h=housing();if(h==='home')return (typeof ypOverlapRentWk==='function'?ypOverlapRentWk():0);return !G.homeChosen?(G.clockOn?NOHOME_BOARD:0):h==='family'?boardWk():ensureLease().rent;}; // rent, or room-share board / overlap rent after moving in
-const BANK={buffer:.03/*APRA serviceability buffer*/,rentShade:.8,bizShade:.6/*EST: lenders shade self-employed income harder*/,dti:6/*APRA DTI ≥6 flagged as high-risk, used as hard cap*/,termY:30};
+const BANK={buffer:ypCfg('bank.buffer')/*APRA serviceability buffer*/,rentShade:ypCfg('bank.rentShade'),bizShade:ypCfg('bank.bizShade')/*EST: lenders shade self-employed income harder*/,dti:ypCfg('bank.dti')/*APRA DTI ≥6 flagged as high-risk, used as hard cap*/,termY:ypCfg('bank.termY')};
 const annuity=(rt,n)=>(1-(1+rt/12)**-n)/(rt/12);
 function loanCheck(amt,extraRentWk=0,extraBizWk=0,cashBase=G.cash){/* the bank view comes from the one shared calculation (ypLoanPower), the same one Game Borrowing Power shows */const b=typeof ypLoanPower==='function'?ypLoanPower({rentInWk:+extraRentWk||0}):{power:0,incomePower:0,svc:0,dtiRoom:0};if(amt<=0)return{ok:true,why:[],b};const why=[];
   if(amt>b.power)why.push(b.power<=0?"The bank can't lend you more right now because you would spend more than you earn each week.":'The bank will lend you up to '+fmt(b.power)+', but this loan is '+fmt(amt)+'.');
@@ -2967,7 +2934,7 @@ function listCashNote(){return `<div class="lwarn" id="lcash" style="background:
 /* ===== LEAVING A RENTAL (2 Nov 2026, Troy, corrected): a player may ALWAYS leave a rental, free (no break fee, never trapped).
    NO-HOME BOARD: once your clock has started, if you live nowhere (no rental, no home of your own, not boarding) you pay
    $200 a week board (charged in the normal weekly money, see myRentWk) so nobody sits in the game with no living costs. */
-const NOHOME_BOARD=200;
+const NOHOME_BOARD=ypCfg('noHomeBoard');
 const leaveFee=()=>0;
 function leaveRental(why,free,untilWk,nowhere){const L=G.lease;if(!L||housing()!=='rent'||!G.homeChosen)return true;
   const warn=nowhere?`\n\n⚠️ You will have nowhere to live. Until you find a new home you pay $${NOHOME_BOARD} a week board (unless a player lets you board with them, some for free). You have ${fmt(G.cash)} in the bank${G.cash<NOHOME_BOARD?', which is not enough for one week':''}.`:'';
@@ -4355,19 +4322,19 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates257"></script>
-<script src="yp-income-form.js?v=dates257"></script>
-<script src="map-preview.js?v=dates257"></script>
-<script src="player-market.js?v=dates257"></script>
-<script src="car-yard.js?v=dates257"></script>
-<script src="yp-units.js?v=dates257"></script>
-<script src="yp-admin.js?v=dates257"></script>
-<script src="overture-layer.js?v=dates257"></script>
-<script src="yp-notify.js?v=dates257"></script>
-<script src="yp-career.js?v=dates257"></script>
-<script src="yp-skills.js?v=dates257"></script>
-<script src="yp-workexp.js?v=dates257"></script>
-<script src="yp-education.js?v=dates257"></script>
-<script src="yp-certs.js?v=dates257"></script>
+<script src="yp-paycalc.js?v=dates258"></script>
+<script src="yp-income-form.js?v=dates258"></script>
+<script src="map-preview.js?v=dates258"></script>
+<script src="player-market.js?v=dates258"></script>
+<script src="car-yard.js?v=dates258"></script>
+<script src="yp-units.js?v=dates258"></script>
+<script src="yp-admin.js?v=dates258"></script>
+<script src="overture-layer.js?v=dates258"></script>
+<script src="yp-notify.js?v=dates258"></script>
+<script src="yp-career.js?v=dates258"></script>
+<script src="yp-skills.js?v=dates258"></script>
+<script src="yp-workexp.js?v=dates258"></script>
+<script src="yp-education.js?v=dates258"></script>
+<script src="yp-certs.js?v=dates258"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
