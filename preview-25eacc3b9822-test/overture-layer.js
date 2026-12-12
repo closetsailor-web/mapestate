@@ -354,6 +354,7 @@
     const adopted = hits.find(hit => hit.layer && hit.layer.id === 'ypb-fill');
     const hit = adopted || hits[0];
     if (!hit) return;
+    if (hit.properties && hit.properties.ub === 'U' && typeof ypSearchActive === 'function' && ypSearchActive()) return;
     const full = parts && ((hit.properties.ubKey && parts.adopted.features.find(feature => feature.properties.ubKey === hit.properties.ubKey)) || parts.adopted.features.find(feature => feature.properties.gameId && feature.properties.gameId === hit.properties.gameId));
     const held = !full && parts && parts.held.features.find(feature => feature.properties.gersId === hit.properties.gersId);
     openPopup(full || held || hit);

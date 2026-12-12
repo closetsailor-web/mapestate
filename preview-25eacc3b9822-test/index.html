@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates256";
+window.YP_BUILD="dates257";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1513,14 +1513,17 @@ html.yp-home #yp-feed:not([hidden]),html.yp-home #yp-listings{display:block}
 html.yp-rent-choice #yp-search-area{left:calc(12px + env(safe-area-inset-left));max-width:calc(100% - 24px)}
 #yp-filters-btn:focus-visible{outline:3px solid #0a3a8c;outline-offset:3px}
 html.yp-rent-choice #yp-filters-btn,html.yp-home #yp-filters-btn,html.yp-menu-open #yp-filters-btn,body.sheetopen #yp-filters-btn{display:none!important}
-#yp-pop-cards{position:fixed;left:0;right:0;bottom:calc(96px + var(--sab));z-index:44;display:flex;flex-direction:column;gap:6px}
-#yp-pop-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px}
-#yp-pop-bar span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.94);color:#14213d;font:700 13px Inter,system-ui,sans-serif;box-shadow:0 4px 12px rgba(11,37,69,.2)}
-#yp-pop-bar .hwx{background:#fff;border:0;border-radius:999px;color:#0a3a8c;font:700 14px Inter,system-ui,sans-serif;min-height:36px;padding:0 16px;box-shadow:0 4px 12px rgba(11,37,69,.2);cursor:pointer;white-space:nowrap}
-#yp-pop-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 12px 6px;-webkit-overflow-scrolling:touch}
-#yp-pop-row > .yp-activity-card{flex:0 0 78%;max-width:320px;width:auto;scroll-snap-align:center}
-#yp-pop-row .yp-activity-media{height:84px}
-html.yp-home #yp-pop-cards,html.yp-menu-open #yp-pop-cards,body.sheetopen #yp-pop-cards{display:none!important}
+#yp-dot-sheet{position:fixed;left:10px;right:10px;bottom:calc(var(--sab) + 88px);z-index:46;display:flex;flex-direction:column;max-height:52dvh;padding:6px 12px 12px;border-radius:24px 24px 18px 18px;background:#fff;box-shadow:var(--shadow);font-family:Inter,system-ui,sans-serif;color:#14213d;animation:ypDotUp .22s ease-out;transition:transform .18s ease-out}
+#yp-dot-sheet.yp-dot-sheet--one{padding:0;background:none;box-shadow:none}
+.yp-dot-sheet--one .yp-dot-grab{display:none}
+.yp-dot-grab{flex:none;align-self:center;width:44px;height:20px;margin:0;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.yp-dot-grab::after{content:'';position:absolute;left:4px;right:4px;top:8px;height:4px;border-radius:2px;background:#c4cddc}
+.yp-dot-title{margin:0 0 8px;padding:0 2px;font:700 18px/1.25 Inter,system-ui,sans-serif;color:#14213d}
+.yp-dot-list{display:flex;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:1px 1px 2px}
+.yp-dot-list .yp-activity-card{flex:none;box-shadow:0 0 0 1px var(--line)}
+@keyframes ypDotUp{from{transform:translateY(120%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#yp-dot-sheet{animation:none;transition:none}}
+html.yp-home #yp-dot-sheet,html.yp-menu-open #yp-dot-sheet,body.sheetopen #yp-dot-sheet{display:none!important}
 #yp-mkt-report{position:fixed;left:0;top:0;right:0;bottom:0;z-index:70;overflow:auto;background:#e9eef7;-webkit-overflow-scrolling:touch}
 .yp-mkt-wrap{max-width:1100px;margin:0 auto;padding:16px 14px 24px;font-family:Inter,system-ui,sans-serif;color:#14213d}
 .yp-mkt-wrap .yp-week-card{margin:0 0 12px;border-top:0}
@@ -1608,6 +1611,11 @@ html.yp-home #yp-pop-cards,html.yp-menu-open #yp-pop-cards,body.sheetopen #yp-po
 #yp-pending .yp-row-id .yp-property-id{display:inline;align-items:baseline;flex-wrap:wrap;gap:0}
 .yp-activity-card{display:block;width:100%;padding:0;border:0;border-radius:24px;background:#fff;box-shadow:var(--shadow);overflow:hidden;text-align:left;font-family:Inter,system-ui,sans-serif;color:#14213d;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
 .yp-activity-card:focus-visible{outline:3px solid #1e40af;outline-offset:2px}
+.yp-activity-card--compact{display:flex;align-items:stretch;border-radius:18px}
+.yp-activity-card--compact .yp-activity-media{flex:none;width:104px;height:auto;min-height:92px}
+.yp-activity-card--compact .yp-activity-info{flex:1;min-width:0;padding:10px 12px}
+.yp-dot-kind{font:800 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.03em;color:#b8410a}
+.yp-activity--rent .yp-dot-kind{color:#1e40af}
 .yp-activity--rent{border-bottom:4px solid #1e40af}
 .yp-activity--sale{border-bottom:4px solid #ff8a33}
 .yp-activity--player{border-bottom:4px solid #1e40af}
@@ -1818,7 +1826,7 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-budget.js?v=dates256"></script>
+<script src="yp-budget.js?v=dates257"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -4347,19 +4355,19 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates256"></script>
-<script src="yp-income-form.js?v=dates256"></script>
-<script src="map-preview.js?v=dates256"></script>
-<script src="player-market.js?v=dates256"></script>
-<script src="car-yard.js?v=dates256"></script>
-<script src="yp-units.js?v=dates256"></script>
-<script src="yp-admin.js?v=dates256"></script>
-<script src="overture-layer.js?v=dates256"></script>
-<script src="yp-notify.js?v=dates256"></script>
-<script src="yp-career.js?v=dates256"></script>
-<script src="yp-skills.js?v=dates256"></script>
-<script src="yp-workexp.js?v=dates256"></script>
-<script src="yp-education.js?v=dates256"></script>
-<script src="yp-certs.js?v=dates256"></script>
+<script src="yp-paycalc.js?v=dates257"></script>
+<script src="yp-income-form.js?v=dates257"></script>
+<script src="map-preview.js?v=dates257"></script>
+<script src="player-market.js?v=dates257"></script>
+<script src="car-yard.js?v=dates257"></script>
+<script src="yp-units.js?v=dates257"></script>
+<script src="yp-admin.js?v=dates257"></script>
+<script src="overture-layer.js?v=dates257"></script>
+<script src="yp-notify.js?v=dates257"></script>
+<script src="yp-career.js?v=dates257"></script>
+<script src="yp-skills.js?v=dates257"></script>
+<script src="yp-workexp.js?v=dates257"></script>
+<script src="yp-education.js?v=dates257"></script>
+<script src="yp-certs.js?v=dates257"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
