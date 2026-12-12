@@ -1,0 +1,116 @@
+/* Your Plot cloud (phase 1): player accounts, cloud saves, live settings and property fixes from Supabase.
+   Signed-out play is unchanged: the save stays in this browser only. Sign-in is offered in Settings > Account, never forced.
+   Only the publishable key is here; it is safe in client code. Row Level Security lets each player read and write only their own save.
+   Loaded before the main app script so it can note the local save time before the app saves again. */
+(function(){
+'use strict';
+var SB_URL='https://spngguzrgfvjorvszpui.supabase.co';
+var SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
+var LIB='vendor/supabase-js-2.120.0.min.js';
+var AUTH_KEY='yp.cloud.auth', META_KEY='yp.cloud.v1', SET_CACHE='yp.cloudSettings.v1', FIX_CACHE='yp.cloudFixes.v1';
+/* Keys that are not part of a player's save: backups, admin-only data, sign-in tokens and boot flags. */
+var EXCL=/^(fe\.backup\.|yp\.settings\.v1$|yp\.propertyFixes\.v1$|yp\.cloud|yp-admin$|yp\.boot\.|yp\.glReloadAt$|sb-|mt\.sid$)/;
+var IN_FRAME=false;try{IN_FRAME=window.parent!==window;}catch(e){IN_FRAME=true;}
+var FRESH=!!window.__ypPreviewFresh||!!window.__ypFreshTest;
+function rj(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function wj(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+var boot=rj('fe.global')||{};
+var C={bootLast:+boot.last||0,bootStarted:!!boot.started,sb:null,user:null,status:'',lastUpload:0,lastHash:'',busy:false,conflict:null,timer:0};
+var meta=rj(META_KEY)||{};if(!meta.device){meta.device=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));wj(META_KEY,meta);}
+window.ypCloud=C;
+
+/* ---------- live settings and property fixes (public, read-only for players) ---------- */
+function rest(path,opt){opt=opt||{};var h=Object.assign({apikey:SB_KEY,Authorization:'Bearer '+(opt.token||SB_KEY)},opt.headers||{});return fetch(SB_URL+'/rest/v1/'+path,Object.assign({},opt,{headers:h}));}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(res){setTimeout(function(){res(null);},ms);})]);}
+window.ypCloudSettingsCache=function(){var o=rj(SET_CACHE);return o&&o.values&&typeof o.values==='object'?o.values:{};};
+window.ypCloudSetSettingsCache=function(values){wj(SET_CACHE,{v:1,values:values||{},at:Date.now()});};
+window.ypCloudFixesCache=function(){var o=rj(FIX_CACHE);return o&&o.data&&typeof o.data==='object'?{v:1,b:o.data.b||{},beds:o.data.beds||{}}:{v:1,b:{},beds:{}};};
+window.ypCloudSetFixesCache=function(data){wj(FIX_CACHE,{v:1,data:{v:1,b:(data&&data.b)||{},beds:(data&&data.beds)||{}},at:Date.now()});};
+window.ypCloudSettingsP=withTimeout(rest('app_settings?id=eq.1&select=values').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j[0])window.ypCloudSetSettingsCache(j[0].values||{});}).catch(function(){}),5000);
+window.ypCloudFixesP=withTimeout(rest('property_fixes?id=eq.1&select=data').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j[0])window.ypCloudSetFixesCache(j[0].data||{});}).catch(function(){}),4000);
+
+/* ---------- save snapshot ---------- */
+function snapshot(){var keys={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==null||EXCL.test(k))continue;keys[k]=localStorage.getItem(k);}}catch(e){}return {v:1,keys:keys};}
+function hashOf(data){var s=JSON.stringify(data).replace(/\\"last\\":\d+/g,'');var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+s.length;}
+function gNow(){try{return typeof G!=='undefined'&&G?G:null;}catch(e){return null;}}
+function summary(){try{return typeof ypAdminPlayerData==='function'?ypAdminPlayerData():null;}catch(e){return null;}}
+function row(data){var g=gNow()||{};return {user_id:C.user.id,data:data,summary:summary(),sim_week:g.week|0,client_last:+g.last||0,device_id:meta.device,app_version:String(window.YP_BUILD||'')};}
+
+/* ---------- client ---------- */
+var libP=null;
+function loadLib(){if(window.supabase&&window.supabase.createClient)return Promise.resolve();if(libP)return libP;libP=new Promise(function(res,rej){var s=document.createElement('script');s.src=LIB;s.async=true;s.onload=function(){res();};s.onerror=function(){libP=null;rej(new Error('Could not load sign-in'));};document.head.appendChild(s);});return libP;}
+function client(){return loadLib().then(function(){if(!C.sb)C.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:AUTH_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return C.sb;});}
+function hasStoredSession(){try{return !!localStorage.getItem(AUTH_KEY);}catch(e){return false;}}
+
+/* ---------- sync ---------- */
+function setStatus(t){C.status=t;var el=document.getElementById('ypc-status');if(el)el.textContent=t;}
+function upload(force){if(!C.user||!C.sb||IN_FRAME||FRESH)return Promise.resolve(false);if(C.busy)return Promise.resolve(false);var g=gNow();if(!g||!g.started)return Promise.resolve(false);
+ var data=snapshot();var h=hashOf(data);if(!force&&h===C.lastHash)return Promise.resolve(true);C.busy=true;
+ return C.sb.from('saves').upsert(row(data),{onConflict:'user_id'}).then(function(r){C.busy=false;if(r.error){setStatus('Not Saved To Cloud Yet, Will Try Again');return false;}C.lastHash=h;C.lastUpload=Date.now();meta.uid=C.user.id;meta.last=+g.last||0;wj(META_KEY,meta);setStatus('Saved To Cloud '+clock(C.lastUpload));return true;},function(){C.busy=false;setStatus('Offline, Saved On This Device');return false;});}
+function clock(ms){try{return new Date(ms).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});}catch(e){return '';}}
+/* Page hide: send with keepalive so the last change still reaches the cloud when the app closes (keepalive allows up to 64 KB). */
+function uploadOnHide(){if(!C.user||!C.sb||IN_FRAME||FRESH)return;try{if(typeof save==='function'&&!window.NOSAVE)save();}catch(e){}var g=gNow();if(!g||!g.started)return;var data=snapshot();var h=hashOf(data);if(h===C.lastHash)return;
+ C.sb.auth.getSession().then(function(s){var tok=s&&s.data&&s.data.session&&s.data.session.access_token;if(!tok)return;var body=JSON.stringify(row(data));
+  rest('saves?on_conflict=user_id',{method:'POST',token:tok,keepalive:body.length<60000,headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body}).then(function(r){if(r.ok){C.lastHash=h;C.lastUpload=Date.now();}}).catch(function(){});});}
+function restore(cloudRow){try{if(typeof backupNow==='function')backupNow('before cloud save');}catch(e){}
+ window.NOSAVE=1;try{NOSAVE=1;}catch(e){}window.onbeforeunload=null;var keys=(cloudRow.data&&cloudRow.data.keys)||{};
+ var drop=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k!=null&&!EXCL.test(k))drop.push(k);}drop.forEach(function(k){localStorage.removeItem(k);});
+ Object.keys(keys).forEach(function(k){if(!EXCL.test(k)&&keys[k]!=null)localStorage.setItem(k,keys[k]);});
+ meta.uid=C.user.id;meta.last=+cloudRow.client_last||0;wj(META_KEY,meta);
+ try{sessionStorage.setItem('yp.cloud.restored','1');}catch(e){}location.reload();}
+function fetchRow(){return C.sb.from('saves').select('data,client_last,sim_week,device_id,updated_at').eq('user_id',C.user.id).maybeSingle();}
+/* mode 'boot': same account as last time on this device, newest save wins automatically.
+   mode 'signin': a fresh sign-in. No cloud save: upload this device's save. Cloud save and an unstarted device: use the cloud save.
+   Both have progress and they differ: the player picks (newest is marked). */
+function syncDown(mode){return fetchRow().then(function(r){if(r.error){setStatus('Offline, Saved On This Device');return;}var cr=r.data;var g=gNow();var started=g?!!g.started:C.bootStarted;if(!g)return;
+ if(!cr){return upload(true);}
+ var localLast=mode==='boot'?C.bootLast:(+(g&&g.last)||0);
+ if(!started||!C.bootStarted&&mode==='boot'){if(+cr.client_last!==C.bootLast||!started)return restore(cr);}
+ if(+cr.client_last===localLast||(mode==='boot'&&+cr.client_last===+meta.last&&meta.uid===C.user.id&&localLast>=+cr.client_last)){C.lastHash='';return upload(false);}
+ if(mode==='boot'&&meta.uid===C.user.id){if(+cr.client_last>localLast)return restore(cr);return upload(true);}
+ C.conflict={cloud:cr,local:{week:g?g.week|0:0,last:localLast}};openAccount();
+}).catch(function(){setStatus('Offline, Saved On This Device');});}
+function touchProfile(){if(!C.sb||!C.user)return;C.sb.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('user_id',C.user.id).then(function(){},function(){});}
+function startLoop(){if(C.timer||IN_FRAME||FRESH)return;C.timer=setInterval(function(){if(document.visibilityState==='visible')upload(false);},10000);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')uploadOnHide();});window.addEventListener('pagehide',uploadOnHide);}
+function waitG(){return new Promise(function(res){var t0=Date.now();(function tick(){if(gNow()||Date.now()-t0>20000)return res();setTimeout(tick,300);})();});}
+function signedIn(user,mode){C.user=user;touchProfile();startLoop();return waitG().then(function(){return syncDown(mode);});}
+function afterBoot(fn){if(document.readyState==='complete')setTimeout(fn,1500);else window.addEventListener('load',function(){setTimeout(fn,1500);});}
+if(!IN_FRAME&&!FRESH&&hasStoredSession())afterBoot(function(){client().then(function(sb){return sb.auth.getSession();}).then(function(s){var u=s&&s.data&&s.data.session&&s.data.session.user;if(u)return signedIn(u,meta.uid===u.id?'boot':'signin');}).catch(function(){setStatus('Offline, Saved On This Device');});});
+
+
+/* Welcome screens: a new device can sign in straight away to bring back a cloud save. */
+function flowButton(){var f=document.getElementById('flow');var b=document.getElementById('ypc-flow-signin');if(!f||C.user){if(b)b.remove();return;}if(b)return;
+ b=document.createElement('button');b.type='button';b.id='ypc-flow-signin';b.className='btn sec';b.textContent='Sign In';
+ b.style.cssText='position:absolute;z-index:2;top:calc(var(--sat,0px) + 10px);right:12px;width:auto;margin:0;padding:8px 14px;font-size:14px;border-radius:999px';
+ b.addEventListener('click',openAccount);f.appendChild(b);}
+if(!IN_FRAME&&!FRESH)setInterval(flowButton,800);
+/* ---------- Account sheet (Settings > Account) ---------- */
+function esc2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function msg(t){var el=document.getElementById('ypc-msg');if(el)el.textContent=t||'';}
+function when(ms){try{return new Date(ms).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});}catch(e){return '';}}
+function openAccount(){if(typeof UI==='undefined'||!UI||typeof UI.open!=='function')return;var I=typeof ic==='function'?ic('user')+' ':'';
+ var inp='width:100%;box-sizing:border-box;font-size:16px;padding:12px;margin:0 0 10px;border-radius:10px';
+ if(!C.user){UI.open('<h2>'+I+'Account</h2><div class="sub">Sign in to keep your save in the cloud and carry on from any device. Your Plot still works on this device without an account.</div>'+
+  '<form id="ypc-form" onsubmit="event.preventDefault();ypCloudSignIn()"><input id="ypc-email" type="email" autocomplete="email" placeholder="Email" style="'+inp+'"><input id="ypc-pass" type="password" autocomplete="current-password" placeholder="Password, 8 Or More Characters" minlength="8" style="'+inp+'">'+
+  '<button type="submit" class="btn buy" id="ypc-signin">Sign In</button><button type="button" class="btn sec" id="ypc-signup" onclick="ypCloudSignUp()">Create Account</button></form><p id="ypc-msg" class="sub" role="alert"></p>');UI.el.style.zIndex=document.getElementById("flow")?10000:60;return;}
+ var c=C.conflict;var body='<h2>'+I+'Account</h2><div class="fin" style="display:flex;align-items:center;gap:12px"><span style="flex:1"><b>Signed In</b><br><small class="sub">'+esc2(C.user.email)+'</small></span></div>';
+ if(c){var cn=+c.cloud.client_last>c.local.last;body+='<div class="pcard"><div class="ctitle">Choose Which Save To Use</div><div class="sub">Your cloud save and this device have different progress. The one you do not pick is kept in Saves And Backups.</div>'+
+  '<button class="btn '+(cn?'buy':'sec')+'" id="ypc-use-cloud" onclick="ypCloudChoose(\'cloud\')">Use Cloud Save, Week '+(c.cloud.sim_week|0)+(cn?' (Newest)':'')+'</button>'+
+  '<button class="btn '+(cn?'sec':'buy')+'" id="ypc-use-local" onclick="ypCloudChoose(\'local\')">Use This Device, Week '+c.local.week+(cn?'':' (Newest)')+'</button></div>';}
+ else body+='<div class="fin"><b>Cloud Save</b><br><small class="sub" id="ypc-status">'+esc2(C.status||'Checking...')+'</small></div><button class="btn sec" id="ypc-save-now" onclick="ypCloudSaveNow()">Save To Cloud Now</button>';
+ body+='<button class="btn sec" id="ypc-signout" onclick="ypCloudSignOut()">Sign Out</button><button class="btn sec" id="ypc-delete" style="color:#c0392b" onclick="ypCloudDelete()">Delete My Account</button><p id="ypc-msg" class="sub" role="alert"></p>';
+ UI.open(body);UI.el.style.zIndex=document.getElementById("flow")?10000:60;}
+window.ypCloudOpen=openAccount;
+window.ypCloudLabel=function(){return C.user?C.user.email:'Sign in to save to the cloud';};
+function creds(){var e=(document.getElementById('ypc-email')||{}).value||'',p=(document.getElementById('ypc-pass')||{}).value||'';e=e.trim();if(!/^\S+@\S+\.\S+$/.test(e)){msg('Enter your email address.');return null;}if(p.length<8){msg('Your password needs 8 or more characters.');return null;}return {email:e,password:p};}
+function nice(err){var m=String(err&&err.message||err||'');if(/Invalid login/i.test(m))return 'That email and password do not match.';if(/already registered|already been registered/i.test(m))return 'That email already has an account. Tap Sign In.';if(/fetch|network|load/i.test(m))return 'No connection right now. Try again soon.';return m||'Something went wrong. Try again.';}
+window.ypCloudSignIn=function(){var c=creds();if(!c)return;msg('Signing In...');client().then(function(sb){return sb.auth.signInWithPassword(c);}).then(function(r){if(r.error)throw r.error;return signedIn(r.data.user,meta.uid===r.data.user.id?'boot':'signin').then(function(){if(!C.conflict)openAccount();});}).catch(function(e){msg(nice(e));});};
+window.ypCloudSignUp=function(){var c=creds();if(!c)return;msg('Creating Your Account...');client().then(function(sb){return sb.auth.signUp(c);}).then(function(r){if(r.error)throw r.error;if(!r.data.session){msg('Check your email to confirm your account, then sign in.');return;}return signedIn(r.data.user,'signin').then(function(){if(!C.conflict)openAccount();});}).catch(function(e){msg(nice(e));});};
+window.ypCloudChoose=function(which){var c=C.conflict;if(!c)return;C.conflict=null;if(which==='cloud')return restore(c.cloud);setStatus('Saving...');upload(true).then(function(){openAccount();});};
+window.ypCloudSaveNow=function(){try{if(typeof save==='function')save();}catch(e){}setStatus('Saving...');upload(true);};
+window.ypCloudSignOut=function(){var done=function(){C.user=null;C.conflict=null;clearInterval(C.timer);C.timer=0;meta.uid='';wj(META_KEY,meta);openAccount();};
+ upload(false).then(function(){return C.sb.auth.signOut({scope:'local'});}).then(done,done);};
+window.ypCloudDelete=function(){if(!confirm('Delete your account? Your cloud save is deleted for good. The save on this device stays.'))return;if(!confirm('Are you sure? This cannot be undone.'))return;msg('Deleting...');
+ C.sb.rpc('delete_my_account').then(function(r){if(r.error)throw r.error;C.user=null;C.conflict=null;clearInterval(C.timer);C.timer=0;meta.uid='';wj(META_KEY,meta);try{localStorage.removeItem(AUTH_KEY);}catch(e){}C.sb=null;}).then(function(){openAccount();msg('Your account is deleted.');}).catch(function(e){msg(nice(e));});};
+})();

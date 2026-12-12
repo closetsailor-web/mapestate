@@ -1,6 +1,7 @@
 /* Your Plot settings: every value the admin dashboard can change.
    Each default is the exact value that used to be written in the code (src = where it was). The player app reads them with ypCfg(key).
    Changes made in the admin dashboard are saved on that device in localStorage yp.settings.v1 and used the next time the app loads.
+   Order used: this device (yp.settings.v1), then live settings from the server (yp-cloud.js, cached in yp.cloudSettings.v1), then YP_CONFIG_PUBLISHED, then the default.
    To publish changes for every player, put them in YP_CONFIG_PUBLISHED below (the dashboard's Download Settings button gives the exact text). */
 const YP_CONFIG_GROUPS=["Property Prices", "Rent", "Interest Rates And Lending", "Income And Pay", "Bills And Costs", "Market Events", "Vehicles", "Timing"];
 const YP_CONFIG=[
@@ -70,7 +71,8 @@ const YP_CONFIG_KEY='yp.settings.v1';
 function ypCfgLocal(){try{const o=JSON.parse(localStorage.getItem(YP_CONFIG_KEY)||'null');if(o&&o.v===1&&o.values&&typeof o.values==='object')return o.values;}catch(e){}return {};}
 function ypCfgDef(key){const d=YP_CONFIG.find(x=>x.key===key);if(!d)throw new Error('Unknown setting '+key);return d;}
 function ypCfgOk(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0;}
-function ypCfg(key){const d=ypCfgDef(key);const l=ypCfgLocal();if(ypCfgOk(l[key]))return l[key];if(ypCfgOk(YP_CONFIG_PUBLISHED[key]))return YP_CONFIG_PUBLISHED[key];return d.def;}
+function ypCfgCloud(){try{return typeof window!=='undefined'&&typeof window.ypCloudSettingsCache==='function'?window.ypCloudSettingsCache():{};}catch(e){return {};}}
+function ypCfg(key){const d=ypCfgDef(key);const l=ypCfgLocal();if(ypCfgOk(l[key]))return l[key];const c=ypCfgCloud();if(ypCfgOk(c[key]))return c[key];if(ypCfgOk(YP_CONFIG_PUBLISHED[key]))return YP_CONFIG_PUBLISHED[key];return d.def;}
 /* values: {key:number}; a value equal to the default is dropped. Returns the saved changes. */
 function ypCfgSave(values){const out={};Object.keys(values||{}).forEach(k=>{const d=ypCfgDef(k);const v=+values[k];if(ypCfgOk(v)&&v!==d.def)out[k]=v;});try{localStorage.setItem(YP_CONFIG_KEY,JSON.stringify({v:1,values:out}));}catch(e){return null;}return out;}
 /* For the admin dashboard: each setting with its value now. */

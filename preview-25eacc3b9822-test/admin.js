@@ -1,5 +1,5 @@
 /* Your Plot admin dashboard. Desktop only, not linked from the player app.
-   Data layer: YD.source. Today it is 'This Browser': it loads the player app (index.html) in a hidden frame on the same site
+   Data layer: YD.source. 'This Browser' by default; when an admin account is signed in to the server, player lists come from every cloud save (see server data below): it loads the player app (index.html) in a hidden frame on the same site
    and reads that app's own save and market through its functions (ypAdminPlayerData, ypMktCollect, ypMktOffers, ypUnits).
    A server source can later return the same shapes for every player. */
 const YD_PASS_HASH='610d53497fbc52c6ce7309417a09605388a1665e1704e6f37b3a89f269b24d7d';
@@ -42,7 +42,7 @@ function ydShowLogin(){document.getElementById('yd-app').hidden=true;document.ge
 document.getElementById('yd-login-form').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('yd-login-msg');const inp=document.getElementById('yd-pass');
  const h=await ydHash(inp.value);if(h!==YD_PASS_HASH){msg.textContent='That password is not right.';inp.select();return;}
  try{sessionStorage.setItem(YD_SESSION,h);}catch(err){}inp.value='';msg.textContent='';ydStart();});
-document.getElementById('yd-signout').addEventListener('click',()=>{try{sessionStorage.removeItem(YD_SESSION);}catch(e){}ydShowLogin();});
+document.getElementById('yd-signout').addEventListener('click',async()=>{try{sessionStorage.removeItem(YD_SESSION);}catch(e){}try{if(ydSb())await ydSb().auth.signOut({scope:'local'});}catch(e){}YD.cloud.user=null;YD.cloud.admin=false;ydShowLogin();});
 
 /* ---------- data layer ---------- */
 function ydDeviceSource(){
@@ -84,11 +84,49 @@ function ydIssues(p){const out=[];
 function ydLastAction(p){const acts=ydActions(p);return acts[0]||{text:'Opened the app',at:p.last};}
 function ydActions(p){const a=[];p.history.forEach(e=>a.push({at:e.at,text:(e.code?e.code+': ':'')+(e.text||e.kind)}));p.notifs.forEach(n=>{if(n.msg)a.push({at:n.at,text:n.msg});});return a.filter(x=>x.at>0).sort((x,y)=>y.at-x.at);}
 
+/* ---------- server data (Supabase): every player's cloud save, for admins only ----------
+   The admin signs in with a normal player account that has profiles.is_admin = true (set by SQL only; the app cannot set it).
+   Row Level Security returns every save to admins and only their own save to anyone else. */
+const YD_SB_URL='https://spngguzrgfvjorvszpui.supabase.co';
+const YD_SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
+YD.cloud={sb:null,user:null,admin:false,rows:[],msg:'',pending:null};
+function ydSb(){if(!YD.cloud.sb&&window.supabase)YD.cloud.sb=window.supabase.createClient(YD_SB_URL,YD_SB_KEY,{auth:{storageKey:'yd.cloud.auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return YD.cloud.sb;}
+function ydIsCloud(){return !!(YD.cloud.user&&YD.cloud.admin);}
+async function ydCloudCheck(){const sb=ydSb();if(!sb)return false;const {data}=await sb.auth.getSession();const u=data&&data.session&&data.session.user;YD.cloud.user=u||null;YD.cloud.admin=false;if(!u)return false;
+ const {data:me}=await sb.from('profiles').select('is_admin').eq('user_id',u.id).maybeSingle();YD.cloud.admin=!!(me&&me.is_admin);if(YD.cloud.admin)await ydCloudLoad();return YD.cloud.admin;}
+async function ydCloudLoad(){const sb=ydSb();const [pr,sv]=await Promise.all([sb.from('profiles').select('user_id,email,nickname,created_at,last_seen_at'),sb.from('saves').select('user_id,summary,sim_week,client_last,updated_at,app_version')]);
+ if(pr.error||sv.error)throw new Error((pr.error||sv.error).message);const byId={};(pr.data||[]).forEach(p=>byId[p.user_id]=p);
+ YD.cloud.rows=(sv.data||[]).map(s=>{const p=byId[s.user_id]||{};const m=s.summary||{};const last=+m.last||+s.client_last||Date.parse(s.updated_at)||0;
+  return Object.assign({started:true,name:'',week:s.sim_week|0,cash:0,housing:'',lease:null,income:null,vehicles:0,notifs:[],buys:[],rentals:[],history:[],overdue:[]},m,{id:s.user_id,source:p.email||'Cloud Save',name:m.name||p.nickname||'',week:m.week!=null?m.week|0:s.sim_week|0,last,cloud:{updated:Date.parse(s.updated_at)||0,app:s.app_version||'',seen:Date.parse(p.last_seen_at)||0}});});}
+function ydUseCloud(src){if(src.cloudWrapped)return src;const dev={players:src.players,saves:src.saves,name:src.name,note:src.note};src.cloudWrapped=true;
+ src.players=function(){return ydIsCloud()?YD.cloud.rows:dev.players.call(src);};
+ src.saves=function(p){if(ydIsCloud()){if(!p||!p.cloud)return [];return [{label:'Cloud Save',name:p.name,week:p.week,cash:p.cash,last:p.cloud.updated,build:p.cloud.app}];}return dev.saves.call(src);};
+ Object.defineProperty(src,'name',{get(){return ydIsCloud()?'All Players (Server)':dev.name;}});
+ Object.defineProperty(src,'note',{get(){return ydIsCloud()?'Shows every signed-in player\'s cloud save from the server. Players who never signed in are not included.':dev.note;}});
+ return src;}
+function ydSourceLabels(){document.getElementById('yd-source').textContent='Data: '+YD.source.name;document.getElementById('yd-foot').textContent=YD.source.note;}
+/* Sign-in card for the server data, shown on the player views until an admin account is signed in. */
+function ydCloudCard(){const c=ydCard('See All Players',YD.cloud.user&&!YD.cloud.admin?'Signed In, Not An Admin':'Server Sign In');const b=ydBody(c);
+ if(YD.cloud.user&&!YD.cloud.admin){b.appendChild(ydEl('p','sub',YD.cloud.user.email+' is signed in but is not an admin yet. Run the admin SQL for this email, then tap Check Again.'));const again=ydBtn('Check Again','btn-p','yd-cloud-again');const out=ydBtn('Sign Out Of Server','btn-2','yd-cloud-out');
+  again.addEventListener('click',async()=>{await ydCloudCheck();ydSourceLabels();ydRender();});out.addEventListener('click',async()=>{await ydSb().auth.signOut({scope:'local'});YD.cloud.user=null;ydRender();});const a=ydEl('div');a.style.cssText='display:flex;gap:8px;margin-top:10px';a.append(again,out);b.appendChild(a);return c;}
+ b.appendChild(ydEl('p','sub','Sign in with your admin player account to see every player\'s cloud save. Until then this shows the save in this browser only.'));
+ const f=ydEl('form');f.id='yd-cloud-form';f.style.cssText='display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px';const em=ydInput('yd-cloud-email','email');em.autocomplete='username';const pw=ydInput('yd-cloud-pass','password');pw.autocomplete='current-password';const go=ydBtn('Sign In','btn-p','yd-cloud-go');go.type='submit';
+ f.append(ydField('Email',em),ydField('Password',pw),go);const msg=ydEl('p','yd-msg',YD.cloud.msg||'');msg.id='yd-cloud-msg';b.append(f,msg);
+ f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='Signing In...';const sb=ydSb();if(!sb){msg.textContent='Sign-in could not load. Check the connection.';return;}
+  const {error}=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});if(error){msg.textContent=/Invalid login/i.test(error.message)?'That email and password do not match.':error.message;return;}
+  try{await ydCloudCheck();}catch(err){msg.textContent=err.message;return;}YD.cloud.msg='';ydSourceLabels();ydRender();});
+ return c;}
+/* Settings and property fixes: written to the server when an admin is signed in, otherwise saved in this browser as before. */
+async function ydCloudWrite(table,payload){const sb=ydSb();const {data,error}=await sb.from(table).update(payload).eq('id',1).select('id');if(error)throw new Error(error.message);if(!data||!data.length)throw new Error('The server did not accept the change. Check this account is an admin.');}
+function ydSaveFix(U,key,fix,beds){if(!ydIsCloud())return U.saveFix(key,fix,beds);const w=YD.source.win();const next=U.nextCloudFixes(key,fix,beds);
+ const zero={};Object.keys(beds||{}).forEach(id=>zero[id]=0);
+ YD.cloud.pending=ydCloudWrite('property_fixes',{data:next}).then(()=>{w.ypCloudSetFixesCache(next);if(U.localFixes().b[key]||Object.keys(zero).length)U.saveFix(key,null,zero);}).catch(e=>{YD.prop.msg='Not saved to the server: '+e.message;});return true;}
+
 /* ---------- views ---------- */
 function ydRender(){const main=document.getElementById('yd-main');document.querySelectorAll('.side .nav').forEach(b=>b.classList.toggle('on',b.dataset.view===YD.view||(YD.view==='player'&&b.dataset.view==='players')));
  const fn={overview:ydOverview,flagged:ydFlagged,players:ydPlayers,player:ydPlayer,properties:ydProperties,market:ydMarket,settings:ydSettings}[YD.view]||ydOverview;
  try{const n=YD.source.players().filter(p=>ydIssues(p).length).length;const badge=document.getElementById('yd-flag-n');badge.textContent=String(n);badge.hidden=!n;}catch(e){}
- main.replaceChildren();try{fn(main);}catch(e){console.error(e);main.appendChild(ydEl('p','yd-note','This section could not load: '+e.message));}}
+ main.replaceChildren();if(!ydIsCloud()&&['overview','flagged','players'].includes(YD.view)&&window.supabase)main.appendChild(ydCloudCard()).style.marginBottom='16px';try{fn(main);}catch(e){console.error(e);main.appendChild(ydEl('p','yd-note','This section could not load: '+e.message));}}
 function ydGo(view,id){YD.view=view;YD.setMsg='';if(id!=null)YD.playerId=id;ydRender();window.scrollTo(0,0);}
 document.querySelectorAll('.side .nav').forEach(b=>b.addEventListener('click',()=>ydGo(b.dataset.view)));
 
@@ -97,7 +135,7 @@ function ydStatusBar(parts,total){const box=ydEl('div','statbar');const bar=ydEl
 function ydOverview(main){const S=YD.source;const players=S.players();const mk=S.market();const rows=mk.rows;const admin=rows.filter(r=>!r.player);
  const flagged=players.filter(p=>ydIssues(p).length);const areas=new Set(rows.map(r=>r.area));
  main.appendChild(ydHead('Overview',new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+S.name));
- main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Players',players.length,'With a save in this browser'),ydStat('Properties',rows.length.toLocaleString('en-AU'),mk.place?'Across '+areas.size+(areas.size===1?' Area':' Areas'):'No search area saved yet'),ydStat('Open Offers',mk.offers.length,'Waiting for the administrator'),ydStat('Flagged Players',flagged.length,flagged.length?'Need a look':'Nothing flagged',true)));
+ main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Players',players.length,ydIsCloud()?'With a cloud save':'With a save in this browser'),ydStat('Properties',rows.length.toLocaleString('en-AU'),mk.place?'Across '+areas.size+(areas.size===1?' Area':' Areas'):'No search area saved yet'),ydStat('Open Offers',mk.offers.length,'Waiting for the administrator'),ydStat('Flagged Players',flagged.length,flagged.length?'Need a look':'Nothing flagged',true)));
  const ps=ydCard('Properties By Status');const btn=ydLink('Open Editor');btn.addEventListener('click',()=>ydGo('properties'));ps.querySelector('.ch').appendChild(btn);const pb=ydBody(ps);
  const big=ydEl('div');big.style.cssText='display:flex;align-items:baseline;gap:8px;margin-bottom:10px';const v=ydEl('span','',rows.length.toLocaleString('en-AU'));v.style.font='500 22px Inter';v.style.color='var(--navy)';big.append(v,ydEl('span','sub','Total Properties'));pb.appendChild(big);
  pb.appendChild(ydStatusBar([{label:'For Sale',n:admin.filter(r=>r.status==='sale').length,c:'#1e40af'},{label:'For Rent',n:admin.filter(r=>r.status==='rent').length,c:'#f47b20'},{label:'Off Market',n:admin.filter(r=>r.status==='off').length,c:'#cbd5e1'},{label:'Owned By Players',n:rows.length-admin.length,c:'#0b2545'}],rows.length));
@@ -132,7 +170,7 @@ function ydPlayer(main){const S=YD.source;const p=S.players().find(x=>x.id===YD.
  const who=ydEl('div','card');who.style.cssText='display:flex;align-items:center;gap:16px;padding:16px 20px;margin-bottom:16px';const hd=ydHandle(p.name||'No Name',p.source+' · Last active '+ydWhen(p.last));hd.querySelector('.av').style.cssText='width:44px;height:44px;font-size:14px';who.appendChild(hd);if(is.length)who.appendChild(ydTags(is.map(i=>i.type)));main.appendChild(who);
  const owned=p.buys.filter(b=>b.status==='owned'||b.status==='contract');
  main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Week',p.week,'Simulation week'),ydStat('Balance',ydMoney(p.cash),'Cash on hand',p.cash<0),ydStat('Properties',owned.length,p.buys.filter(b=>b.status==='negotiating').length+' Offers Open'),ydStat('Last Active',ydAge(p.last),ydWhen(p.last))));
- const sc=ydCard('Saves');sc.appendChild(ydTable(['Save',['Week','r'],['Balance','r'],'Last Saved'],S.saves().map(s=>({cells:[s.label,{text:String(s.week),num:1},{text:ydMoney(s.cash),num:1},ydWhen(s.last)]})),null,'No saves'));
+ const sc=ydCard('Saves');sc.appendChild(ydTable(['Save',['Week','r'],['Balance','r'],'Last Saved'],S.saves(p).map(s=>({cells:[s.label,{text:String(s.week),num:1},{text:ydMoney(s.cash),num:1},ydWhen(s.last)]})),null,'No saves'));
  const ac=ydCard('Recent Actions');ac.appendChild(ydTable(['Action','When'],ydActions(p).slice(0,12).map(a=>({cells:[a.text,ydWhen(a.at)]})),null,'No actions recorded yet'));
  main.appendChild(ydGrid('1fr 1fr',sc,ac));
  const label={owned:'Owned',contract:'Under Contract',negotiating:'Offer Open',ended:'Talks Ended',walked:'Walked Away',approved:'Approved',active:'Renting',pending:'Applied',declined:'Declined'};
@@ -152,7 +190,7 @@ function ydPic(b){try{const p=YD.source.win().ypUnits.pic(b.feature||b.gid);retu
 function ydImg(src){if(!src)return ydEl('span','ph');const i=ydEl('img');i.alt='';i.src=src;i.addEventListener('error',()=>i.replaceWith(ydEl('span','ph')),{once:true});return i;}
 function ydProperties(main){const S=YD.source;const w=S.win();const st=YD.prop;const U=w.ypUnits;
  const dl=ydBtn('Download Fixes File','btn-2','yd-fix-download');dl.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(Object.assign({v:1},U.fixes()),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='property-fixes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
- main.appendChild(ydHead('Properties','Change a property\'s type, details and status. Fixes show on the map and cards in this browser straight away; download the fixes file to publish them.',[dl]));
+ main.appendChild(ydHead('Properties',ydIsCloud()?'Change a property\'s type, details and status. Type and bedroom fixes are saved to the server for every player; the fixes file download is a backup.':'Change a property\'s type, details and status. Fixes show on the map and cards in this browser straight away; download the fixes file to publish them.',[dl]));
  const list=ydBuildings();const lc=ydCard('Properties',list.length.toLocaleString('en-AU')+' Total');const lb=ydBody(lc);
  const q=ydInput('yd-prop-search','search',st.q);q.placeholder='Search Property ID, Area Or Type';lb.appendChild(q);
  const chipRow=ydEl('div');chipRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';st.type=st.type||'all';
@@ -182,16 +220,16 @@ function ydEditor(card,b){const S=YD.source;const w=S.win();const U=w.ypUnits;co
  const foot=ydEl('div','ed-foot');const msg=ydEl('span','yd-ok',st.msg||'');msg.id='yd-fix-msg';const reset=ydBtn('Remove Fix','btn-d','yd-fix-reset');const save=ydBtn('Save Changes','btn-p','yd-fix-save');foot.append(msg,reset,save);card.appendChild(foot);
  save.addEventListener('click',()=>{const t=type.dataset.v;const fix={type:t,n:Math.max(1,+n.value|0),lv:Math.max(1,+lv.value|0)};const same=t===U.typeOf(rec)&&(t==='House'||(rec&&fix.n===rec.n&&fix.lv===rec.lv));
   const bedMap={};if(single(t)&&(+beds.value|0)!==w.ypHomeBeds(b.gid))bedMap[b.gid]=+beds.value|0;
-  if(!U.saveFix(b.key,same&&!U.fixes().b[b.key]?null:fix,bedMap)){msg.textContent='Could not save on this device.';return;}
+  if(!ydSaveFix(U,b.key,same&&!U.fixes().b[b.key]?null:fix,bedMap)){msg.textContent='Could not save on this device.';return;}
   if(single(t)){const s=status.dataset.v;if(s!==(w.ypMktStatus(b.gid)||w.ypMktDefaultFor(b.gid)))w.ypMktSetLive(b.gid,s);if(s!=='off'){const key=s==='sale'?'price':'rent';const curV=Math.round(key==='price'?w.ypHomeSalePrice(b.gid):w.ypHomeWeeklyRent(b.gid));const v=Math.round(+price.value||0);if(v>0&&v!==curV)w.ypMktSetLiveValue(key,b.gid,v);}}
   st.msg='Saved. The map and cards in this browser now use these details.';msg.textContent='Saving and reloading the app data...';ydReloadApp();});
- reset.addEventListener('click',()=>{U.saveFix(b.key,null,{[b.gid]:0});st.msg='Fix removed. Back to the data file.';msg.textContent='Removing...';ydReloadApp();});
+ reset.addEventListener('click',()=>{ydSaveFix(U,b.key,null,{[b.gid]:0});st.msg='Fix removed. Back to the data file.';msg.textContent='Removing...';ydReloadApp();});
  if(rec&&rec.t==='U'){card.appendChild(ydEl('div','ed-sec','Units'));const units=w.ypuUnitsOf(rec,b.gid);
-  card.appendChild(ydTable(['Unit','Level','Bedrooms','Status',['Price','r']],units.slice(0,60).map(u=>{const bi=ydInput('','number',u.beds);bi.min='1';bi.addEventListener('change',()=>{U.saveFix(b.key,U.fixes().b[b.key]||null,{[u.id]:+bi.value|0});st.msg='Bedrooms saved for unit '+u.num+'.';ydReloadApp();});
+  card.appendChild(ydTable(['Unit','Level','Bedrooms','Status',['Price','r']],units.slice(0,60).map(u=>{const bi=ydInput('','number',u.beds);bi.min='1';bi.addEventListener('change',()=>{ydSaveFix(U,b.key,U.fixes().b[b.key]||null,{[u.id]:+bi.value|0});st.msg='Bedrooms saved for unit '+u.num+'.';ydReloadApp();});
    const ss=ydEl('select','inp');[['sale','For Sale'],['rent','For Rent'],['off','Off Market']].forEach(([v,t])=>{const o=ydEl('option','',t);o.value=v;ss.appendChild(o);});ss.value=w.ypMktStatus(u.id)||w.ypMktDefaultFor(u.id);ss.addEventListener('change',()=>{w.ypMktSetLive(u.id,ss.value);st.msg='Unit '+u.num+' is now '+ss.options[ss.selectedIndex].text+'.';ydRender();});
    const pr=ss.value==='off'?'':ss.value==='sale'?S.money(w.ypHomeSalePrice(u.id)):S.money(w.ypHomeWeeklyRent(u.id))+' A Week';
    return {cells:[u.num,u.level,bi,ss,{text:pr,num:1}]};}),null,'',"yd-units"));}}
-async function ydReloadApp(){const main=document.getElementById('yd-main');main.setAttribute('aria-busy','true');await YD.source.reload();main.removeAttribute('aria-busy');ydRender();}
+async function ydReloadApp(){const main=document.getElementById('yd-main');main.setAttribute('aria-busy','true');if(YD.cloud.pending){await YD.cloud.pending;YD.cloud.pending=null;}if(ydIsCloud())try{await ydCloudLoad();}catch(e){}await YD.source.reload();main.removeAttribute('aria-busy');ydRender();}
 
 /* ---------- market tools: the Market Report from yp-admin.js, shown here ---------- */
 function ydMarket(main){const host=ydEl('div','yd-market');host.id='yd-market';main.appendChild(host);YD.source.win().ypMktOpenReport(host);}
@@ -206,7 +244,7 @@ function ydSettingInfo(d){const box=ydEl('div','set-lab-box');const row=ydEl('di
  row.appendChild(b);box.append(row,ydEl('span','s2','Code: '+d.src),help);return box;}
 function ydSettings(main){const w=YD.source.win();const list=w.ypCfgList();const n=list.filter(d=>d.changed).length;const groups=w.ypCfgGroups().filter(g=>list.some(d=>d.group===g));if(!groups.includes(YD.setGroup))YD.setGroup=groups[0];
  const save=ydBtn('Save Settings','btn-p','yd-set-save');const reset=ydBtn('Reset All To Defaults','btn-d','yd-set-reset');const dl=ydBtn('Download Settings','btn-2','yd-set-download');
- main.appendChild(ydHead('Settings','Every value the simulation uses that can be changed. Saved changes are used by the player app in this browser the next time it loads.',[ydPill(n+(n===1?' Changed Setting':' Changed Settings'),n?'orange':'grey'),dl,reset,save]));
+ main.appendChild(ydHead('Settings',ydIsCloud()?'Every value the simulation uses that can be changed. Saved changes go to the server and every player gets them the next time they open the app.':'Every value the simulation uses that can be changed. Saved changes are used by the player app in this browser the next time it loads. Sign in with the admin account to change them for every player.',[ydPill(n+(n===1?' Changed Setting':' Changed Settings'),n?'orange':'grey'),dl,reset,save]));
  const msg=ydEl('p','yd-ok',YD.setMsg||'');msg.id='yd-set-msg';msg.style.margin='0 0 12px';main.appendChild(msg);
  const wrap=ydEl('div','set-wrap');const gc=ydCard('Setting Groups');const gl=ydEl('div','set-groups');groups.forEach(g=>{const ch=list.filter(d=>d.group===g&&d.changed).length;const b=ydEl('button',g===YD.setGroup?'on':'',g);b.type='button';const i=ydEl('i',ch?'ch':'',ch?ch+' Changed':String(list.filter(d=>d.group===g).length));b.appendChild(i);b.addEventListener('click',()=>{YD.setGroup=g;ydRender();});gl.appendChild(b);});gc.appendChild(gl);
  const inputs=[];const vals={};list.forEach(d=>vals[d.key]=d.value);(YD.setDraft||[]).forEach(([k,v])=>vals[k]=v);
@@ -214,12 +252,13 @@ function ydSettings(main){const w=YD.source.win();const list=w.ypCfgList();const
  c.appendChild(ydTable(['Setting','Current Value','Default','Unit'],rows.map(d=>{const i=ydInput('','number',vals[d.key]);i.step='any';i.min='0';i.dataset.key=d.key;i.addEventListener('input',()=>{YD.setDraft=(YD.setDraft||[]).filter(x=>x[0]!==d.key).concat([[d.key,i.value]]);});inputs.push(i);return {cls:d.changed?'yd-changed':'',cells:[ydSettingInfo(d),i,String(d.def),YD_UNIT[d.unit]||d.unit]};}),null,'','set-tbl'));
  wrap.append(gc,c);main.appendChild(wrap);
  save.addEventListener('click',()=>{const all={};list.forEach(d=>all[d.key]=d.value);let bad='';(YD.setDraft||[]).forEach(([k,v])=>{const x=+v;if(v===''||!Number.isFinite(x)||x<0)bad=bad||k;all[k]=x;});if(bad){msg.textContent='Check the value for '+list.find(d=>d.key===bad).label+'.';return;}
+  if(ydIsCloud()){const out={};list.forEach(d=>{const v=+all[d.key];if(Number.isFinite(v)&&v>=0&&v!==d.def)out[d.key]=v;});msg.textContent='Saving to the server...';ydCloudWrite('app_settings',{values:out}).then(()=>{w.ypCloudSetSettingsCache(out);w.ypCfgSave({});YD.setDraft=[];const k=Object.keys(out).length;YD.setMsg='Saved for every player. '+k+(k===1?' setting differs':' settings differ')+' from default. Players get it the next time they open the app.';ydReloadApp();}).catch(e=>{msg.textContent='Not saved: '+e.message;});return;}
   const out=w.ypCfgSave(all);if(!out){msg.textContent='Could not save on this device.';return;}YD.setDraft=[];const k=Object.keys(out).length;YD.setMsg='Saved. '+k+(k===1?' setting differs':' settings differ')+' from default.';msg.textContent='Saving and reloading the app data...';ydReloadApp();});
- reset.addEventListener('click',()=>{w.ypCfgSave({});YD.setDraft=[];YD.setMsg='All settings are back to default.';msg.textContent='Resetting...';ydReloadApp();});
+ reset.addEventListener('click',()=>{if(ydIsCloud()){msg.textContent='Resetting on the server...';ydCloudWrite('app_settings',{values:{}}).then(()=>{w.ypCloudSetSettingsCache({});w.ypCfgSave({});YD.setDraft=[];YD.setMsg='All settings are back to default for every player.';ydReloadApp();}).catch(e=>{msg.textContent='Not reset: '+e.message;});return;}w.ypCfgSave({});YD.setDraft=[];YD.setMsg='All settings are back to default.';msg.textContent='Resetting...';ydReloadApp();});
  dl.addEventListener('click',()=>{const v={};w.ypCfgList().forEach(d=>{if(d.changed)v[d.key]=d.value;});const blob=new Blob(['const YP_CONFIG_PUBLISHED='+JSON.stringify(v)+';\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yp-settings-published.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});}
 
 /* ---------- start ---------- */
 async function ydStart(){document.getElementById('yd-login').hidden=true;document.getElementById('yd-app').hidden=false;const main=document.getElementById('yd-main');
- if(!YD.source){YD.source=ydDeviceSource();document.getElementById('yd-source').textContent='Data: '+YD.source.name;document.getElementById('yd-foot').textContent=YD.source.note;}
+ if(!YD.source){YD.source=ydUseCloud(ydDeviceSource());}try{await ydCloudCheck();}catch(e){console.warn('server',e);}ydSourceLabels();
  main.replaceChildren(ydEl('p','sub','Loading data...'));await YD.source.connect();ydRender();}
 if(ydSignedIn())ydStart();else ydShowLogin();

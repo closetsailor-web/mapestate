@@ -18,9 +18,13 @@ const YPU_VILLAS_P=fetch('data/villas.json?v=villas1').then(r=>r.json()).then(j=
 const YPU_FIX_KEY='yp.propertyFixes.v1';
 const YPU_TYPES=['House','Unit','Apartment','Townhouse','Villa','Commercial'];
 const YPU_FIX={pub:{v:1,b:{},beds:{}},orig:new Map()};
-const YPU_FIX_P=fetch('data/property-fixes.json?v=fixes1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.b)YPU_FIX.pub={v:1,b:j.b||{},beds:j.beds||{}};}).catch(()=>{});
+const YPU_FIX_P=Promise.all([fetch('data/property-fixes.json?v=fixes1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.b)YPU_FIX.pub={v:1,b:j.b||{},beds:j.beds||{}};}).catch(()=>{}),window.ypCloudFixesP||null]);
 function ypuFixesLocal(){try{const o=JSON.parse(localStorage.getItem(YPU_FIX_KEY)||'null');if(o&&o.v===1)return {v:1,b:o.b||{},beds:o.beds||{}};}catch(e){}return {v:1,b:{},beds:{}};}
-function ypuFixes(){const l=ypuFixesLocal(),p=YPU_FIX.pub;return {v:1,b:Object.assign({},p.b,l.b),beds:Object.assign({},p.beds,l.beds)};}
+/* Live fixes from the server (yp-cloud.js) sit between the published file and this device's fixes. */
+function ypuFixesCloud(){try{return typeof window.ypCloudFixesCache==='function'?window.ypCloudFixesCache():{v:1,b:{},beds:{}};}catch(e){return {v:1,b:{},beds:{}};}}
+function ypuFixes(){const l=ypuFixesLocal(),p=YPU_FIX.pub,c=ypuFixesCloud();return {v:1,b:Object.assign({},p.b,c.b,l.b),beds:Object.assign({},p.beds,c.beds,l.beds)};}
+/* For the admin dashboard: the server fixes after one change (fix null removes it, beds 0 removes a bedroom fix). */
+function ypuNextCloudFixes(key,fix,beds){const c=ypuFixesCloud();const o={v:1,b:Object.assign({},c.b),beds:Object.assign({},c.beds)};if(key){if(fix)o.b[key]=fix;else delete o.b[key];}Object.keys(beds||{}).forEach(id=>{const n=+beds[id];if(n>0)o.beds[id]=n;else delete o.beds[id];});return o;}
 function ypuFixBeds(id){const n=+ypuFixes().beds[String(id||'')];return n>0?n:0;}
 function ypuTypeOf(rec){if(!rec)return 'House';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
 /* Put one building back to its data-file record, then apply its fix. */
@@ -397,4 +401,4 @@ function ypBuildingHeadOn(card,x){
   const h=ypBuildingHead(x);const head=card.querySelector(':scope > .yp-card-head, :scope > .hwh, :scope > .yp-week-title');
   card.insertBefore(h,head||card.firstChild);
   const x0=head&&head.querySelector(':scope > .yp-x');if(x0)h.appendChild(x0);}
-window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,saveFix:ypuSaveFix,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
+window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,saveFix:ypuSaveFix,cloudFixes:ypuFixesCloud,nextCloudFixes:ypuNextCloudFixes,localFixes:ypuFixesLocal,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
