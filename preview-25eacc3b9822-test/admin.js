@@ -2,7 +2,7 @@
    Data layer: YD.source. Today it is 'This Browser': it loads the player app (index.html) in a hidden frame on the same site
    and reads that app's own save and market through its functions (ypAdminPlayerData, ypMktCollect, ypMktOffers, ypUnits).
    A server source can later return the same shapes for every player. */
-const YD_PASS_HASH='3947bc984d3c7c29501825d5446034a28740a43a641451fd468ae61fd1500651';
+const YD_PASS_HASH='610d53497fbc52c6ce7309417a09605388a1665e1704e6f37b3a89f269b24d7d';
 const YD_SESSION='yd.session';
 const YD_NS='yppreview-25eacc3b9822-test.';
 const YD_DAY=86400000;
