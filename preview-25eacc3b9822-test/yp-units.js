@@ -160,7 +160,6 @@ const YPU_CSS=`
 #yp-unit-pop .yp-bldg-head+.yp-card-head .yp-card-titles{padding:0;text-align:left}
 #yp-unit-pop .yp-bldg-head+.yp-card-head h2{color:#1e40af;font:700 24px/1.2 Inter,system-ui,sans-serif;white-space:normal;text-align:left;text-wrap:balance}
 /* Building popup: Buy and Rent rows */
-.ub-bp-lv{margin:0 0 10px;font-size:15px}
 .ub-bp-row{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:12px 0;border:0;border-top:1px solid #e3e8f0;background:none;text-align:left;font-family:Inter,system-ui,sans-serif;color:#14213d}
 .ub-bp-l{flex:1;display:flex;flex-direction:column;gap:2px}
 .ub-bp-l b{font:700 20px/1.2 Inter,system-ui,sans-serif;color:#1e40af}
@@ -196,8 +195,8 @@ function ypUnitsTap(feature){
   if(rec.t==='U'){ypuOpenPopup(rec,String(p.gameId));return true;}
   if(rec.t==='T'||rec.t==='C')return Object.assign({},feature,{properties:Object.assign({},p,{tone:rec.t==='C'?'commercial':ypuIsVilla(rec)?'villa':'townhouse'})});
   return null;}
-/* Counts and the lowest price in each list, from the same figures the list and unit cards show (asking price for sale, weekly rent for rent). Units you own are left out, as in the list. */
-function ypuStats(rec,gid){const us=ypuUnitsOf(rec,gid);let sale=0,rent=0,ask=Infinity,wk=Infinity;us.forEach(u=>{if(u.code!=='S'&&u.code!=='L')return;const s=ypuState(u);if(s.yours)return;if(u.code==='S'){sale++;if(s.ask<ask)ask=s.ask;}else{rent++;if(s.rent<wk)wk=s.rent;}});return {total:us.length,sale,rent,ask,wk};}
+/* Counts and the lowest price in each list, from the same figures the list and unit cards show (asking price for sale, weekly rent for rent, room share price for room share). Units you own are left out, as in the list. */
+function ypuStats(rec,gid){const us=ypuUnitsOf(rec,gid);let sale=0,rent=0,share=0,ask=Infinity,wk=Infinity,sh=Infinity;us.forEach(u=>{if(u.code!=='S'&&u.code!=='L'&&u.code!=='M')return;const s=ypuState(u);if(s.yours)return;if(u.code==='S'){sale++;if(s.ask<ask)ask=s.ask;}else if(u.code==='L'){rent++;if(s.rent<wk)wk=s.rent;}else{share++;if(s.share<sh)sh=s.share;}});return {total:us.length,sale,rent,share,ask,wk,sh};}
 /* Shared rule: a U building with 3 or more levels is an Apartment; one with 2 levels or fewer is a Unit. */
 function ypuIsApartment(rec){return !!rec&&rec.t==='U'&&(rec.lv|0)>=3;}
 function ypuKindLabel(rec){return ypuIsApartment(rec)?'Apartment':'Unit';}
@@ -207,18 +206,22 @@ function ypuLevelsText(rec){return rec.lv+(rec.lv===1?' Level':' Levels');}
 function ypuIsVilla(x){if(!x||!YPU.villas.size)return false;let key='';
   if(typeof x==='string')key=x;else if(x.key&&x.t)key=x.key;else{const p=x.properties||x;key=String(p.ubKey||p.gameId||p.id||p.footprintId||'');}
   key=key.replace(/^ypb-/,'');return YPU.villas.has(key.slice(0,12));}
-/* Building popup under the picture: name, levels, then a Buy row and a Rent row, then the button. */
+/* The player's current search mode on the listings map: 'sale' (buying), 'rent' (renting) or 'room' (room sharing). Anything else counts as buying. */
+function ypuSearchMode(){const k=window.__ypListKind;return k==='rent'||k==='room'?k:'sale';}
+/* The popup heading is the building's suburb, the same official suburb the house cards use. Falls back to the building name. */
+function ypuSuburb(rec,gid){let s='';try{s=typeof ypOfficialSuburb==='function'?ypOfficialSuburb(gid):'';}catch(e){}return s||ypuTitle(rec);}
+/* Building popup under the picture: suburb, then one row for the player's search mode, then the note and the button. */
 function ypuOpenPopup(rec,gid){
-  ypuCss();const S=ypuStats(rec,gid);
-  const row=(kind,title,n,price)=>n>0?'<button type="button" class="ub-bp-row" data-list="'+kind+'"><span class="ub-bp-l"><b>'+title+'</b><span class="yp-feed-sub">'+n+' Available</span></span><span class="ub-bp-r"><span class="yp-feed-sub">From</span><b>'+price+'</b></span><em aria-hidden="true">›</em></button>':'<div class="ub-bp-row off"><span class="ub-bp-l"><b>'+title+'</b><span class="yp-feed-sub">None Available</span></span></div>';
-  const d=document.createElement('div');d.id='yp-unit-pop';d.className='ub-ov ub ub-b';d.setAttribute('role','dialog');d.setAttribute('aria-label',ypuTitle(rec));
-  d.innerHTML='<div class="card"><div class="yp-card-head"><div class="yp-card-titles"><h2>'+ypuEsc(ypuTitle(rec))+'</h2></div><button type="button" class="yp-x" aria-label="Close">✕</button></div><div class="yp-step-body">'+
-   (rec.lv>1?'<div class="ub-bp-lv yp-feed-sub">'+rec.lv+' Levels</div>':'')+
-   row('sale','Buy',S.sale,ypuK(S.ask))+row('rent','Rent',S.rent,ypuMoney(S.wk)+'/wk')+
-   '<div class="ub-bp-note yp-feed-sub">Prices Are Game Estimates</div>'+
+  ypuCss();const S=ypuStats(rec,gid);const mode=ypuSearchMode();const head=ypuSuburb(rec,gid);
+  const M={sale:['sale','Buy',S.sale,ypuK(S.ask)],rent:['rent','Rent',S.rent,ypuMoney(S.wk)+'/wk'],room:['room','Room Share',S.share,ypuMoney(S.sh)+'/wk']}[mode];
+  const row=M[2]>0?'<button type="button" class="ub-bp-row" data-list="'+M[0]+'"><span class="ub-bp-l"><b>'+M[1]+'</b><span class="yp-feed-sub">'+M[2]+' Available</span></span><span class="ub-bp-r"><span class="yp-feed-sub">From</span><b>'+M[3]+'</b></span><em aria-hidden="true">›</em></button>':'<div class="ub-bp-row off"><span class="ub-bp-l"><b>'+M[1]+'</b><span class="yp-feed-sub">None Available</span></span></div>';
+  const d=document.createElement('div');d.id='yp-unit-pop';d.className='ub-ov ub ub-b';d.setAttribute('role','dialog');d.setAttribute('aria-label',head);
+  d.innerHTML='<div class="card"><div class="yp-card-head"><div class="yp-card-titles"><h2>'+ypuEsc(head)+'</h2></div><button type="button" class="yp-x" aria-label="Close">✕</button></div><div class="yp-step-body">'+
+   row+
+   '<div class="ub-bp-note yp-feed-sub">Prices Are Estimates</div>'+
    '</div><div class="yp-step-foot"><button type="button" class="hwb or" id="yp-unit-see">See All '+ypuKindWord(rec,2)+'</button></div></div>';
   d.querySelector('.yp-x').addEventListener('click',()=>{d.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});
-  d.querySelector('#yp-unit-see').addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid,false,'sale');});
+  d.querySelector('#yp-unit-see').addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid,false,mode);});
   d.querySelectorAll('.ub-bp-row[data-list]').forEach(b=>b.addEventListener('click',()=>{d.remove();ypuOpenList(rec,gid,false,b.dataset.list);}));
   ypBuildingHeadOn(d.querySelector('.card'),rec);
   document.body.appendChild(d);}
@@ -244,7 +247,8 @@ function ypuMount(){
 function ypuCloseX(sec){const h=sec.querySelector(':scope > .yp-bldg-head');if(h&&!h.querySelector('.yp-x'))h.insertAdjacentHTML('beforeend','<button type="button" class="yp-x ub-close" aria-label="Close">✕</button>');}
 /* The building list shows the units for sale in the block, or the units for rent in rent mode. */
 function ypuListRent(){return V.listKind==='rent';}
-function ypuRows(){const us=ypuUnitsOf(V.rec,V.gid);const code=ypuListRent()?'L':'S';return us.map(u=>({u,s:ypuState(u)})).filter(r=>r.u.code===code&&!r.s.yours);}
+function ypuListShare(){return V.listKind==='room';}
+function ypuRows(){const us=ypuUnitsOf(V.rec,V.gid);const code=ypuListShare()?'M':ypuListRent()?'L':'S';return us.map(u=>({u,s:ypuState(u)})).filter(r=>r.u.code===code&&!r.s.yours);}
 function ypuListHtml(){
   const rec=V.rec,rows=ypuRows();const sibs=ypuComplex(rec);
   const L=ypuBlockLetter(rec);
@@ -255,10 +259,10 @@ function ypuListHtml(){
    '<div class="yp-step-foot"><button type="button" class="hwx ub-close">Close</button></div>';
   return ypuSection(ypuTitle(rec),sum,body,true);}
 function ypuLevelsHtml(rows){
-  const shown=rows.slice().sort((a,b)=>a.u.li-b.u.li);const rent=ypuListRent();
-  let html='<h3 class="yp-own-head-label">'+rows.length+(rent?' For Rent':' For Sale')+'</h3>';
+  const shown=rows.slice().sort((a,b)=>a.u.li-b.u.li);const rent=ypuListRent();const share=ypuListShare();
+  let html='<h3 class="yp-own-head-label">'+rows.length+(share?' Room Share':rent?' For Rent':' For Sale')+'</h3>';
   if(!shown.length)return html+'<p class="ub-empty">'+'No units here right now.'+'</p>';
-  const view='<span class="ub-pill '+(rent?'ub-p-rent':'ub-p-sale')+'">View</span>';
+  const view='<span class="ub-pill '+(share?'ub-p-share':rent?'ub-p-rent':'ub-p-sale')+'">View</span>';
   return html+'<article class="yp-own-card" style="cursor:default"><div class="ub-rows">'+shown.map(r=>'<div class="ub-row" role="button" tabindex="0" data-u="'+ypuEsc(r.u.id)+'"><div class="ub-l"><div class="ub-id"><span>Property ID:</span> '+ypuCode(r.u)+'</div><div class="ub-meta">Unit '+r.u.num+' · '+r.u.beds+' Bed · '+(r.u.li?r.u.level:'Ground')+'</div></div><div class="ub-r"><div class="ub-amt">'+ypuPrice(r.u,r.s)+'</div><div class="ub-pl">'+view+'</div></div><span class="ub-go">›</span></div>').join('')+'</div></article>';}
 function ypuBox(rows){return '<article class="yp-own-card" style="cursor:default"><dl class="yp-own-figs">'+rows.map(r=>'<div class="yp-own-fig"><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl></article>';}
 function ypuUnitHtml(){
