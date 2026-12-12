@@ -198,6 +198,12 @@ function ydMarket(main){const host=ydEl('div','yd-market');host.id='yd-market';m
 
 /* ---------- settings: every value in yp-config.js ---------- */
 const YD_UNIT={rate:'Rate (0.05 = 5%)',$:'Dollars','$ a week':'Dollars A Week',weeks:'Weeks',years:'Years',days:'Days',rounds:'Rounds',times:'Times',ms:'Milliseconds','times income':'Times Income','weeks of rent':'Weeks Of Rent'};
+/* Setting label with an info icon. The icon opens the setting's explanation (desc in yp-config.js) right under it. */
+function ydSettingInfo(d){const box=ydEl('div','set-lab-box');const row=ydEl('div','set-lab');row.appendChild(ydEl('span','',d.label));
+ const b=ydEl('button','set-info','i');b.type='button';b.setAttribute('aria-label','What this does');const open=(YD.setInfo||[]).includes(d.key);b.setAttribute('aria-expanded',String(open));
+ const help=ydEl('p','set-help',d.desc||'');help.hidden=!open;help.id='yd-help-'+d.key.replace(/[^a-z0-9]/gi,'-');b.setAttribute('aria-controls',help.id);b.dataset.key=d.key;
+ b.addEventListener('click',()=>{const on=help.hidden;help.hidden=!on;b.setAttribute('aria-expanded',String(on));YD.setInfo=(YD.setInfo||[]).filter(k=>k!==d.key);if(on)YD.setInfo.push(d.key);});
+ row.appendChild(b);box.append(row,ydEl('span','s2','Code: '+d.src),help);return box;}
 function ydSettings(main){const w=YD.source.win();const list=w.ypCfgList();const n=list.filter(d=>d.changed).length;const groups=w.ypCfgGroups().filter(g=>list.some(d=>d.group===g));if(!groups.includes(YD.setGroup))YD.setGroup=groups[0];
  const save=ydBtn('Save Settings','btn-p','yd-set-save');const reset=ydBtn('Reset All To Defaults','btn-d','yd-set-reset');const dl=ydBtn('Download Settings','btn-2','yd-set-download');
  main.appendChild(ydHead('Settings','Every value the simulation uses that can be changed. Saved changes are used by the player app in this browser the next time it loads.',[ydPill(n+(n===1?' Changed Setting':' Changed Settings'),n?'orange':'grey'),dl,reset,save]));
@@ -205,7 +211,7 @@ function ydSettings(main){const w=YD.source.win();const list=w.ypCfgList();const
  const wrap=ydEl('div','set-wrap');const gc=ydCard('Setting Groups');const gl=ydEl('div','set-groups');groups.forEach(g=>{const ch=list.filter(d=>d.group===g&&d.changed).length;const b=ydEl('button',g===YD.setGroup?'on':'',g);b.type='button';const i=ydEl('i',ch?'ch':'',ch?ch+' Changed':String(list.filter(d=>d.group===g).length));b.appendChild(i);b.addEventListener('click',()=>{YD.setGroup=g;ydRender();});gl.appendChild(b);});gc.appendChild(gl);
  const inputs=[];const vals={};list.forEach(d=>vals[d.key]=d.value);(YD.setDraft||[]).forEach(([k,v])=>vals[k]=v);
  const rows=list.filter(d=>d.group===YD.setGroup);const c=ydCard(YD.setGroup,rows.length+' Settings');
- c.appendChild(ydTable(['Setting','Current Value','Default','Unit'],rows.map(d=>{const i=ydInput('','number',vals[d.key]);i.step='any';i.min='0';i.dataset.key=d.key;i.addEventListener('input',()=>{YD.setDraft=(YD.setDraft||[]).filter(x=>x[0]!==d.key).concat([[d.key,i.value]]);});inputs.push(i);return {cls:d.changed?'yd-changed':'',cells:[{text:d.label,sub:'Code: '+d.src},i,String(d.def),YD_UNIT[d.unit]||d.unit]};}),null,'','set-tbl'));
+ c.appendChild(ydTable(['Setting','Current Value','Default','Unit'],rows.map(d=>{const i=ydInput('','number',vals[d.key]);i.step='any';i.min='0';i.dataset.key=d.key;i.addEventListener('input',()=>{YD.setDraft=(YD.setDraft||[]).filter(x=>x[0]!==d.key).concat([[d.key,i.value]]);});inputs.push(i);return {cls:d.changed?'yd-changed':'',cells:[ydSettingInfo(d),i,String(d.def),YD_UNIT[d.unit]||d.unit]};}),null,'','set-tbl'));
  wrap.append(gc,c);main.appendChild(wrap);
  save.addEventListener('click',()=>{const all={};list.forEach(d=>all[d.key]=d.value);let bad='';(YD.setDraft||[]).forEach(([k,v])=>{const x=+v;if(v===''||!Number.isFinite(x)||x<0)bad=bad||k;all[k]=x;});if(bad){msg.textContent='Check the value for '+list.find(d=>d.key===bad).label+'.';return;}
   const out=w.ypCfgSave(all);if(!out){msg.textContent='Could not save on this device.';return;}YD.setDraft=[];const k=Object.keys(out).length;YD.setMsg='Saved. '+k+(k===1?' setting differs':' settings differ')+' from default.';msg.textContent='Saving and reloading the app data...';ydReloadApp();});
