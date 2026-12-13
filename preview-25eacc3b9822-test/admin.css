@@ -213,3 +213,65 @@ tr.yd-changed td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
 .set-info{flex:none;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid #1557c0;background:#fff;color:#1557c0;font:italic 500 11px/16px Inter,sans-serif;text-align:center;cursor:pointer}
 .set-info[aria-expanded=true]{background:#1557c0;color:#fff}
 .set-help{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:var(--tint);color:var(--navy);font:400 12.5px/1.45 Inter;white-space:normal;max-width:440px}
+
+/* ---- phone layout (760px wide or less) ---- */
+@media (max-width:760px){
+/* top bar on one line */
+.brand{width:auto;padding:0 12px;gap:8px;white-space:nowrap}
+.user{padding:0;gap:8px;white-space:nowrap}
+.user>div{min-width:0}
+.top .lnk.out{margin-left:6px;white-space:nowrap}
+/* sidebar becomes a scrolling row of tabs above the content */
+.below{display:block}
+.side{top:56px;z-index:4;height:auto;flex-direction:row;align-items:center;gap:4px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.side .nav{width:auto;flex:none;height:36px;gap:8px;padding:0 12px}
+.side .nav .n{margin-left:2px}
+.side .hr,.side .foot{display:none}
+.main{padding:16px 14px 32px}
+/* headings */
+.head{flex-wrap:wrap;gap:12px}
+.head .acts{flex-wrap:wrap}
+/* stat cards 2 across, bigger cards in one column (the grids set their columns inline) */
+.grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+.grid:has(>.kpi){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.kpi{padding:14px 14px;min-width:0}
+.card>.ch{padding:12px 14px 10px;gap:10px;flex-wrap:wrap}
+.card .cb{padding:0 14px 14px}
+.card{max-width:100%}
+/* tables scroll sideways inside their own card */
+.card{overflow-x:auto}
+.card table{min-width:max-content}
+td,th{padding-left:14px;padding-right:14px}
+/* server sign-in card: inputs full width */
+#yd-cloud-form{grid-template-columns:minmax(0,1fr)!important}
+#yd-cloud-form .btn{width:100%}
+#yd-mfa-form{grid-template-columns:minmax(0,1fr)!important}
+/* flagged filters */
+.yd-filters{padding:0 14px 14px}
+/* properties */
+.yd-split{grid-template-columns:minmax(0,1fr)}
+.yd-list-scroll{max-height:420px}
+.ed-top{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 8px}
+.ed-top img{width:100%;height:auto;aspect-ratio:190/128}
+.ed-sec{padding-left:14px;padding-right:14px}
+.ed-grid{grid-template-columns:minmax(0,1fr)!important;padding:0 14px 8px}
+.seg{flex-wrap:wrap;max-width:100%}
+.ed-foot{flex-wrap:wrap;padding:14px}
+/* settings */
+.set-wrap{grid-template-columns:minmax(0,1fr)}
+.set-groups{display:flex;flex-wrap:wrap;gap:4px}
+.set-groups button{width:auto}
+.set-tbl input.inp{width:110px}
+/* market tools */
+.yp-mkt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.yd-market .yp-week-card{padding:14px;overflow-x:auto}
+.yp-mkt-areas{min-width:640px}
+.yp-mkt-row{grid-template-columns:20px minmax(0,1fr);gap:10px}
+.yp-mkt-row>*:nth-child(n+3){grid-column:2}
+.yp-mkt-note{grid-column:2}
+.yp-mkt-pub{flex-wrap:wrap}
+.yp-mkt-bulk-grp{flex-wrap:wrap;max-width:100%}
+/* admin sign-in page */
+.yd-login{padding:24px 14px}
+.yd-login .box{width:100%;max-width:440px;padding:26px 20px 22px}
+}
