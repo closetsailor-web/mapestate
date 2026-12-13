@@ -26,7 +26,7 @@ function ypuFixes(){const l=ypuFixesLocal(),p=YPU_FIX.pub,c=ypuFixesCloud();retu
 /* For the admin dashboard: the server fixes after one change (fix null removes it, beds 0 removes a bedroom fix). */
 function ypuNextCloudFixes(key,fix,beds){const c=ypuFixesCloud();const o={v:1,b:Object.assign({},c.b),beds:Object.assign({},c.beds)};if(key){if(fix)o.b[key]=fix;else delete o.b[key];}Object.keys(beds||{}).forEach(id=>{const n=+beds[id];if(n>0)o.beds[id]=n;else delete o.beds[id];});return o;}
 function ypuFixBeds(id){const n=+ypuFixes().beds[String(id||'')];return n>0?n:0;}
-function ypuTypeOf(rec){if(!rec)return 'House';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
+function ypuTypeOf(rec,id){const ov=id&&typeof ypTypeOverride==='function'?ypTypeOverride(id):'';if(ov)return ov;if(!rec)return 'House';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
 /* Put one building back to its data-file record, then apply its fix. */
 function ypuApplyFix(key){
   if(!YPU_FIX.orig.has(key))YPU_FIX.orig.set(key,YPU.blocks.get(key)||null);
@@ -226,14 +226,20 @@ const YP_TYPE_COLOURS={House:'#e07a2f',Unit:'#d6285c',Apartment:'#8e5bd1',Townho
 const YP_TYPE_OUTLINE_COLOURS={House:'#9c511b',Unit:'#931a3e',Apartment:'#5f3a8c',Townhouse:'#1c6a90',Villa:'#1c6a90',Commercial:'#145247',Other:'#7d8694'};
 function ypTypeColourExpr(prop,map){map=map||YP_TYPE_COLOURS;const e=['match',['get',prop]];Object.keys(map).forEach(k=>{if(k!=='Other')e.push(k,map[k]);});e.push(map.Other);return e;}
 /* The type name of one building, from its unit-block record (no record = House when it is a home, otherwise Other). */
-function ypuTypeKey(rec,tone){if(!rec)return tone==='home'?'House':'Other';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
+function ypuTypeKey(rec,tone,id){const ov=id&&typeof ypTypeOverride==='function'?ypTypeOverride(id):'';if(ov)return ov;if(!rec)return tone==='home'?'House':'Other';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
 function ypUnitsDecorate(features){
   if(!YPU.ready)return features;const out=[];
   for(const f of features){const p=f&&f.properties;if(!p||!p.adopted||!p.gameId){out.push(f);continue;}
     const k=String(p.gameId).slice(4,16);const parts=YPU.blocks.get(k+'#');
-    if(parts&&parts.length){for(const r of parts)if(YPU.sp[r.key])out.push({type:'Feature',properties:Object.assign({},p,{ub:'U',ubKey:r.key,yt:ypuTypeKey(r)}),geometry:{type:'Polygon',coordinates:[YPU.sp[r.key]]}});continue;}
-    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key,yt:ypuTypeKey(r)});else{const q=Object.assign({},p,{yt:ypuTypeKey(null,p.tone)});delete q.ub;delete q.ubKey;f.properties=q;}out.push(f);}
+    if(parts&&parts.length){for(const r of parts)if(YPU.sp[r.key])out.push({type:'Feature',properties:Object.assign({},p,{ub:'U',ubKey:r.key,yt:ypuTypeKey(r,null,p.gameId)}),geometry:{type:'Polygon',coordinates:[YPU.sp[r.key]]}});continue;}
+    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key,yt:ypuTypeKey(r,null,p.gameId)});else{const q=Object.assign({},p,{yt:ypuTypeKey(null,p.tone,p.gameId)});delete q.ub;delete q.ubKey;f.properties=q;}out.push(f);}
   return out;}
+/* After an admin type is published: work out each building's type again and redraw the buildings, so the colour changes straight away. */
+function ypRefreshBuildingTypes(){
+  const parts=window.__ygParts;if(!parts||!YPU.ready)return;
+  for(const f of parts.adopted.features||[]){const p=f&&f.properties;if(!p||!p.gameId)continue;
+    const r=p.ubKey?YPU.blocks.get(p.ubKey):null;p.yt=ypuTypeKey(r&&!Array.isArray(r)?r:null,p.tone,p.gameId);}
+  try{const m=window.ypMap||window.__ypMap;const src=m&&m.getSource&&m.getSource('ypb-buildings');if(src)src.setData(parts.adopted);}catch(e){console.warn('building types',e);}}
 /* Called first by the map's openPopup. true = handled here; a feature = open the normal card with it. */
 function ypUnitsTap(feature){
   document.getElementById('yp-unit-pop')?.remove();
@@ -323,7 +329,7 @@ function ypuUnitHtml(){
     else if(!sale)note='This unit is not listed. The owner may still take an offer.';}
   const body='<a href="#" class="yp-link yp-feed-open ub-tolevel" style="margin:0 0 6px">Back To List</a>'+
    '<h3 class="yp-own-head-label"><span class="yp-property-id"><span class="yp-pid-label">Property ID: </span><span>'+ypuCode(u)+'</span></span></h3><div class="yp-own-list">'+ypuBox(money)+
-   ypuBox([['Type','Unit'],['Status',ypuPill(u,s).replace('>Yours<','>'+ypuEsc(s.yours?s.status:'Yours')+'<')],['Bedrooms',String(u.beds)],['Bathrooms',String(u.beds>2?2:1)],['Level',u.level]])+'</div>'+seller+
+   ypuBox([['Type',ypuTypeOf(u.rec,u.id)],['Status',ypuPill(u,s).replace('>Yours<','>'+ypuEsc(s.yours?s.status:'Yours')+'<')],['Bedrooms',String(u.beds)],['Bathrooms',String(u.beds>2?2:1)],['Level',u.level]])+'</div>'+seller+
    '<div class="ub-cta"><button type="button" class="hwb" id="yp-unit-offer"'+(dis?' disabled':'')+'>'+label+'</button>'+(note?'<p class="ub-note">'+note+'</p>':'')+'</div><div class="yp-step-foot"><button type="button" class="hwx ub-close">Close</button></div>';
   return ypuSection('Unit '+u.num,sum,body);}
 function ypuUnitFeature(u){return {type:'Feature',properties:{gameId:u.id,adopted:true,eligible:true,estimate:ypHomeSalePrice(u.id),tone:'unit'},geometry:ypuBlockGeometry(u.rec,u.block)};}
@@ -374,8 +380,23 @@ function ypBuildingRecOf(x){
   if(m[2]){const r=YPU.blocks.get(m[1]+'#'+m[2]);if(r&&!Array.isArray(r))return r;}
   const r=YPU.blocks.get(m[1]);if(r&&!Array.isArray(r))return r;
   const parts=YPU.blocks.get(m[1]+'#');return parts&&parts.length?parts[0]:null;}
+/* The property id a picture is asked for, so an admin type can be looked up. */
+function ypBuildingPicId(x){
+  if(!x)return '';
+  if(typeof x==='string')return x;
+  if(typeof x==='object'){if(x.id&&x.rec)return String(x.id);const p=x.properties||x;const v=p.gameId||p.footprintId||p.id||x.id||(x.rec&&x.rec.key)||p.key||'';return String(v);}
+  return '';}
 function ypBuildingPic(x){
   const rec=ypBuildingRecOf(x);let file='house',tag='House';
+  const ov=typeof ypTypeOverride==='function'?ypTypeOverride(ypBuildingPicId(x)):'';
+  if(ov){const lv=rec?rec.lv|0:0;
+    if(ov==='Unit')file='villa-row';
+    else if(ov==='Apartment')file=lv<=3?'walkup-3-level':lv<=6?'apartment-block-5-level':lv<=9?'coastal-glass-apartments':'high-rise-tower';
+    else if(ov==='Villa')file='villa-row';
+    else if(ov==='Townhouse')file=rec&&(rec.n|0)>2?'villa-row':'new-duplex-townhouse';
+    else if(ov==='Commercial')file='walkup-3-level';
+    else if(ypBuildingHousePrice(x)<1500000)file='house-suburban';
+    return {src:'images/buildings/'+file+'.webp',tag:ov,type:rec?rec.t:'H',name:file};}
   if(rec&&rec.t==='U'){const lv=rec.lv|0;file=lv<=1?'villa-row':lv<=3?'walkup-3-level':lv<=6?'apartment-block-5-level':lv<=9?'coastal-glass-apartments':'high-rise-tower';tag=ypuKindLabel(rec);}
   else if(rec&&ypuIsVilla(rec)){file='villa-row';tag='Villa';}
   else if(rec&&rec.t==='T'){file=(rec.n|0)<=2?'new-duplex-townhouse':'villa-row';tag='Townhouse';}

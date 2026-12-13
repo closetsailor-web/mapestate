@@ -7,7 +7,22 @@
 const YP_MKT_LABEL={sale:'For Sale',rent:'For Rent',off:'Off Market'};
 const YP_MKT_LIMIT={price:[50000,50000000],rent:[50,5000]};
 function ypAdminOn(){try{return localStorage.getItem('yp-admin')==='1';}catch(e){return false;}}
-function ypMkt(){const blank=()=>({st:{},price:{},rent:{},draft:{st:{},price:{},rent:{}},pub:0});if(typeof G==='undefined'||!G)return blank();if(!G.mkt)G.mkt=blank();if(!G.mkt.draft)G.mkt.draft={st:{},price:{},rent:{}};return G.mkt;}
+function ypMkt(){const blank=()=>({st:{},price:{},rent:{},type:{},draft:{st:{},price:{},rent:{},type:{}},pub:0});if(typeof G==='undefined'||!G)return blank();if(!G.mkt)G.mkt=blank();if(!G.mkt.draft)G.mkt.draft={st:{},price:{},rent:{}};const m=G.mkt;if(!m.type)m.type={};if(!m.draft.type)m.draft.type={};return m;}
+const YP_MKT_TYPES=['House','Unit','Apartment','Villa','Townhouse','Commercial'];
+/* Property types changed in the admin Market Report, saved with the game in G.mkt.type (draft in G.mkt.draft.type).
+   The one shared lookup every type reader uses. A unit id also follows a type set on its building, and a building follows a type set on one of its units.
+   live: a draft type map, for the admin list only. '' means no admin type. */
+function ypTypeOverride(id,live){
+ id=String(id||'');if(!id||typeof G==='undefined'||!G||!G.mkt)return '';
+ const t=live||ypMkt().type;if(!t||!Object.keys(t).length)return '';
+ const ok=v=>YP_MKT_TYPES.includes(v)?v:'';
+ if(t[id])return ok(t[id]);
+ const u=/^(ypb-[0-9a-f]+)(?:~([A-Z]+))?-u\d+$/.exec(id);if(u){if(u[2]&&t[u[1]+'~'+u[2]])return ok(t[u[1]+'~'+u[2]]);if(t[u[1]])return ok(t[u[1]]);return '';}
+ let p=/^(ypb-[0-9a-f]+)(?:~([A-Z]+))?$/.exec(id);
+ if(!p){const k=/^([0-9a-f]{12})(?:#([A-Z]+))?$/.exec(id);if(k){p=[null,null,k[2]];for(const q in t){const mm=/^(ypb-[0-9a-f]+)/.exec(q);if(mm&&mm[1].slice(4,16)===k[1]){p[1]=mm[1];break;}}if(!p[1])return '';if(t[p[1]])return ok(t[p[1]]);}}
+ if(p){for(const k in t)if(/-u\d+$/.test(k)&&k.startsWith(p[1])&&(!p[2]||k.startsWith(p[1]+'~'+p[2]+'-')))return ok(t[k]);}
+ return '';
+}
 function ypMktStatus(id){return ypMkt().st[id]||'';}
 function ypMktBlocks(id,kind){const s=ypMktStatus(id);return !!s&&s!==kind;}
 function ypMktOverride(kind,id){const m=ypMkt();const v=kind==='price'?m.price[id]:m.rent[id];return +v>0?+v:0;}
@@ -24,7 +39,7 @@ function ypMktCollect(){
  const stock=ypReadStock().rentals||[];const rentIds=new Set(stock.filter(r=>r.status==='available'||!r.status).map(r=>String(r.footprintId||r.id)));ypPickRentalSites(place).forEach(x=>rentIds.add(String(x.footprintId)));
  const letIds=new Set(stock.filter(r=>r.owner==='player'&&r.status&&r.status!=='available').map(r=>String(r.footprintId||r.id)));
  const owned=ypOwnedFootprints();const buys=ypReadBuys().buys||{};const m=ypMkt();const seen=new Set();
- const push=(id,type,official,def,player)=>{const explicit=m.st[id]||'';rows.push({id,type,area:official,def,explicit,status:explicit||def,player,code:ypPublicCode(id)});};
+ const push=(id,type,official,def,player)=>{type=ypTypeOverride(id)||type;const explicit=m.st[id]||'';rows.push({id,type,area:official,def,explicit,status:explicit||def,player,code:ypPublicCode(id)});};
  for(const f of ypMktFeatures()){const p=f&&f.properties||{};const id=String(p.gameId||'');if(!id||seen.has(id)||!ypCardEligible(p))continue;
   const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;
   seen.add(id);const official=ypOfficialSuburb(id);if(!official){pending=true;ypPublicCode(id);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
@@ -63,7 +78,8 @@ function ypMktInject(panelId,pid,tries){
 /* ---- Market Report ---- */
 let ypMktView={chip:'all',q:'',shown:30,msg:'',saved:{},root:null};
 function ypMktEff(row){const d=ypMkt().draft;return d.st[row.id]||row.status;}
-function ypMktChange(row){const d=ypMkt().draft;return d.st[row.id]!==undefined||d.price[row.id]!==undefined||d.rent[row.id]!==undefined;}
+function ypMktChange(row){const d=ypMkt().draft;return d.st[row.id]!==undefined||d.price[row.id]!==undefined||d.rent[row.id]!==undefined||d.type[row.id]!==undefined;}
+function ypMktDraftCount(d){return Object.keys(d.st).length+Object.keys(d.price).length+Object.keys(d.rent).length+Object.keys(d.type).length;}
 /* host: the element in the admin dashboard that shows the report. */
 function ypMktOpenReport(host){if(!host)return;host.replaceChildren();ypMktView={chip:'all',q:'',shown:30,msg:'',saved:{},root:host};ypMktRender();}
 function ypMktRender(){
@@ -92,7 +108,7 @@ function ypMktRender(){
  const chipRow=el('div','yp-mkt-chips');chips.forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-chip-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.chip===c[0]));b.addEventListener('click',()=>{ypMktView.chip=c[0];ypMktView.shown=30;ypMktRender();});chipRow.appendChild(b);});lc.appendChild(chipRow);
  const q=el('input','yp-mkt-search');q.type='search';q.id='yp-mkt-search';q.placeholder='Search By Property ID Or Area';q.value=ypMktView.q;q.addEventListener('input',()=>{ypMktView.q=q.value;ypMktView.shown=30;ypMktList(lc,rows);});lc.appendChild(q);
  const listBox=el('div','yp-mkt-list');listBox.id='yp-mkt-list';lc.appendChild(listBox);
- const pub=el('div','yp-mkt-pub');const n=Object.keys(m.draft.st).length+Object.keys(m.draft.price).length+Object.keys(m.draft.rent).length;
+ const pub=el('div','yp-mkt-pub');const n=ypMktDraftCount(m.draft);
  const pb=el('button','hwb','Publish Prices');pb.type='button';pb.id='yp-mkt-publish';pb.disabled=!n;pb.addEventListener('click',ypMktPublish);pub.append(pb,el('span','yp-listings-hint',ypMktView.msg||(n?n+(n===1?' Draft Change Not Published':' Draft Changes Not Published'):'No Draft Changes')));
  wrap.append(lc,pub);root.replaceChildren(wrap);ypMktList(lc,rows);root.scrollTop=keep;
 }
@@ -124,15 +140,28 @@ function ypMktRow(r){
    const live=sale?ypHomeSalePrice(r.id):ypHomeWeeklyRent(r.id);const liveBase=m[key][r.id]>0?m[key][r.id]:live;
    if(n===Math.round(liveBase))delete d[key][r.id];else d[key][r.id]=n;ypMktSave();inp.value=String(n);note.textContent='Draft Saved';note.className='yp-mkt-hint yp-mkt-ok';
    const draft=ypMktChange(r);let tag=info.querySelector('.yp-mkt-draft');if(draft&&!tag)info.appendChild(el('span','yp-mkt-draft','Draft'));else if(!draft&&tag)tag.remove();
-   const pub=ypMktView.root&&ypMktView.root.querySelector('#yp-mkt-publish');if(pub){const c=Object.keys(d.st).length+Object.keys(d.price).length+Object.keys(d.rent).length;pub.disabled=!c;const hint=pub.parentNode.querySelector('.yp-listings-hint');if(hint)hint.textContent=c?c+(c===1?' Draft Change Not Published':' Draft Changes Not Published'):'No Draft Changes';}});
+   const pub=ypMktView.root&&ypMktView.root.querySelector('#yp-mkt-publish');if(pub){const c=ypMktDraftCount(d);pub.disabled=!c;const hint=pub.parentNode.querySelector('.yp-listings-hint');if(hint)hint.textContent=c?c+(c===1?' Draft Change Not Published':' Draft Changes Not Published'):'No Draft Changes';}});
   f.append(inp,note);row.appendChild(f);}
+ const tf=ypMktTypeField(r);const priceField=row.querySelector('.yp-mkt-field');
+ if(priceField){priceField.replaceWith(tf);tf.appendChild(priceField);}else row.appendChild(tf);
  return row;
+}
+/* Type picker: the same field box as Asking Price, with a dropdown of the six property types. Draft until Publish Prices. */
+function ypMktTypeField(r){
+ const m=ypMkt();const d=m.draft;const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ const box=el('div','');
+ const f=el('label','yp-listings-field yp-mkt-field');f.appendChild(el('span','','Type'));
+ const sel=document.createElement('select');sel.className='yp-mkt-input';sel.id='yp-mkt-in-type-'+String(r.id).slice(-8);sel.setAttribute('aria-label','Property Type');
+ YP_MKT_TYPES.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
+ sel.value=d.type[r.id]!==undefined?d.type[r.id]:r.type;
+ sel.addEventListener('change',()=>{const t=sel.value;if(!YP_MKT_TYPES.includes(t))return;if(t===r.type)delete d.type[r.id];else d.type[r.id]=t;ypMktSave();ypMktRender();});
+ f.appendChild(sel);box.appendChild(f);return box;
 }
 /* Publish: draft statuses, asking prices and rents go live in the game market. */
 function ypMktPublish(){const m=ypMkt();const d=m.draft;let n=0;
- Object.keys(d.st).forEach(id=>{m.st[id]=d.st[id];n++;});['price','rent'].forEach(key=>Object.keys(d[key]).forEach(id=>{m[key][id]=d[key][id];n++;}));
- m.draft={st:{},price:{},rent:{}};m.pub=Date.now();ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
- if(typeof ypRunSearch==='function')ypRunSearch();ypMktRender();}
+ Object.keys(d.st).forEach(id=>{m.st[id]=d.st[id];n++;});Object.keys(d.type).forEach(id=>{m.type[id]=d.type[id];n++;});['price','rent'].forEach(key=>Object.keys(d[key]).forEach(id=>{m[key][id]=d[key][id];n++;}));
+ m.draft={st:{},price:{},rent:{},type:{}};m.pub=Date.now();ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
+ if(typeof ypRefreshBuildingTypes==='function')ypRefreshBuildingTypes();if(typeof ypRunSearch==='function')ypRunSearch();ypMktRender();}
 document.addEventListener('yp-codes',()=>{const r=ypMktView.root;if(r&&r.isConnected&&!window.__ypMktBusy){window.__ypMktBusy=1;setTimeout(()=>{window.__ypMktBusy=0;const act=r.ownerDocument.activeElement;if(r.isConnected&&!act?.classList?.contains('yp-mkt-input'))ypMktRender();},400);}});
 /* ---- Admin dashboard data (admin.html) ----
    One plain snapshot of this device's player save, read by the dashboard's data layer. Later a server can return the same shape for every player. */
