@@ -2688,7 +2688,8 @@ function ypRealWeekCard(){const card=document.createElement('section');card.clas
   const name=document.createElement('span');name.className='yp-week-bill-name';name.textContent=(typeof ypTitleCase==='function'?ypTitleCase:s=>s)(String(it.name||'Bill').split(' · ')[0]);
   const meta=document.createElement('span');meta.className='yp-week-bill-meta';
   const when=document.createElement('span');when.className='yp-week-bill-when';
-  when.textContent=typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.occDate||it.showDate):'';
+  if(it.noDue&&typeof ypBillsNoDueLink==='function')when.appendChild(ypBillsNoDueLink(it,'yp-week-bill-when'));
+  else when.textContent=typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.occDate||it.showDate):'';
   const amt=document.createElement('span');amt.className='yp-week-bill-amt';
   const hit=((life.budgetRows)||[]).concat(life.billRows||[]).find(r=>r&&r.id===String(it.id||''));
   const freq=(typeof ypBillsAmountFreq==='function'?ypBillsAmountFreq(it):it.freq)||'month';
@@ -2870,7 +2871,7 @@ function ypMoneyBudgetCard(){const card=ypFeedCardShell('yp-money-budget','Your 
  return ypFeedSection(card,'budget-bills',sum?{sum}:{});}
 function ypMoneyProcessCard(){const card=ypFeedCardShell('yp-money-process','Upcoming Bills');const fm=n=>ypMoneyText(Math.round(+n||0));const over=(typeof ypBillsOverdueOccurrences==='function'?ypBillsOverdueOccurrences():[]).filter(it=>it&&!it.paid);const week=(typeof ypBillsThisWeekOccurrences==='function'?ypBillsThisWeekOccurrences():[]).filter(it=>it&&!it.paid);const due=over.concat(week);const total=due.reduce((t,it)=>t+Math.round(+it.amount||0),0);const day=d=>{const t=new Date(String(d||'')+'T00:00:00');return isNaN(t)?'':t.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});};
  if(!due.length){const p=document.createElement('p');p.className='yp-feed-note';p.id='yp-money-process-none';p.textContent='No bills to process this week.';card.appendChild(p);}
- due.forEach(it=>card.appendChild(ypFeedRow({icon:typeof ypFeedBillIcon==='function'?ypFeedBillIcon(it):'doc',tone:over.includes(it)?'out':'in',k:it.name||it.label||'Bill',sub:over.includes(it)?'Overdue':('Due '+day(it.occDate||it.dueDate)),pill:fm(it.amount)})));
+ due.forEach(it=>{const row=ypFeedRow({icon:typeof ypFeedBillIcon==='function'?ypFeedBillIcon(it):'doc',tone:over.includes(it)?'out':'in',k:it.name||it.label||'Bill',sub:over.includes(it)?'Overdue':(it.noDue?'No due date':'Due '+day(it.occDate||it.dueDate)),pill:fm(it.amount)});if(it.noDue&&typeof ypBillsNoDueLink==='function'){const sub=row.querySelector('.yp-feed-lsub');if(sub)sub.replaceWith(ypBillsNoDueLink(it,'yp-feed-lsub'));}card.appendChild(row);});
  card.appendChild(ypFeedLink('Process Bills','yp-money-process-open',()=>{if(typeof ypOpenProcessBills==='function')ypOpenProcessBills();else ypOpenComingSoon('Process Bills');}));
  return ypFeedSection(card,'process-bills',{sum:ypFeedSummary({mark:'process',label:'Bills To Process',big:String(due.length),sub:ypFeedSubLine('Total',fm(total))})});}
 function ypMoneyForecastCard(){const card=ypFeedCardShell('yp-money-forecast','This Week');const F=ypRealLifeFigures();

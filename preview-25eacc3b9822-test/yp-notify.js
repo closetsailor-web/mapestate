@@ -808,8 +808,23 @@ function ypBillsThisWeekOccurrences(){
       if(iso>=b.today)rows.push(ypBillsOccRow(it,iso,b.today));
     });
   });
+  /* Bills with no Next Payment date count as due this week (savings stay out, as they are not in ypBillsRealList). */
+  ypBillsRealList().forEach(it=>{
+    if(ypBillParseDate(it.dueDate)||!(+it.amount>0))return;
+    const row=ypBillsOccRow(it,b.end,b.today);
+    row.noDue=true;row.overdue=false;
+    rows.push(row);
+  });
   rows.sort((a,b)=>String(a.occDate||'').localeCompare(String(b.occDate||''))||String(a.name||'').localeCompare(String(b.name||'')));
   return rows;
+}
+/* "No Due Date" link shown where a bill's due date normally is; opens that bill's Edit Item sheet. */
+function ypBillsNoDueLink(it,cls){
+  const a=document.createElement('a');
+  a.href='#';a.className=cls+' yp-bill-nodate';a.textContent='No due date';
+  a.style.color='#1557c0';a.style.textDecoration='none';a.style.cursor='pointer';
+  a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof ypBudgetOpenBill==='function')ypBudgetOpenBill(it&&it.id);});
+  return a;
 }
 function ypBillsIncomeList(){
   const list=ypBillsList().filter(it=>ypBillsIsIncome(it)&&ypBillParseDate(it.dueDate));
@@ -1464,6 +1479,8 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-bill-due .yp-bill-week-hint{margin:8px 0 16px;font:600 13px/1.4 Inter,system-ui,sans-serif;color:#3d4a63}
 #yp-notify-ask .yp-approval{margin:0 0 16px;font:800 17px/1.3 Inter,system-ui,sans-serif;color:#0b2545;text-align:left}
 #yp-notify-ask .yp-step-foot,#yp-bill-due .yp-step-foot{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+#yp-notify-ask .yp-step-foot.yp-notify-pair{flex-direction:row}
+#yp-notify-ask .yp-notify-pair .hwb,#yp-notify-ask .yp-notify-pair .hwx{flex:1;width:auto;margin-top:0}
 #yp-bills .yp-week-pending-btn{color:#0a3a8c}
 #yp-bills .switch{position:relative;width:50px;height:30px;border-radius:15px;background:#d5dbe6;border:0;cursor:pointer;flex:none}
 #yp-bills .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004}
@@ -1805,7 +1822,8 @@ function ypProcessTickRow(it,kind,i){
   meta.className='yp-pay-meta';
   const when=document.createElement('span');
   when.className='yp-pay-when';
-  when.textContent=typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.occDate||it.showDate): (it.occDate||'');
+  if(it.noDue)when.appendChild(ypBillsNoDueLink(it,'yp-pay-when'));
+  else when.textContent=typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.occDate||it.showDate): (it.occDate||'');
   const amt=document.createElement('span');
   amt.className='yp-pay-amt';
   amt.textContent=typeof ypBillWeekAmountText==='function'?ypBillWeekAmountText(it):'';
@@ -2558,12 +2576,9 @@ function ypNotifyOpenPermission(){
   const shut=()=>panel.remove();
   if(typeof ypCardHeader==='function')card.appendChild(ypCardHeader({title:'Allow Notifications?',titleId:'yp-notify-ask-title',id:'yp-notify-perm-x',onClose:shut}));
   const copy=document.createElement('p');
-  copy.className='yp-approval';
+  copy.className='yp-bills-lead';
   copy.id='yp-notify-perm-copy';
-  copy.textContent='Your Plot can remind you about bills, registration and events like a house settling, even when you are in another tab.';
-  const lead=document.createElement('p');
-  lead.className='yp-bills-lead';
-  lead.textContent='On the App Store app, reminders can also arrive when the app is closed. This website can do that only while Your Plot is open or running in the background.';
+  copy.textContent='We need to notify you of your important reminders and tasks?';
   const foot=document.createElement('div');
   foot.className='yp-step-foot';
   const allow=document.createElement('button');
@@ -2580,8 +2595,9 @@ function ypNotifyOpenPermission(){
   const later=document.createElement('button');
   later.type='button';later.className='hwx';later.id='yp-notify-perm-later';later.textContent='Not Now';
   later.addEventListener('click',()=>{const n=ypNotifyState();if(n)n.wanted=true;if(typeof save==='function')save();shut();});
-  foot.append(allow,later);
-  card.append(copy,lead,foot);
+  foot.className='yp-step-foot yp-notify-pair';
+  foot.append(later,allow);
+  card.append(copy,foot);
   panel.appendChild(card);
   document.body.appendChild(panel);
 }

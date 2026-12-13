@@ -76,12 +76,12 @@ function ypMktInject(panelId,pid,tries){
  wrap('ypOpenSaleDetail',function(f){return f&&f.properties&&f.properties.gameId;},'yp-sale-detail');
  wrap('ypOpenRentalDetail',function(id){const r=(ypReadStock().rentals||[]).find(x=>x.id===id);return r&&(r.footprintId||r.id);},'yp-rent-detail');})();
 /* ---- Market Report ---- */
-let ypMktView={chip:'all',q:'',shown:30,msg:'',saved:{},root:null};
+let ypMktView={chip:'all',type:'all',q:'',shown:30,msg:'',saved:{},root:null,sel:new Set(),bulk:{},bmsg:'',rows:[],card:null};
 function ypMktEff(row){const d=ypMkt().draft;return d.st[row.id]||row.status;}
 function ypMktChange(row){const d=ypMkt().draft;return d.st[row.id]!==undefined||d.price[row.id]!==undefined||d.rent[row.id]!==undefined||d.type[row.id]!==undefined;}
 function ypMktDraftCount(d){return Object.keys(d.st).length+Object.keys(d.price).length+Object.keys(d.rent).length+Object.keys(d.type).length;}
 /* host: the element in the admin dashboard that shows the report. */
-function ypMktOpenReport(host){if(!host)return;host.replaceChildren();ypMktView={chip:'all',q:'',shown:30,msg:'',saved:{},root:host};ypMktRender();}
+function ypMktOpenReport(host){if(!host)return;host.replaceChildren();ypMktView={chip:'all',type:'all',q:'',shown:30,msg:'',saved:{},root:host,sel:new Set(),bulk:{type:'Unit',status:'sale',field:'rent',method:'pct',amt:''},bmsg:'',rows:[],card:null};ypMktRender();}
 function ypMktRender(){
  const root=ypMktView.root;if(!root||!root.isConnected)return;const keep=root.scrollTop;
  const data=ypMktCollect();const m=ypMkt();const rows=data.rows;
@@ -106,25 +106,29 @@ function ypMktRender(){
  const chips=[['all','All',rows.length],['sale','Available For Sale',by('sale').length],['rent','Available For Rent',by('rent').length],['player','Sold / Let To Players',rows.length-admin.length],['off','Off Market',by('off').length]];
  const lc=el('section','yp-week-card');lc.appendChild(el('h2','yp-week-title','Properties'));
  const chipRow=el('div','yp-mkt-chips');chips.forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-chip-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.chip===c[0]));b.addEventListener('click',()=>{ypMktView.chip=c[0];ypMktView.shown=30;ypMktRender();});chipRow.appendChild(b);});lc.appendChild(chipRow);
+ const typeRow=el('div','yp-mkt-chips');typeRow.style.marginTop='8px';[['all','All Types',rows.length],...YP_MKT_TYPES.map(t=>[t,t,rows.filter(r=>r.type===t).length])].forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-type-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.type===c[0]));b.addEventListener('click',()=>{ypMktView.type=c[0];ypMktView.shown=30;ypMktRender();});typeRow.appendChild(b);});lc.appendChild(typeRow);
  const q=el('input','yp-mkt-search');q.type='search';q.id='yp-mkt-search';q.placeholder='Search By Property ID Or Area';q.value=ypMktView.q;q.addEventListener('input',()=>{ypMktView.q=q.value;ypMktView.shown=30;ypMktList(lc,rows);});lc.appendChild(q);
- const listBox=el('div','yp-mkt-list');listBox.id='yp-mkt-list';lc.appendChild(listBox);
+ const bulkBox=el('div','yp-mkt-bulk');bulkBox.id='yp-mkt-bulk';bulkBox.hidden=true;lc.appendChild(bulkBox);
+ const listBox=el('div','yp-mkt-list');listBox.id='yp-mkt-list';lc.appendChild(listBox);ypMktView.rows=rows;ypMktView.card=lc;
  const pub=el('div','yp-mkt-pub');const n=ypMktDraftCount(m.draft);
  const pb=el('button','hwb','Publish Prices');pb.type='button';pb.id='yp-mkt-publish';pb.disabled=!n;pb.addEventListener('click',ypMktPublish);pub.append(pb,el('span','yp-listings-hint',ypMktView.msg||(n?n+(n===1?' Draft Change Not Published':' Draft Changes Not Published'):'No Draft Changes')));
  wrap.append(lc,pub);root.replaceChildren(wrap);ypMktList(lc,rows);root.scrollTop=keep;
 }
 function ypMktList(card,rows){
  const box=card.querySelector('#yp-mkt-list');if(!box)return;const v=ypMktView;const qq=v.q.trim().toLowerCase();
- let list=rows.filter(r=>v.chip==='all'||(v.chip==='player'?!!r.player:(!r.player&&r.status===v.chip)));
+ let list=rows.filter(r=>(v.chip==='all'||(v.chip==='player'?!!r.player:(!r.player&&r.status===v.chip)))&&(v.type==='all'||r.type===v.type));
  if(qq)list=list.filter(r=>String(r.code).toLowerCase().includes(qq)||String(r.area).toLowerCase().includes(qq));
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
- const frag=document.createDocumentFragment();frag.appendChild(el('p','yp-mkt-count',list.length+(list.length===1?' Property':' Properties')));
+ const frag=document.createDocumentFragment();const bar=el('div','yp-mkt-selbar');bar.appendChild(el('p','yp-mkt-count',list.length+(list.length===1?' Property':' Properties')));
+ const pickable=list.filter(r=>!r.player);const all=el('button','yp-mkt-chip','Select All Shown');all.type='button';all.id='yp-mkt-select-all';all.disabled=!pickable.length;all.addEventListener('click',()=>{pickable.forEach(r=>v.sel.add(r.id));v.bmsg='';ypMktList(card,rows);});bar.appendChild(all);frag.appendChild(bar);
  list.slice(0,v.shown).forEach(r=>frag.appendChild(ypMktRow(r)));
  if(list.length>v.shown){const more=el('button','hwx','Show More');more.type='button';more.id='yp-mkt-more';more.addEventListener('click',()=>{v.shown+=30;ypMktList(card,rows);});frag.appendChild(more);}
- box.replaceChildren(frag);
+ box.replaceChildren(frag);ypMktBulkDraw(card,rows);
 }
 function ypMktRow(r){
  const m=ypMkt();const d=m.draft;const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
  const row=el('div','yp-mkt-row');row.dataset.id=r.id;
+ const pick=el('label','yp-mkt-pick');if(!r.player){const cb=document.createElement('input');cb.type='checkbox';cb.id='yp-mkt-pick-'+String(r.id).slice(-8);cb.checked=ypMktView.sel.has(r.id);cb.setAttribute('aria-label','Select Property '+r.code);cb.addEventListener('change',()=>{if(cb.checked)ypMktView.sel.add(r.id);else ypMktView.sel.delete(r.id);ypMktView.bmsg='';ypMktBulkDraw(ypMktView.card,ypMktView.rows);});pick.appendChild(cb);}row.appendChild(pick);
  const info=el('div','yp-mkt-info');info.append(el('b','',r.code),el('span','',r.area+' · '+r.type+(r.player?(r.player==='let'?' · Let To A Player':' · Sold To A Player'):'')));
  const eff=ypMktEff(r);const changed=ypMktChange(r);if(changed)info.appendChild(el('span','yp-mkt-draft','Draft'));
  row.appendChild(info);
@@ -146,6 +150,43 @@ function ypMktRow(r){
  if(priceField){priceField.replaceWith(tf);tf.appendChild(priceField);}else row.appendChild(tf);
  return row;
 }
+/* Bulk edit: tick properties (or Select All Shown after searching and picking a type), then change the type, status or price of all of them at once.
+   Every change goes into the same draft as a single edit and goes live with Publish Prices. */
+function ypMktPicked(){const v=ypMktView;return v.rows.filter(r=>!r.player&&v.sel.has(r.id));}
+function ypMktBulkDraw(card,rows){
+ const box=card&&card.querySelector('#yp-mkt-bulk');if(!box)return;const v=ypMktView;const list=ypMktPicked();const b=v.bulk;
+ box.replaceChildren();box.hidden=!list.length;if(!list.length)return;
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ const top=el('div','yp-mkt-bulk-top');const cnt=el('b','',list.length+' Selected');cnt.id='yp-mkt-sel-count';top.appendChild(cnt);
+ const clr=el('button','yp-mkt-chip','Clear Selection');clr.type='button';clr.id='yp-mkt-clear';clr.addEventListener('click',()=>{v.sel.clear();v.bmsg='';ypMktList(card,rows);});top.appendChild(clr);box.appendChild(top);
+ const field=(label,id,opts,val,on)=>{const f=el('label','yp-listings-field yp-mkt-field');f.appendChild(el('span','',label));const s=document.createElement('select');s.className='yp-mkt-input';s.id=id;opts.forEach(o=>{const x=document.createElement('option');x.value=o[0];x.textContent=o[1];s.appendChild(x);});s.value=val;s.addEventListener('change',()=>on(s.value));f.appendChild(s);return f;};
+ const go=(text,id,fn)=>{const g=el('button','hwb',text);g.type='button';g.id=id;g.addEventListener('click',fn);return g;};
+ const row=el('div','yp-mkt-bulk-row');
+ const g1=el('div','yp-mkt-bulk-grp');g1.append(field('Type','yp-mkt-bulk-type',YP_MKT_TYPES.map(t=>[t,t]),b.type,x=>{b.type=x;}),go('Apply Type','yp-mkt-bulk-type-go',()=>ypMktBulkType(list)));
+ const g2=el('div','yp-mkt-bulk-grp');g2.append(field('Status','yp-mkt-bulk-status',Object.keys(YP_MKT_LABEL).map(k=>[k,YP_MKT_LABEL[k]]),b.status,x=>{b.status=x;}),go('Apply Status','yp-mkt-bulk-status-go',()=>ypMktBulkStatus(list)));
+ const g3=el('div','yp-mkt-bulk-grp');const amt=el('label','yp-listings-field yp-mkt-field');amt.appendChild(el('span','',b.method==='pct'?'Percent (Minus To Lower)':'Dollars'));
+ const inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.className='yp-mkt-input';inp.id='yp-mkt-bulk-amt';inp.value=b.amt;inp.setAttribute('aria-label',b.method==='pct'?'Percent change':'Exact dollars');inp.addEventListener('input',()=>{b.amt=inp.value;});amt.appendChild(inp);
+ g3.append(field('Change','yp-mkt-bulk-field',[['rent','Weekly Rent'],['price','Asking Price']],b.field,x=>{b.field=x;}),field('How','yp-mkt-bulk-method',[['pct','By Percent'],['exact','Set Exact Value']],b.method,x=>{b.method=x;ypMktBulkDraw(card,rows);}),amt,go('Apply Price','yp-mkt-bulk-price-go',()=>ypMktBulkPrice(list)));
+ row.append(g1,g2,g3);box.appendChild(row);
+ const note=el('p','yp-mkt-hint'+(v.bmsg&&v.bmsgBad?' yp-mkt-bad':' yp-mkt-ok'),v.bmsg||'Changes are drafts until you press Publish Prices.');note.id='yp-mkt-bulk-msg';box.appendChild(note);
+}
+function ypMktBulkDone(msg,bad){const v=ypMktView;v.msg='';v.bmsg=msg;v.bmsgBad=!!bad;ypMktSave();ypMktRender();}
+function ypMktBulkType(list){const d=ypMkt().draft;const t=ypMktView.bulk.type;if(!YP_MKT_TYPES.includes(t))return;list.forEach(r=>{if(t===r.type)delete d.type[r.id];else d.type[r.id]=t;});ypMktBulkDone('Type Set To '+t+' For '+list.length+(list.length===1?' Property':' Properties')+'. Draft Saved.');}
+function ypMktBulkStatus(list){const d=ypMkt().draft;const k=ypMktView.bulk.status;if(!YP_MKT_LABEL[k])return;list.forEach(r=>{if(k===r.status)delete d.st[r.id];else d.st[r.id]=k;});ypMktBulkDone('Status Set To '+YP_MKT_LABEL[k]+' For '+list.length+(list.length===1?' Property':' Properties')+'. Draft Saved.');}
+/* Price: percent change or exact value on the weekly rent of the selected rentals, or the asking price of the selected sales (the same limits and draft rules as a single edit). */
+function ypMktBulkPrice(list){
+ const m=ypMkt();const d=m.draft;const b=ypMktView.bulk;const sale=b.field==='price';const key=sale?'price':'rent';const lim=YP_MKT_LIMIT[key];const pct=b.method==='pct';
+ const x=parseFloat(String(b.amt).replace(/[^0-9.\-]/g,''));
+ if(!Number.isFinite(x)||(pct?(x===0||x<=-100):x<=0)){ypMktBulkDone(pct?'Enter A Percent, Like 10 Or -10.':'Enter A Dollar Amount.',true);return;}
+ let done=0,skip=0,held=0;
+ list.forEach(r=>{if(ypMktEff(r)!==(sale?'sale':'rent')){skip++;return;}
+  const cur=d[key][r.id]!==undefined?d[key][r.id]:(sale?ypHomeSalePrice(r.id):ypHomeWeeklyRent(r.id));
+  let n=Math.round(pct?cur*(1+x/100):x);const c=Math.min(lim[1],Math.max(lim[0],n));if(c!==n)held++;n=c;
+  const live=sale?ypHomeSalePrice(r.id):ypHomeWeeklyRent(r.id);const liveBase=m[key][r.id]>0?m[key][r.id]:live;
+  if(n===Math.round(liveBase))delete d[key][r.id];else d[key][r.id]=n;done++;});
+ const what=sale?'Asking Price':'Weekly Rent';
+ ypMktBulkDone(done?what+' Changed For '+done+(done===1?' Property':' Properties')+'. Draft Saved.'+(skip?' '+skip+' Skipped, Not '+(sale?'For Sale':'For Rent')+'.':'')+(held?' '+held+' Held At The Limit.':''):'Nothing Changed. None Of The Selected Properties Are '+(sale?'For Sale':'For Rent')+'.',!done);
+}
 /* Type picker: the same field box as Asking Price, with a dropdown of the six property types. Draft until Publish Prices. */
 function ypMktTypeField(r){
  const m=ypMkt();const d=m.draft;const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
@@ -160,7 +201,7 @@ function ypMktTypeField(r){
 /* Publish: draft statuses, asking prices and rents go live in the game market. */
 function ypMktPublish(){const m=ypMkt();const d=m.draft;let n=0;
  Object.keys(d.st).forEach(id=>{m.st[id]=d.st[id];n++;});Object.keys(d.type).forEach(id=>{m.type[id]=d.type[id];n++;});['price','rent'].forEach(key=>Object.keys(d[key]).forEach(id=>{m[key][id]=d[key][id];n++;}));
- m.draft={st:{},price:{},rent:{},type:{}};m.pub=Date.now();ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
+ m.draft={st:{},price:{},rent:{},type:{}};m.pub=Date.now();ypMktView.sel.clear();ypMktView.bmsg='';ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
  if(typeof ypRefreshBuildingTypes==='function')ypRefreshBuildingTypes();if(typeof ypRunSearch==='function')ypRunSearch();ypMktRender();}
 document.addEventListener('yp-codes',()=>{const r=ypMktView.root;if(r&&r.isConnected&&!window.__ypMktBusy){window.__ypMktBusy=1;setTimeout(()=>{window.__ypMktBusy=0;const act=r.ownerDocument.activeElement;if(r.isConnected&&!act?.classList?.contains('yp-mkt-input'))ypMktRender();},400);}});
 /* ---- Admin dashboard data (admin.html) ----
