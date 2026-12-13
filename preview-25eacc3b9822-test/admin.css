@@ -274,4 +274,6 @@ td,th{padding-left:14px;padding-right:14px}
 /* admin sign-in page */
 .yd-login{padding:24px 14px}
 .yd-login .box{width:100%;max-width:440px;padding:26px 20px 22px}
+/* form fields at least 16px so iPhone Safari does not zoom in when a field is tapped (that zoom made the dashboard wider than the screen) */
+input,select,textarea,.inp,.yp-mkt-input,.yp-mkt-search{font-size:16px}
 }
