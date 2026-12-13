@@ -7,21 +7,37 @@
 const YP_MKT_LABEL={sale:'For Sale',rent:'For Rent',off:'Off Market'};
 const YP_MKT_LIMIT={price:[50000,50000000],rent:[50,5000]};
 function ypAdminOn(){try{return localStorage.getItem('yp-admin')==='1';}catch(e){return false;}}
-function ypMkt(){const blank=()=>({st:{},price:{},rent:{},type:{},draft:{st:{},price:{},rent:{},type:{}},pub:0});if(typeof G==='undefined'||!G)return blank();if(!G.mkt)G.mkt=blank();if(!G.mkt.draft)G.mkt.draft={st:{},price:{},rent:{}};const m=G.mkt;if(!m.type)m.type={};if(!m.draft.type)m.draft.type={};return m;}
+function ypMkt(){const blank=()=>({st:{},price:{},rent:{},type:{},draft:{st:{},price:{},rent:{},type:{}},pub:0});if(typeof G==='undefined'||!G)return blank();if(!G.mkt)G.mkt=blank();if(!G.mkt.draft)G.mkt.draft={st:{},price:{},rent:{}};const m=G.mkt;m.type=ypTypeWatch(m.type||{});m.draft.type=ypTypeWatch(m.draft.type||{});return m;}
 const YP_MKT_TYPES=['House','Unit','Apartment','Villa','Townhouse','Commercial'];
 /* Property types changed in the admin Market Report, saved with the game in G.mkt.type (draft in G.mkt.draft.type).
    The one shared lookup every type reader uses. A unit id also follows a type set on its building, and a building follows a type set on one of its units.
    live: a draft type map, for the admin list only. '' means no admin type. */
+/* Index of one type map, built once and kept until that map changes (same keys and values), so lookups do not scan every key. */
+const ypTypeIdxCache=new WeakMap();
+/* Each admin type map is a Proxy that counts its changes, so the index is reused until a type is set or removed. */
+const ypTypeRev=new WeakMap();
+function ypTypeWatch(o){if(!o||typeof o!=='object')return o;if(ypTypeRev.has(o))return o;let n=0;const p=new Proxy(o,{set(t,k,v){if(t[k]!==v)n++;t[k]=v;ypTypeRev.set(p,n);return true;},deleteProperty(t,k){n++;ypTypeRev.set(p,n);return delete t[k];}});ypTypeRev.set(p,n);return p;}
+function ypTypeIndex(t){
+ const rev=ypTypeRev.get(t);const c=ypTypeIdxCache.get(t);
+ if(c&&rev!==undefined&&c.rev===rev)return c;
+ if(c&&rev===undefined){const keys=Object.keys(t);if(c.keys.length===keys.length&&keys.every((k,i)=>c.keys[i]===k&&c.vals[i]===t[k]))return c;}
+ const keys=Object.keys(t);const idx={rev,keys,vals:keys.map(k=>t[k]),hash:new Map(),units:new Map(),split:new Map()};
+ for(const q of keys){const mm=/^(ypb-[0-9a-f]+)/.exec(q);if(mm){const h=mm[1].slice(4,16);if(!idx.hash.has(h))idx.hash.set(h,mm[1]);}
+  if(!/-u\d+$/.test(q))continue;
+  const b=/^(ypb-[0-9a-f]+)/.exec(q)[1];if(!idx.units.has(b))idx.units.set(b,q);
+  const sp=/^(ypb-[0-9a-f]+~[A-Z]+)-/.exec(q);if(sp&&!idx.split.has(sp[1]))idx.split.set(sp[1],q);}
+ ypTypeIdxCache.set(t,idx);return idx;
+}
 function ypTypeOverride(id,live){
  id=String(id||'');if(!id||typeof G==='undefined'||!G||!G.mkt)return '';
- const t=live||ypMkt().type;if(!t||!Object.keys(t).length)return '';
+ const t=live||ypMkt().type;if(!t)return '';
  const ok=v=>YP_MKT_TYPES.includes(v)?v:'';
  if(t[id])return ok(t[id]);
  const u=/^(ypb-[0-9a-f]+)(?:~([A-Z]+))?-u\d+$/.exec(id);if(u){if(u[2]&&t[u[1]+'~'+u[2]])return ok(t[u[1]+'~'+u[2]]);if(t[u[1]])return ok(t[u[1]]);return '';}
  let p=/^(ypb-[0-9a-f]+)(?:~([A-Z]+))?$/.exec(id);
- if(!p){const k=/^([0-9a-f]{12})(?:#([A-Z]+))?$/.exec(id);if(k){p=[null,null,k[2]];for(const q in t){const mm=/^(ypb-[0-9a-f]+)/.exec(q);if(mm&&mm[1].slice(4,16)===k[1]){p[1]=mm[1];break;}}if(!p[1])return '';if(t[p[1]])return ok(t[p[1]]);}}
- if(p){for(const k in t)if(/-u\d+$/.test(k)&&k.startsWith(p[1])&&(!p[2]||k.startsWith(p[1]+'~'+p[2]+'-')))return ok(t[k]);}
- return '';
+ if(!p){const k=/^([0-9a-f]{12})(?:#([A-Z]+))?$/.exec(id);if(!k)return '';const ix=ypTypeIndex(t);const g=ix.hash.get(k[1]);if(!g)return '';p=[null,g,k[2]];if(t[p[1]])return ok(t[p[1]]);}
+ const ix=ypTypeIndex(t);const q=p[2]?ix.split.get(p[1]+'~'+p[2]):ix.units.get(p[1]);
+ return q?ok(t[q]):'';
 }
 function ypMktStatus(id){return ypMkt().st[id]||'';}
 function ypMktBlocks(id,kind){const s=ypMktStatus(id);return !!s&&s!==kind;}
@@ -31,18 +47,38 @@ function ypMktOverride(kind,id){const m=ypMkt();const v=kind==='price'?m.price[i
 function ypMktSave(){try{if(typeof save==='function')save();}catch(e){}}
 function ypMktCentre(){return window.__ypListCentre||window.__ypPlace||null;}
 function ypMktFeatures(){return window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];}
-/* Every property inside the current 2 km search circle, with its status and owner. */
+/* Admin dashboard: every property on the map, read straight from the building chunk files the map uses (data/chunks), with the same unit-block decoration,
+   property codes and suburbs. Loaded once; the map in the hidden frame is not needed. */
+const ypAdminAll={p:null,features:null,byGid:new Map()};
+function ypAdminLoadAll(){if(ypAdminAll.p)return ypAdminAll.p;
+ ypAdminAll.p=(async()=>{
+  const hex=[];for(let i=0;i<256;i++)hex.push(i.toString(16).padStart(2,'0'));
+  const codes=typeof ypCodeShard==='function'?Promise.all([ypCodeShard('localities'),...hex.map(h=>ypCodeShard(h))]):Promise.resolve();
+  const man=await (await fetch('data/chunk-manifest.json')).json();
+  const cols=await Promise.all(man.chunks.map(c=>fetch('data/chunks/'+c.id+'.json?v=prices1').then(r=>r.json())));
+  if(window.ypUnits&&window.ypUnits.ready){try{await window.ypUnits.ready;}catch(e){}}
+  let feats=cols.flatMap(c=>c.features||[]).filter(f=>f.properties&&f.properties.adopted);
+  if(window.ypUnits&&typeof window.ypUnits.decorate==='function')feats=window.ypUnits.decorate(feats);
+  await codes;
+  feats.forEach(f=>{const id=String(f.properties.gameId||'');if(id&&!ypAdminAll.byGid.has(id))ypAdminAll.byGid.set(id,f);});
+  ypAdminAll.features=feats;
+  if(!window.__ygParts)window.__ygParts={adopted:{type:'FeatureCollection',features:feats},held:{type:'FeatureCollection',features:[]}};
+  return feats;})().catch(e=>{console.warn('admin all properties',e);ypAdminAll.p=null;return null;});
+ return ypAdminAll.p;}
+window.ypAdminLoadAll=ypAdminLoadAll;window.ypAdminAllFeatures=()=>ypAdminAll.features;
+
+/* Every property on the map, with its status and owner. Uses the full set loaded by ypAdminLoadAll when it is ready. */
 function ypMktCollect(){
- const place=ypMktCentre();const rows=[];let pending=!ypOverlayPartsReady();if(!place)return {rows,pending:false,place:null};
- const area=ypAreaSearch(place);const suburb=area?'':ypSearchedSuburb(place);
- const saleIds=new Set(ypSaleWeekListItems(place).items.map(i=>String(i.id)));
- const stock=ypReadStock().rentals||[];const rentIds=new Set(stock.filter(r=>r.status==='available'||!r.status).map(r=>String(r.footprintId||r.id)));ypPickRentalSites(place).forEach(x=>rentIds.add(String(x.footprintId)));
+ const place=ypMktCentre();const rows=[];const all=ypAdminAll.features;let pending=all?false:!ypOverlayPartsReady();if(!place&&!all)return {rows,pending:false,place:null};
+ const area=place?ypAreaSearch(place):false;const suburb=area||!place?'':ypSearchedSuburb(place);
+ const saleIds=new Set(place?ypSaleWeekListItems(place).items.map(i=>String(i.id)):[]);
+ const stock=ypReadStock().rentals||[];const rentIds=new Set(stock.filter(r=>r.status==='available'||!r.status).map(r=>String(r.footprintId||r.id)));if(place)ypPickRentalSites(place).forEach(x=>rentIds.add(String(x.footprintId)));
  const letIds=new Set(stock.filter(r=>r.owner==='player'&&r.status&&r.status!=='available').map(r=>String(r.footprintId||r.id)));
  const owned=ypOwnedFootprints();const buys=ypReadBuys().buys||{};const m=ypMkt();const seen=new Set();
  const push=(id,type,official,def,player)=>{type=ypTypeOverride(id)||type;const explicit=m.st[id]||'';rows.push({id,type,area:official,def,explicit,status:explicit||def,player,code:ypPublicCode(id)});};
- for(const f of ypMktFeatures()){const p=f&&f.properties||{};const id=String(p.gameId||'');if(!id||seen.has(id)||!ypCardEligible(p))continue;
-  const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;
-  seen.add(id);const official=ypOfficialSuburb(id);if(!official){pending=true;ypPublicCode(id);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
+ for(const f of (all||ypMktFeatures())){const p=f&&f.properties||{};const id=String(p.gameId||'');if(!id||seen.has(id)||!ypCardEligible(p))continue;
+  if(!all){const ring=ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(!place||!pt||ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;}
+  seen.add(id);const official=ypOfficialSuburb(id);if(!official){pending=true;ypPublicCode(id);continue;}if(!all&&suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
   if(p.ub==='U'&&window.ypUnits&&ypUnits.data.ready&&typeof ypuUnitsOf==='function'){const rec=ypUnits.data.blocks.get(p.ubKey);if(!rec||rec.t!=='U')continue;
    ypuUnitsOf(rec,id).forEach(u=>{const b=buys[u.id];const yours=!!b&&(b.status==='owned'||b.status==='contract');const def=u.code0==='S'?'sale':u.code0==='L'?'rent':'off';push(u.id,ypUnits.isApartment(rec)?'Apartment':'Unit',official,def,yours?'sold':'');});continue;}
   if(String(p.tone||'')!=='home')continue;
@@ -90,8 +126,7 @@ function ypMktRender(){
  const split=list=>{const h=list.filter(r=>r.type==='House').length,a=list.filter(r=>r.type==='Apartment').length;return h+' Houses, '+a+' Apartments, '+list.filter(r=>r.type==='Unit').length+' Units';};
  const wrap=el('div','yp-mkt-wrap');
  const top=el('div','yp-mkt-top');top.append(el('h1','yp-week-title yp-mkt-h','Market Report'));wrap.appendChild(top);
- const where=data.place?(ypSearchedSuburb(data.place)&&!ypAreaSearch(data.place)?ypSearchedSuburb(data.place):'The Current 2 km Search Area'):'';
- wrap.appendChild(el('p','yp-limit',data.place?('Figures cover '+where+'. The administrator owns every property a player does not.'+(data.pending?' Still loading more properties.':'')):'Search a town or suburb on the map first.'));
+ wrap.appendChild(el('p','yp-limit','Figures cover every property on the map. The administrator owns every property a player does not.'+(data.pending?' Still loading more properties.':'')));
  const grid=el('div','yp-mkt-grid');
  const stat=(label,big,sub)=>{const c=el('section','yp-week-card yp-mkt-stat');c.append(el('h2','yp-week-title',label),el('b','yp-feed-big',String(big)),el('span','yp-feed-sub',sub||''));return c;};
  grid.append(stat('Admin Owns',admin.length,split(admin)),stat('For Sale',by('sale').length,split(by('sale'))),stat('For Rent',by('rent').length,split(by('rent'))),stat('Off Market',by('off').length,split(by('off'))),stat('Owned By Players',rows.length-admin.length,split(rows.filter(r=>r.player))));
@@ -105,8 +140,8 @@ function ypMktRender(){
  /* list: chips, search, rows */
  const chips=[['all','All',rows.length],['sale','Available For Sale',by('sale').length],['rent','Available For Rent',by('rent').length],['player','Sold / Let To Players',rows.length-admin.length],['off','Off Market',by('off').length]];
  const lc=el('section','yp-week-card');lc.appendChild(el('h2','yp-week-title','Properties'));
- const chipRow=el('div','yp-mkt-chips');chips.forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-chip-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.chip===c[0]));b.addEventListener('click',()=>{ypMktView.chip=c[0];ypMktView.shown=30;ypMktRender();});chipRow.appendChild(b);});lc.appendChild(chipRow);
- const typeRow=el('div','yp-mkt-chips');typeRow.style.marginTop='8px';[['all','All Types',rows.length],...YP_MKT_TYPES.map(t=>[t,t,rows.filter(r=>r.type===t).length])].forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-type-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.type===c[0]));b.addEventListener('click',()=>{ypMktView.type=c[0];ypMktView.shown=30;ypMktRender();});typeRow.appendChild(b);});lc.appendChild(typeRow);
+ const chipRow=el('div','yp-mkt-chips');chips.forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-chip-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.chip===c[0]));b.addEventListener('click',()=>{ypMktView.chip=c[0];ypMktView.shown=30;chipRow.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));ypMktList(lc,ypMktView.rows);});chipRow.appendChild(b);});lc.appendChild(chipRow);
+ const typeRow=el('div','yp-mkt-chips');typeRow.style.marginTop='8px';[['all','All Types',rows.length],...YP_MKT_TYPES.map(t=>[t,t,rows.filter(r=>r.type===t).length])].forEach(c=>{const b=el('button','yp-mkt-chip',c[1]+' ('+c[2]+')');b.type='button';b.id='yp-mkt-type-'+c[0];b.setAttribute('aria-pressed',String(ypMktView.type===c[0]));b.addEventListener('click',()=>{ypMktView.type=c[0];ypMktView.shown=30;typeRow.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));ypMktList(lc,ypMktView.rows);});typeRow.appendChild(b);});lc.appendChild(typeRow);
  const q=el('input','yp-mkt-search');q.type='search';q.id='yp-mkt-search';q.placeholder='Search By Property ID Or Area';q.value=ypMktView.q;q.addEventListener('input',()=>{ypMktView.q=q.value;ypMktView.shown=30;ypMktList(lc,rows);});lc.appendChild(q);
  const bulkBox=el('div','yp-mkt-bulk');bulkBox.id='yp-mkt-bulk';bulkBox.hidden=true;lc.appendChild(bulkBox);
  const listBox=el('div','yp-mkt-list');listBox.id='yp-mkt-list';lc.appendChild(listBox);ypMktView.rows=rows;ypMktView.card=lc;

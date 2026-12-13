@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates274";
+window.YP_BUILD="dates275";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1796,9 +1796,9 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-config.js?v=dates274"></script>
-<script src="yp-budget.js?v=dates274"></script>
-<script src="yp-cloud.js?v=dates274"></script>
+<script src="yp-config.js?v=dates275"></script>
+<script src="yp-budget.js?v=dates275"></script>
+<script src="yp-cloud.js?v=dates275"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3120,7 +3120,7 @@ const UI={el:document.getElementById('sheet'),body:document.getElementById('shee
     this.open(`<h2>❓ How It Works</h2>${T.map(([a,b])=>`<details style="margin:6px 0"><summary><b>${a}</b></summary><div class="sub">${b}</div></details>`).join('')}<button class="btn sec" onclick="UI.helpMore()">ⓘ Full guide (more detail)</button>`);},
   helpMore(){this.open(`<h2>How To Play</h2><div class="sub">${GEN.c1&&GEN.c1.parcels?"Coralwood is a fictional 3D town: its suburbs, streets, lots and owners are made up. Lots are numbered 'Lot N, Street' by the game. Each suburb is set at a City or Regional price level built from published Queensland medians. Tap any lot and buy anywhere from day one.":"Marlinvale's coastline, river and lakes come from OpenStreetMap (© OpenStreetMap contributors, ODbL). Suburb and council names are in-game; streets and lots are fictional and numbered 'Lot N'."} The other cities are fully fictional. Each city uses real QLD figures. ${GEN.c1&&GEN.c1.parcels?'Everyone starts with $30k savings and a $100k salary.':'You start on one street with $30k savings and a $100k salary, and the town grows outward as you buy and build.'} ${ypClockSentence()}<br><br><b>Buy</b> never-sold properties cheaply at the opening price, or make the vendor an offer below it. For owned properties, offer any amount: the higher above value, the likelier the owner accepts. Offers at or above the owner's <b>protection price</b> buy instantly. Pay a 10% deposit, then settle 4 weeks later with QLD-style duty and legals. Loans up to 90% LVR (LMI above 80%).<br><b>Rent</b> from NPC tenants is automatic and based on real median rents for the city's real-life profile, minus a 7.5% manager fee, council rates, insurance and repairs.<br><b>Develop</b> vacant lots (or demolish) to build units, a 5-storey commercial complex, or a shop with your own business. Lodge a DA, wait for approval, then build week by week on a construction loan. All $ are real QLD figures (see REAL-FIGURES.md). Everyone starts with $30,000 savings by default (you can enter your own before week 1).<br><b>Find:</b> tap 🏠 for a list of your properties, 🏷️ on the map to jump to lots for sale, and <b>Key</b> for the colour legend.<br><b>Grow:</b> new suburbs (land releases) and cities open as the player base grows. Each release boosts nearby values.<br>No game over: sell at market value if cash goes negative.</div>
     <div class="fin">Nickname (shown to others; use a nickname, not your real name): <input type="text" id="uname" maxlength="16" value="${esc(uname())}"><button class="btn sec" onclick="setUname()">Save username</button></div>
-    <button class="btn sec" onclick="UI.privacy()">🔒 Privacy</button><button class="btn sec" onclick="UI.saves()">💾 Save, export &amp; restore</button><button class="btn sec" onclick="resetGame()">Reset game</button>`);},
+    <button class="btn sec" onclick="UI.privacy()">🔒 Privacy</button><button class="btn sec" onclick="resetGame()">Reset game</button>`);},
   mine(){const b=typeof ypOwnedPropertyBlocks==='function'?ypOwnedPropertyBlocks():{n:0,html:'<p class="yp-empty-msg">You Don\'t Own Any Properties</p>'};this.open(`<h2>My Properties${b.n?` (${b.n})`:''}</h2><div class="yp-own-sheet">${b.html}</div>`);},
   income(){if(typeof ypIncomeFeedRelease==='function')ypIncomeFeedRelease();
     this.open(`<h2>Real Life</h2>${ypIncomeFormHTML()}<button class="btn sec" onclick="typeof ypIncomePayClose==='function'&&ypIncomePayClose(true);UI.el.classList.remove('open');document.body.classList.remove('sheetopen')">Close</button>`);this.el.classList.add('yp-income-sheet');this.el.style.zIndex=60;ypIncomeFormMount();},
@@ -3144,8 +3144,7 @@ const UI={el:document.getElementById('sheet'),body:document.getElementById('shee
     this.open(`<h2>${ic('sliders')} Settings</h2>
     <div class="fin" style="display:flex;align-items:center;gap:12px"><span style="flex:1"><b>Dark mode</b><br><small class="sub">Darker panels and a dimmed map</small></span><button class="switch ${dark?'on':''}" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark');UI.settings()" aria-label="Dark mode"></button></div>
     <div class="fin" style="display:flex;align-items:center;gap:12px"><span style="flex:1"><b>Username</b><br><small class="sub">@${esc(uname())}</small></span></div>
-    <button class="btn sec" onclick="UI.saves()">${ic('save')} Saves & backups</button>
-    <div class="yp-settings-rows">${moved}</div>`);},
+        <div class="yp-settings-rows">${moved}</div>`);},
   notifs(){const ns=G.notifs||[];this.open(`<h2>${ic('bell')} Notifications</h2><div class="sub">${ns.filter(n=>!n.read).length} unread. Tap one to fly to the property</div>
     ${ns.length?ns.map((n,i)=>{const T=NOTIF_TYPES[n.type]||NOTIF_TYPES.info;return `<div class="nt ${n.read?'':'unread'}" onclick="openNotif(${i})"><span class="mic" style="background:${T.col}">${icon(T.icon)}</span><div style="flex:1;min-width:0"><b>${esc(T.label)}</b><div style="font-size:13.5px">${typeof ypNotifMsgHtml==='function'?ypNotifMsgHtml(n.msg):esc(n.msg)}</div><small>${esc(ypRealClockLabel(n.t||ypWallAt(n.w*CFG.weekMs)))}${n.id?'. Tap to view':''}</small></div></div>`;}).join(''):'<div class="sub">Nothing yet. Rent, offers, settlements, sales and new land releases will appear here.</div>'}
     ${ns.length?`<div class="row"><button class="btn sec" onclick="G.notifs.forEach(n=>n.read=true);save();badge();UI.notifs()">Mark all read</button><button class="btn sec" onclick="G.notifs=[];save();badge();UI.notifs()">Clear</button></div>`:''}`);},
@@ -3177,17 +3176,8 @@ function findForSale(){const g=MapView.g;if(saleCity!==g.city.id){saleSeen=[];sa
 const feKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith('fe.')&&!k.startsWith('fe.backup.'));
 function snapshot(){const o={};feKeys().forEach(k=>o[k]=localStorage.getItem(k));return{t:Date.now(),v:1,keys:o};}
 function backupNow(reason){try{save();for(let i=3;i>1;i--){const p=localStorage.getItem('fe.backup.'+(i-1));if(p)localStorage.setItem('fe.backup.'+i,p);}localStorage.setItem('fe.backup.1',JSON.stringify({...snapshot(),reason}));}catch(e){console.warn('backup failed',e);}}
-function restoreBackup(n){const b=JSON.parse(localStorage.getItem('fe.backup.'+n)||'null');if(!b)return toast('No backup '+n);if(!confirm('Restore backup from '+new Date(b.t).toLocaleString('en-AU')+'? Current progress will be replaced.'))return;
-  backupNow('before restore');feKeys().forEach(k=>localStorage.removeItem(k));Object.entries(b.keys).forEach(([k,v])=>localStorage.setItem(k,v));window.onbeforeunload=null;NOSAVE=1;location.reload();}
-function exportSave(){save();const blob=new Blob([JSON.stringify({app:'Your Plot',...snapshot()},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='virtual-real-estate-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();toast('💾 Save exported');}
-function importSave(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.keys||!Object.keys(d.keys).some(k=>k.startsWith('fe.')))throw 0;if(!confirm('Import this save? Current progress will be replaced (a backup is kept).'))return;
-  backupNow('before import');feKeys().forEach(k=>localStorage.removeItem(k));Object.entries(d.keys).forEach(([k,v])=>{if(k.startsWith('fe.')&&!k.startsWith('fe.backup.'))localStorage.setItem(k,v);});NOSAVE=1;location.reload();}catch(e){toast('❌ Not a valid Your Plot save file');}};r.readAsText(file);}
-function resetGame(){if(confirm('Export your save before resetting? (OK = export, Cancel = skip)'))exportSave();if(!confirm('Reset all progress? A backup is kept in Restore backup.'))return;backupNow('before reset');feKeys().forEach(k=>localStorage.removeItem(k));NOSAVE=1;location.reload();}
+function resetGame(){if(!confirm('Reset all progress? A backup is kept.'))return;backupNow('before reset');feKeys().forEach(k=>localStorage.removeItem(k));NOSAVE=1;location.reload();}
 window.NOSAVE=0;
-UI.saves=function(){const bs=[1,2,3].map(n=>[n,JSON.parse(localStorage.getItem('fe.backup.'+n)||'null')]);this.open(`<h2>💾 Save &amp; Backups</h2><div class="sub">The game saves automatically in this browser, and also when you leave or switch apps. A backup is taken every 5 minutes (last 3 kept).</div>
-  <button class="btn buy" onclick="exportSave()">⬇️ Export save (JSON file)</button><label class="btn sec" style="display:block;text-align:center">⬆️ Import save<input type="file" id="importf" accept="application/json,.json" style="display:none" onchange="this.files[0]&&importSave(this.files[0])"></label>
-  <h3 style="margin:12px 0 4px">Restore Backup</h3><ul class="list">${bs.map(([n,b])=>b?`<li><div class="n"><div>Backup ${n}</div><small>${new Date(b.t).toLocaleString('en-AU')}${b.reason?' · '+esc(b.reason):''}</small></div><button class="btn sec" style="width:auto;margin:0;padding:8px 12px" onclick="restoreBackup(${n})">Restore</button></li>`:`<li><small>Backup ${n}: none yet</small></li>`).join('')}</ul>
-  <button class="btn sec" onclick="UI.help()">‹ Back</button>`);};
 setInterval(()=>backupNow('auto'),5*60*1000);
 window.addEventListener('pagehide',()=>{if(!NOSAVE)save();});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(ok=>{G.persisted=ok;}).catch(()=>{});
@@ -4327,19 +4317,19 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates274"></script>
-<script src="yp-income-form.js?v=dates274"></script>
-<script src="map-preview.js?v=dates274"></script>
-<script src="player-market.js?v=dates274"></script>
-<script src="car-yard.js?v=dates274"></script>
-<script src="yp-units.js?v=dates274"></script>
-<script src="yp-admin.js?v=dates274"></script>
-<script src="overture-layer.js?v=dates274"></script>
-<script src="yp-notify.js?v=dates274"></script>
-<script src="yp-career.js?v=dates274"></script>
-<script src="yp-skills.js?v=dates274"></script>
-<script src="yp-workexp.js?v=dates274"></script>
-<script src="yp-education.js?v=dates274"></script>
-<script src="yp-certs.js?v=dates274"></script>
+<script src="yp-paycalc.js?v=dates275"></script>
+<script src="yp-income-form.js?v=dates275"></script>
+<script src="map-preview.js?v=dates275"></script>
+<script src="player-market.js?v=dates275"></script>
+<script src="car-yard.js?v=dates275"></script>
+<script src="yp-units.js?v=dates275"></script>
+<script src="yp-admin.js?v=dates275"></script>
+<script src="overture-layer.js?v=dates275"></script>
+<script src="yp-notify.js?v=dates275"></script>
+<script src="yp-career.js?v=dates275"></script>
+<script src="yp-skills.js?v=dates275"></script>
+<script src="yp-workexp.js?v=dates275"></script>
+<script src="yp-education.js?v=dates275"></script>
+<script src="yp-certs.js?v=dates275"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

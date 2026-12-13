@@ -57,11 +57,8 @@ function ydDeviceSource(){
     await waitFor(()=>typeof win().ypAdminPlayerData==='function'&&typeof win().ypMktCollect==='function'&&win().ypUnits,30000);
     try{await win().ypUnits.ready;}catch(e){}
     const w=win();if(w.ypMktCentre&&!w.ypMktCentre()&&w.ypLoadCentre)w.ypLoadCentre();
-    if(w.ypMktCentre&&w.ypMktCentre()&&!(w.__ygParts&&w.__ygParts.adopted.features.length)&&typeof w.ypOpenListingMap==='function'){try{w.ypOpenListingMap('sale');}catch(e){console.warn('map',e);}}
-    await waitFor(()=>!w.ypMktCentre()||(w.__ygParts&&w.__ygParts.adopted.features.length),20000);
-    /* Property IDs arrive a little later; redraw when they do (the Market Report redraws itself). */
-    const feats=()=>(w.__ygParts&&w.__ygParts.adopted.features||[]).slice(0,40).map(f=>w.ypPublicCode(String(f.properties.gameId)));
-    await waitFor(()=>!w.ypMktCentre()||!feats().some(c=>c==='…'),10000);
+    /* Every property on the map comes from the building data files, so the map itself is not opened. */
+    if(typeof w.ypAdminLoadAll==='function')await w.ypAdminLoadAll();
     let t=0;w.document.addEventListener('yp-codes',()=>{clearTimeout(t);t=setTimeout(()=>{const a=document.activeElement;if(src.live&&win()===w&&YD.view!=='market'&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();},400);});
     src.live=true;res(src);};frame.src='index.html';});return ready;},
   reload(){ready=null;return src.connect();},
@@ -209,10 +206,10 @@ function ydPlayer(main){const S=YD.source;const p=S.players().find(x=>x.id===YD.
  if(is.length){const ic=ydCard('Issues');ic.appendChild(ydTable(['Issue','Detail','Open For'],is.map(i=>({cells:[ydPill(i.type,'orange'),i.detail,ydAge(i.since)]}))));main.appendChild(ic);}}
 
 /* ---------- properties: fix type and details ---------- */
-function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();if(!place)return [];const U=w.ypUnits;const out=[];const seen=new Set();
- for(const f of (w.__ygParts&&w.__ygParts.adopted.features)||[]){const p=f.properties||{};const gid=String(p.gameId||'');if(!gid||!w.ypCardEligible(p))continue;
+function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();const all=typeof w.ypAdminAllFeatures==='function'?w.ypAdminAllFeatures():null;if(!place&&!all)return [];const U=w.ypUnits;const out=[];const seen=new Set();
+ for(const f of all||(w.__ygParts&&w.__ygParts.adopted.features)||[]){const p=f.properties||{};const gid=String(p.gameId||'');if(!gid||!w.ypCardEligible(p))continue;
   const key=p.ubKey||gid.slice(4,16);if(seen.has(key))continue;const rec=U.data.blocks.get(key);if(!rec&&String(p.tone||'')!=='home')continue;
-  const ring=w.ypOuterRings(f.geometry)[0];const pt=ring&&w.ypFootprintPoint(ring);if(!pt||w.ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;seen.add(key);
+  if(!all){const ring=w.ypOuterRings(f.geometry)[0];const pt=ring&&w.ypFootprintPoint(ring);if(!place||!pt||w.ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;}seen.add(key);
   const r=Array.isArray(rec)?null:rec;out.push({gid,key,feature:f,split:key.includes('#'),rec:r,type:U.typeOf(r,gid),code:w.ypPublicCode(gid),area:w.ypOfficialSuburb(gid)||''});}
  return out.sort((a,b)=>a.area.localeCompare(b.area)||String(a.code).localeCompare(String(b.code)));}
 function ydPic(b){try{const p=YD.source.win().ypUnits.pic(b.feature||b.gid);return p&&p.src||'';}catch(e){return '';}}

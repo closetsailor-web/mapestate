@@ -2891,7 +2891,7 @@ function ypNotifyHook(){
           if(sheet&&!sheet.querySelector('#yp-notify-settings')){
             const box=document.createElement('div');
             box.innerHTML=ypNotifySettingsHtml();
-            const saves=sheet.querySelector('button.btn.sec');
+            const saves=sheet.querySelector('.yp-settings-rows');
             const node=box.firstElementChild;
             if(node&&saves)saves.parentNode.insertBefore(node,saves);
             else if(node)(sheet.querySelector('.pane')||sheet).appendChild(node);
