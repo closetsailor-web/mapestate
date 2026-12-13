@@ -42,7 +42,7 @@ function ydShowLogin(){document.getElementById('yd-app').hidden=true;document.ge
 document.getElementById('yd-login-form').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('yd-login-msg');const inp=document.getElementById('yd-pass');
  const h=await ydHash(inp.value);if(h!==YD_PASS_HASH){msg.textContent='That password is not right.';inp.select();return;}
  try{sessionStorage.setItem(YD_SESSION,h);}catch(err){}inp.value='';msg.textContent='';ydStart();});
-document.getElementById('yd-signout').addEventListener('click',async()=>{try{sessionStorage.removeItem(YD_SESSION);}catch(e){}try{if(ydSb())await ydSb().auth.signOut({scope:'local'});}catch(e){}YD.cloud.user=null;YD.cloud.admin=false;ydShowLogin();});
+document.getElementById('yd-signout').addEventListener('click',async()=>{try{sessionStorage.removeItem(YD_SESSION);}catch(e){}try{if(ydSb())await ydSb().auth.signOut({scope:'local'});}catch(e){}YD.cloud.user=null;YD.cloud.admin=false;YD.cloud.mfa='';YD.cloud.enrol=null;ydShowLogin();});
 
 /* ---------- data layer ---------- */
 function ydDeviceSource(){
@@ -86,14 +86,38 @@ function ydActions(p){const a=[];p.history.forEach(e=>a.push({at:e.at,text:(e.co
 
 /* ---------- server data (Supabase): every player's cloud save, for admins only ----------
    The admin signs in with a normal player account that has profiles.is_admin = true (set by SQL only; the app cannot set it).
-   Row Level Security returns every save to admins and only their own save to anyone else. */
+   Row Level Security returns every save to admins and only their own save to anyone else.
+   Two-step login: admin data needs an authenticator-app code (Supabase MFA, aal2). The server checks this too (private.is_admin needs aal2),
+   so a password alone never opens player data. The first admin sign-in sets it up with a QR code. Player logins never need it. */
 const YD_SB_URL='https://spngguzrgfvjorvszpui.supabase.co';
 const YD_SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
-YD.cloud={sb:null,user:null,admin:false,rows:[],msg:'',pending:null};
+YD.cloud={sb:null,user:null,admin:false,mfa:'',enrol:null,rows:[],msg:'',pending:null};
 function ydSb(){if(!YD.cloud.sb&&window.supabase)YD.cloud.sb=window.supabase.createClient(YD_SB_URL,YD_SB_KEY,{auth:{storageKey:'yd.cloud.auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return YD.cloud.sb;}
 function ydIsCloud(){return !!(YD.cloud.user&&YD.cloud.admin);}
 async function ydCloudCheck(){const sb=ydSb();if(!sb)return false;const {data}=await sb.auth.getSession();const u=data&&data.session&&data.session.user;YD.cloud.user=u||null;YD.cloud.admin=false;if(!u)return false;
- const {data:me}=await sb.from('profiles').select('is_admin').eq('user_id',u.id).maybeSingle();YD.cloud.admin=!!(me&&me.is_admin);if(YD.cloud.admin)await ydCloudLoad();return YD.cloud.admin;}
+ YD.cloud.mfa='';const {data:me}=await sb.from('profiles').select('is_admin').eq('user_id',u.id).maybeSingle();if(!(me&&me.is_admin))return false;
+ const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(!al||al.currentLevel!=='aal2'){YD.cloud.mfa=al&&al.nextLevel==='aal2'?'verify':'enrol';return false;}
+ YD.cloud.enrol=null;YD.cloud.admin=true;await ydCloudLoad();return true;}
+/* Two-step login. enrol: a new authenticator factor with its QR code (old unfinished ones are removed first). */
+async function ydMfaEnrol(){if(YD.cloud.enrol)return YD.cloud.enrol;const sb=ydSb();const {data:fl}=await sb.auth.mfa.listFactors();
+ for(const f of ((fl&&fl.all)||[]).filter(f=>f.factor_type==='totp'&&f.status!=='verified'))await sb.auth.mfa.unenroll({factorId:f.id});
+ const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Your Plot Admin'});if(error)throw new Error(error.message);
+ YD.cloud.enrol={id:data.id,qr:data.totp.qr_code,secret:data.totp.secret};return YD.cloud.enrol;}
+function ydMfaCard(){const enrol=YD.cloud.mfa==='enrol';const c=ydCard('Two-Step Login',enrol?'Set Up Once':'Code Needed');const b=ydBody(c);
+ b.appendChild(ydEl('p','sub',enrol?'Admin data needs a second step. Scan this QR code with an authenticator app on your phone, then type the 6-digit code it shows. You only do this once.':'Open the authenticator app on your phone and type the 6-digit code for Your Plot Admin.'));
+ const msg=ydEl('p','yd-msg',YD.cloud.msg||'');msg.id='yd-mfa-msg';
+ if(enrol){const qr=ydEl('div');qr.id='yd-mfa-qr';qr.style.margin='12px 0';qr.appendChild(ydEl('p','sub','Loading QR Code...'));const key=ydEl('p','sub');key.id='yd-mfa-key';b.append(qr,key);
+  ydMfaEnrol().then(f=>{const img=ydEl('img');img.src=f.qr;img.alt='QR Code For Two-Step Login';img.width=180;img.height=180;qr.replaceChildren(img);key.textContent='Cannot scan it? Type this key into the app instead: '+f.secret;}).catch(e=>{qr.replaceChildren();msg.textContent=e.message;});}
+ const f=ydEl('form');f.id='yd-mfa-form';f.style.cssText='display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:end;margin-top:10px';const code=ydInput('yd-mfa-code','text');code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;
+ const go=ydBtn(enrol?'Turn On Two-Step Login':'Verify','btn-p','yd-mfa-go');go.type='submit';const out=ydBtn('Sign Out Of Server','btn-2','yd-mfa-out');
+ f.append(ydField('6-Digit Code',code),go,out);b.append(f,msg);
+ out.addEventListener('click',async()=>{await ydSb().auth.signOut({scope:'local'});YD.cloud.user=null;YD.cloud.mfa='';YD.cloud.enrol=null;ydRender();});
+ f.addEventListener('submit',async e=>{e.preventDefault();const v=code.value.replace(/\D/g,'');if(v.length!==6){msg.textContent='Type the 6 numbers from the app.';return;}msg.textContent='Checking...';const sb=ydSb();
+  let fid=enrol&&YD.cloud.enrol?YD.cloud.enrol.id:'';if(!fid){const {data:fl}=await sb.auth.mfa.listFactors();const t=((fl&&fl.totp)||[])[0];fid=t?t.id:'';}
+  if(!fid){msg.textContent='No authenticator is set up yet. Sign out and sign in again.';return;}
+  const {error}=await sb.auth.mfa.challengeAndVerify({factorId:fid,code:v});if(error){msg.textContent=/invalid|expired/i.test(error.message)?'That code is not right. Type the newest code from the app.':error.message;return;}
+  try{await ydCloudCheck();}catch(err){msg.textContent=err.message;return;}YD.cloud.msg='';ydSourceLabels();ydRender();});
+ return c;}
 async function ydCloudLoad(){const sb=ydSb();const [pr,sv]=await Promise.all([sb.from('profiles').select('user_id,email,nickname,created_at,last_seen_at'),sb.from('saves').select('user_id,summary,sim_week,client_last,updated_at,app_version')]);
  if(pr.error||sv.error)throw new Error((pr.error||sv.error).message);const byId={};(pr.data||[]).forEach(p=>byId[p.user_id]=p);
  YD.cloud.rows=(sv.data||[]).map(s=>{const p=byId[s.user_id]||{};const m=s.summary||{};const last=+m.last||+s.client_last||Date.parse(s.updated_at)||0;
@@ -106,7 +130,7 @@ function ydUseCloud(src){if(src.cloudWrapped)return src;const dev={players:src.p
  return src;}
 function ydSourceLabels(){document.getElementById('yd-source').textContent='Data: '+YD.source.name;document.getElementById('yd-foot').textContent=YD.source.note;}
 /* Sign-in card for the server data, shown on the player views until an admin account is signed in. */
-function ydCloudCard(){const c=ydCard('See All Players',YD.cloud.user&&!YD.cloud.admin?'Signed In, Not An Admin':'Server Sign In');const b=ydBody(c);
+function ydCloudCard(){if(YD.cloud.mfa)return ydMfaCard();const c=ydCard('See All Players',YD.cloud.user&&!YD.cloud.admin?'Signed In, Not An Admin':'Server Sign In');const b=ydBody(c);
  if(YD.cloud.user&&!YD.cloud.admin){b.appendChild(ydEl('p','sub',YD.cloud.user.email+' is signed in but is not an admin yet. Run the admin SQL for this email, then tap Check Again.'));const again=ydBtn('Check Again','btn-p','yd-cloud-again');const out=ydBtn('Sign Out Of Server','btn-2','yd-cloud-out');
   again.addEventListener('click',async()=>{await ydCloudCheck();ydSourceLabels();ydRender();});out.addEventListener('click',async()=>{await ydSb().auth.signOut({scope:'local'});YD.cloud.user=null;ydRender();});const a=ydEl('div');a.style.cssText='display:flex;gap:8px;margin-top:10px';a.append(again,out);b.appendChild(a);return c;}
  b.appendChild(ydEl('p','sub','Sign in with your admin player account to see every player\'s cloud save. Until then this shows the save in this browser only.'));
