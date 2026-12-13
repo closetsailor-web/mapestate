@@ -12,7 +12,7 @@ YPU.readyP=fetch('data/unit-blocks.json?v=units2').then(r=>r.json()).then(j=>{
 }).catch(e=>console.warn('unit-blocks',e)).finally(()=>{YPU.ready=true;});
 /* Villa buildings: keys listed in data/villas.json. They are T records shown as Villa. */
 const YPU_VILLAS_P=fetch('data/villas.json?v=villas1').then(r=>r.json()).then(j=>{(j.keys||[]).forEach(k=>YPU.villas.add(String(k)));}).catch(e=>console.warn('villas',e));
-/* Property fixes made in the admin dashboard. Published fixes: data/property-fixes.json. Fixes saved on this device: localStorage yp.propertyFixes.v1.
+/* Property fixes made in the admin dashboard. Published fixes: data/property-fixes.json. Live fixes for every player: the server (yp-cloud.js). The admin dashboard once kept fixes on one device (localStorage yp.propertyFixes.v1); it now uploads those to the server once and clears them.
    Shape: {v:1,b:{<building key>:{type,n,lv}},beds:{<property id>:bedrooms}}. type is House, Unit, Apartment, Townhouse, Villa or Commercial.
    They are applied to the building data before the map reads it, so the map, popups and cards all use the fixed values. */
 const YPU_FIX_KEY='yp.propertyFixes.v1';
@@ -20,11 +20,13 @@ const YPU_TYPES=['House','Unit','Apartment','Townhouse','Villa','Commercial'];
 const YPU_FIX={pub:{v:1,b:{},beds:{}},orig:new Map()};
 const YPU_FIX_P=Promise.all([fetch('data/property-fixes.json?v=fixes1').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.b)YPU_FIX.pub={v:1,b:j.b||{},beds:j.beds||{}};}).catch(()=>{}),window.ypCloudFixesP||null]);
 function ypuFixesLocal(){try{const o=JSON.parse(localStorage.getItem(YPU_FIX_KEY)||'null');if(o&&o.v===1)return {v:1,b:o.b||{},beds:o.beds||{}};}catch(e){}return {v:1,b:{},beds:{}};}
-/* Live fixes from the server (yp-cloud.js) sit between the published file and this device's fixes. */
+/* Live fixes from the server (yp-cloud.js) sit on top of the published file. */
 function ypuFixesCloud(){try{return typeof window.ypCloudFixesCache==='function'?window.ypCloudFixesCache():{v:1,b:{},beds:{}};}catch(e){return {v:1,b:{},beds:{}};}}
-function ypuFixes(){const l=ypuFixesLocal(),p=YPU_FIX.pub,c=ypuFixesCloud();return {v:1,b:Object.assign({},p.b,c.b,l.b),beds:Object.assign({},p.beds,c.beds,l.beds)};}
-/* For the admin dashboard: the server fixes after one change (fix null removes it, beds 0 removes a bedroom fix). */
-function ypuNextCloudFixes(key,fix,beds){const c=ypuFixesCloud();const o={v:1,b:Object.assign({},c.b),beds:Object.assign({},c.beds)};if(key){if(fix)o.b[key]=fix;else delete o.b[key];}Object.keys(beds||{}).forEach(id=>{const n=+beds[id];if(n>0)o.beds[id]=n;else delete o.beds[id];});return o;}
+function ypuFixes(){const p=YPU_FIX.pub,c=ypuFixesCloud();return {v:1,b:Object.assign({},p.b,c.b),beds:Object.assign({},p.beds,c.beds)};}
+/* The fixes saved on this device by the older admin, cleared once the admin has uploaded them. */
+function ypuClearLocalFixes(){try{localStorage.removeItem(YPU_FIX_KEY);return true;}catch(e){return false;}}
+/* For the admin dashboard: the given server fixes after one change (fix null removes it, beds 0 removes a bedroom fix). */
+function ypuNextFixes(base,key,fix,beds){const c=base||{};const o={v:1,b:Object.assign({},c.b),beds:Object.assign({},c.beds)};if(key){if(fix)o.b[key]=fix;else delete o.b[key];}Object.keys(beds||{}).forEach(id=>{const n=+beds[id];if(n>0)o.beds[id]=n;else delete o.beds[id];});return o;}
 function ypuFixBeds(id){const n=+ypuFixes().beds[String(id||'')];return n>0?n:0;}
 function ypuTypeOf(rec,id){const ov=id&&typeof ypTypeOverride==='function'?ypTypeOverride(id):'';if(ov)return ov;if(!rec)return 'House';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
 /* Put one building back to its data-file record, then apply its fix. */
@@ -46,12 +48,6 @@ function ypuApplyFix(key){
   if(rec){YPU.blocks.set(key,rec);if(rec.t==='U'){const l=YPU.cx.get(rec.cx)||[];l.push(rec);l.sort((a,b)=>(a.blk-b.blk)||(a.split<b.split?-1:1));YPU.cx.set(rec.cx,l);}}
   for(const [id,u] of [...YPU.byId])if(u.rec&&u.rec.key===key)YPU.byId.delete(id);
 }
-/* Save one building's fix on this device (null removes it) and apply it now. */
-function ypuSaveFix(key,fix,beds){
-  const l=ypuFixesLocal();if(fix)l.b[key]=fix;else delete l.b[key];
-  Object.keys(beds||{}).forEach(id=>{const n=+beds[id];if(n>0)l.beds[id]=n;else delete l.beds[id];});
-  try{localStorage.setItem(YPU_FIX_KEY,JSON.stringify(l));}catch(e){return false;}
-  ypuApplyFix(key);return true;}
 YPU.readyP=Promise.all([YPU.readyP,YPU_VILLAS_P,YPU_FIX_P]).then(()=>{YPU.villasBase=new Set(YPU.villas);Object.keys(ypuFixes().b).forEach(ypuApplyFix);});
 function ypuHash(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function ypuRnd(s){return ypuHash(s)/4294967296;}
@@ -456,4 +452,4 @@ function ypBuildingHeadOn(card,x){
   const h=ypBuildingHead(x);const head=card.querySelector(':scope > .yp-card-head, :scope > .hwh, :scope > .yp-week-title');
   card.insertBefore(h,head||card.firstChild);
   const x0=head&&head.querySelector(':scope > .yp-x');if(x0)h.appendChild(x0);}
-window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,saveFix:ypuSaveFix,cloudFixes:ypuFixesCloud,nextCloudFixes:ypuNextCloudFixes,localFixes:ypuFixesLocal,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
+window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,nextFixes:ypuNextFixes,localFixes:ypuFixesLocal,clearLocalFixes:ypuClearLocalFixes,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
