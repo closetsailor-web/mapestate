@@ -551,10 +551,11 @@ function ypBudgetGroupWeekly(grp){
 function ypBudgetIsSavingsGroup(g){
   return !!g && g.id === 'savings';
 }
-/* Savings shows first in Budget and Bills; the other categories keep their saved order. */
+/* Total For Now shows first in Budget and Bills, then Savings; the other categories keep their saved order. */
 function ypBudgetGroupsInOrder(groups){
   const list = Array.isArray(groups) ? groups : [];
-  return list.filter(ypBudgetIsSavingsGroup).concat(list.filter(g=>!ypBudgetIsSavingsGroup(g)));
+  const isTfn = g=>!!g && g.id === TFN_ID;
+  return list.filter(isTfn).concat(list.filter(ypBudgetIsSavingsGroup), list.filter(g=>!isTfn(g) && !ypBudgetIsSavingsGroup(g)));
 }
 function ypBudgetWeeklyTotal(ex){
   const v2 = (ex && ex.v === 2 && Array.isArray(ex.groups)) ? ex : ypBudgetMigrateEx(ex, 0);
@@ -675,6 +676,7 @@ function ypBudgetInjectCss(){
 .yp-b-group.closed { padding-bottom:2px; }
 /* Opened category: a lighter take on the Game Borrowing Power box's orange (.banswer #fff4ec / #f26b1d). Inset edge so the box doesn't shift. */
 .yp-b-group.open { background:#fffaf6; box-shadow:inset 0 0 0 1px rgba(242,107,29,.35); }
+.yp-b-group[data-gid="total-for-now"] { background:#fdebdc; }
 .yp-b-group.closed .yp-b-items { display:none; }
 .yp-b-group-h {
   width:100%; border:0; background:transparent; display:flex; align-items:center;

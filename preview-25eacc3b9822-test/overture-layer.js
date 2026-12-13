@@ -56,8 +56,8 @@
     if (boundary && !m.getSource('ypb-boundary')) m.addSource('ypb-boundary', {type: 'geojson', data: boundary});
     const layers = [
       {id: 'ypb-quarantine-fill', type: 'fill', source: 'ypb-quarantine', paint: {'fill-color': '#8b95a8', 'fill-opacity': 0.45}},
-      {id: 'ypb-fill', type: 'fill', source: 'ypb-buildings', paint: {'fill-color': ['match', ['coalesce', ['get', 'ub'], ''], 'U', '#d6285c', 'T', '#8e5bd1', 'C', '#1f7a6b', ['match', ['get', 'tone'], 'home', '#e07a2f', 'trade', '#1f7a6b', 'other', '#c4a35a', 'none', '#d5dbe3', '#d5dbe3']], 'fill-opacity': 0.78}},
-      {id: 'ypb-line', type: 'line', source: 'ypb-buildings', paint: {'line-color': '#7a3410', 'line-width': 1.4}},
+      {id: 'ypb-fill', type: 'fill', source: 'ypb-buildings', paint: {'fill-color': ypTypeColourExpr('yt'), 'fill-opacity': 0.78}},
+      {id: 'ypb-line', type: 'line', source: 'ypb-buildings', paint: {'line-color': ypTypeColourExpr('yt', YP_TYPE_OUTLINE_COLOURS), 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 0.3, 17, 1.4]}},
       {id: 'ypb-selected-fill', type: 'fill', source: 'ypb-selected', paint: {'fill-color': '#1a6fff', 'fill-opacity': 0.5}},
       {id: 'ypb-selected-halo', type: 'line', source: 'ypb-selected', paint: {'line-color': '#ffffff', 'line-width': 0, 'line-opacity': 0}},
       {id: 'ypb-selected-line', type: 'line', source: 'ypb-selected', paint: {'line-color': '#0b2545', 'line-width': 3}}

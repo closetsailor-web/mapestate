@@ -220,12 +220,19 @@ const YPU_CSS=`
 #yp-sale-detail .yp-bldg-head+.yp-card-head .yp-plink{color:#1a5fd6}
 `;
 /* ---------- Map: colour, split blocks, taps ---------- */
+/* One colour per property type, read by the building fill (overture-layer.js) and the rental and listing pins (map-preview.js). Townhouse and Villa share one colour. */
+const YP_TYPE_COLOURS={House:'#e07a2f',Unit:'#d6285c',Apartment:'#8e5bd1',Townhouse:'#2a9fd6',Villa:'#2a9fd6',Commercial:'#1f7a6b',Other:'#b8c0cc'};
+/* Darker shade of each type colour, used for the building outline. */
+const YP_TYPE_OUTLINE_COLOURS={House:'#9c511b',Unit:'#931a3e',Apartment:'#5f3a8c',Townhouse:'#1c6a90',Villa:'#1c6a90',Commercial:'#145247',Other:'#7d8694'};
+function ypTypeColourExpr(prop,map){map=map||YP_TYPE_COLOURS;const e=['match',['get',prop]];Object.keys(map).forEach(k=>{if(k!=='Other')e.push(k,map[k]);});e.push(map.Other);return e;}
+/* The type name of one building, from its unit-block record (no record = House when it is a home, otherwise Other). */
+function ypuTypeKey(rec,tone){if(!rec)return tone==='home'?'House':'Other';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
 function ypUnitsDecorate(features){
   if(!YPU.ready)return features;const out=[];
   for(const f of features){const p=f&&f.properties;if(!p||!p.adopted||!p.gameId){out.push(f);continue;}
     const k=String(p.gameId).slice(4,16);const parts=YPU.blocks.get(k+'#');
-    if(parts&&parts.length){for(const r of parts)if(YPU.sp[r.key])out.push({type:'Feature',properties:Object.assign({},p,{ub:'U',ubKey:r.key}),geometry:{type:'Polygon',coordinates:[YPU.sp[r.key]]}});continue;}
-    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key});else if(p.ub){const q=Object.assign({},p);delete q.ub;delete q.ubKey;f.properties=q;}out.push(f);}
+    if(parts&&parts.length){for(const r of parts)if(YPU.sp[r.key])out.push({type:'Feature',properties:Object.assign({},p,{ub:'U',ubKey:r.key,yt:ypuTypeKey(r)}),geometry:{type:'Polygon',coordinates:[YPU.sp[r.key]]}});continue;}
+    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key,yt:ypuTypeKey(r)});else{const q=Object.assign({},p,{yt:ypuTypeKey(null,p.tone)});delete q.ub;delete q.ubKey;f.properties=q;}out.push(f);}
   return out;}
 /* Called first by the map's openPopup. true = handled here; a feature = open the normal card with it. */
 function ypUnitsTap(feature){
@@ -333,7 +340,7 @@ function ypuWire(sec){
     if(t.classList.contains('ub-close')){e.preventDefault();ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});return;}
     if(t.classList.contains('ub-tolevel')){e.preventDefault();ypuOpenList(V.rec,V.gid,true);return;}
     if(t.dataset.blk){const r=YPU.blocks.get(t.dataset.blk);if(r)ypuOpenList(r,ypuFullGid(r,r.gid12===V.rec.gid12?V.gid:''),false,V.listKind||'sale');return;}
-    if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u)ypuOpenUnit(u);return;}
+    if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u){if(u.code==='L'&&ypuListRent()&&typeof ypOpenUnitRent==='function'){ypuClose();ypOpenUnitRent(u);}else ypuOpenUnit(u);}return;}
     if(t.id==='yp-unit-offer'){ypuOffer(V.unit);}});
   sec.addEventListener('keydown',e=>{const t=e.target.closest('.ub-row');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();}});}
 /* Keep the unit view on top when the feed re-renders; any other feed or map navigation closes it. */

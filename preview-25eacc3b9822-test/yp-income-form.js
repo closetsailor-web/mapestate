@@ -543,7 +543,7 @@
       sh.addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.getElementById('yp-cal-scrim')) return; ypIncomePayClose(); } });
     }
     const q = s => sh.querySelector(s), nameField = q('#yp-inc-name-field'), nameIn = q('#yp-inc-name'), amtIn = q('#yp-inc-amt'), dateIn = q('#yp-inc-date'), dateBtn = q('#yp-inc-date-btn'), errEl = q('#yp-inc-err'), sw = q('#yp-inc-remind'), leadsEl = q('#yp-inc-leads');
-    try { ypBindDateField({ dateIn, dateWrap: q('.yp-b-date'), dateBtn, errEl, host: inline ? document.body : payHost() }); } catch (_) {}
+    try { ypBindDateField({ dateIn, dateWrap: q('.yp-b-date'), dateBtn, errEl, host: inline ? (inline.calHost || document.body) : payHost() }); } catch (_) {}
     amtIn.addEventListener('input', () => { amtTouched = true; errEl.textContent = ''; });
     nameIn.addEventListener('input', () => { errEl.textContent = ''; });
     /* Type and Repeat share the custom dropdown: one open at a time, a long list scrolls to the picked row and opens upward when it would run off the screen. */
