@@ -92,6 +92,11 @@ function ydActions(p){const a=[];p.history.forEach(e=>a.push({at:e.at,text:(e.co
 const YD_SB_URL='https://spngguzrgfvjorvszpui.supabase.co';
 const YD_SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
 YD.cloud={sb:null,user:null,admin:false,mfa:'',enrol:null,rows:[],msg:'',pending:null};
+/* Bot check (Cloudflare Turnstile) for the admin sign-in, same site key as the app. */
+const YD_TS_KEY='0x4AAAAAAGs-UMYrVDDnyCNt';let ydTsP=null;
+function ydTsLoad(){if(window.turnstile)return Promise.resolve();if(ydTsP)return ydTsP;ydTsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=()=>res();s.onerror=()=>{ydTsP=null;rej(new Error('The bot check could not load. Check your connection.'));};document.head.appendChild(s);});return ydTsP;}
+function ydCaptcha(){if(!YD_TS_KEY)return Promise.resolve(undefined);return ydTsLoad().then(()=>new Promise((res,rej)=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999';document.body.appendChild(box);let id=null;const end=()=>setTimeout(()=>{try{if(id!=null)window.turnstile.remove(id);}catch(e){}box.remove();},0);
+ id=window.turnstile.render(box,{sitekey:YD_TS_KEY,appearance:'interaction-only',callback:t=>{end();res(t);},'error-callback':()=>{end();rej(new Error('The bot check did not pass. Try again.'));},'expired-callback':()=>{end();rej(new Error('The bot check timed out. Try again.'));}});}));}
 function ydSb(){if(!YD.cloud.sb&&window.supabase)YD.cloud.sb=window.supabase.createClient(YD_SB_URL,YD_SB_KEY,{auth:{storageKey:'yd.cloud.auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return YD.cloud.sb;}
 function ydIsCloud(){return !!(YD.cloud.user&&YD.cloud.admin);}
 async function ydCloudCheck(){const sb=ydSb();if(!sb)return false;const {data}=await sb.auth.getSession();const u=data&&data.session&&data.session.user;YD.cloud.user=u||null;YD.cloud.admin=false;if(!u)return false;
@@ -137,7 +142,7 @@ function ydCloudCard(){if(YD.cloud.mfa)return ydMfaCard();const c=ydCard('See Al
  const f=ydEl('form');f.id='yd-cloud-form';f.style.cssText='display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px';const em=ydInput('yd-cloud-email','email');em.autocomplete='username';const pw=ydInput('yd-cloud-pass','password');pw.autocomplete='current-password';const go=ydBtn('Sign In','btn-p','yd-cloud-go');go.type='submit';
  f.append(ydField('Email',em),ydField('Password',pw),go);const msg=ydEl('p','yd-msg',YD.cloud.msg||'');msg.id='yd-cloud-msg';b.append(f,msg);
  f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='Signing In...';const sb=ydSb();if(!sb){msg.textContent='Sign-in could not load. Check the connection.';return;}
-  const {error}=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});if(error){msg.textContent=/Invalid login/i.test(error.message)?'That email and password do not match.':error.message;return;}
+  let tok;try{tok=await ydCaptcha();}catch(err){msg.textContent=err.message;return;}const {error}=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value,options:{captchaToken:tok}});if(error){msg.textContent=/Invalid login/i.test(error.message)?'That email and password do not match.':error.message;return;}
   try{await ydCloudCheck();}catch(err){msg.textContent=err.message;return;}YD.cloud.msg='';ydSourceLabels();ydRender();});
  return c;}
 /* Settings and property fixes: written to the server when an admin is signed in, otherwise saved in this browser as before. */
