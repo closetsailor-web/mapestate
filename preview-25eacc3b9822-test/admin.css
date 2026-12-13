@@ -226,6 +226,8 @@ tr.yd-changed td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
 
 /* ---- phone layout (760px wide or less) ---- */
 @media (max-width:760px){
+/* hidden price box takes no space (all property types) */
+.ed-grid>.field[style*="visibility: hidden"]{display:none}
 /* top bar on one line */
 .brand{width:auto;padding:0 12px;gap:8px;white-space:nowrap}
 .user{padding:0;gap:8px;white-space:nowrap}
