@@ -9,7 +9,7 @@ var SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
 var LIB='vendor/supabase-js-2.120.0.min.js';
 /* Bot blocker (Cloudflare Turnstile). Off while this is empty. To switch on: paste the Turnstile site key here (it is public and safe in client code),
    then turn on Captcha (Turnstile) in Supabase with the secret key. Sign up, log in, password reset and Resend Code then carry the check. */
-var TURNSTILE_SITE_KEY='';
+var TURNSTILE_SITE_KEY='0x4AAAAAAGs-UMYrVDDnyCNt';
 var AUTH_KEY='yp.cloud.auth', META_KEY='yp.cloud.v1', SET_CACHE='yp.cloudSettings.v1', FIX_CACHE='yp.cloudFixes.v1';
 /* Keys that are not part of a player's save: backups, admin-only data, sign-in tokens and boot flags. */
 var EXCL=/^(fe\.backup\.|yp\.settings\.v1$|yp\.propertyFixes\.v1$|yp\.cloud|yp-admin$|yp\.boot\.|yp\.glReloadAt$|sb-|mt\.sid$)/;
