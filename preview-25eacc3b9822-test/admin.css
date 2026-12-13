@@ -243,9 +243,6 @@ tr.yd-changed td:first-child{box-shadow:inset 3px 0 0 var(--orange)}
 .card table{min-width:max-content}
 td,th{padding-left:14px;padding-right:14px}
 /* server sign-in card: inputs full width */
-#yd-cloud-form{grid-template-columns:minmax(0,1fr)!important}
-#yd-cloud-form .btn{width:100%}
-#yd-mfa-form{grid-template-columns:minmax(0,1fr)!important}
 /* flagged filters */
 .yd-filters{padding:0 14px 14px}
 /* properties */
