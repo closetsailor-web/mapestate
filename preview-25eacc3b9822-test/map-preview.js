@@ -2879,7 +2879,7 @@ function ypWeekBillRow(it,amtText){
  btn.append(ypFeedGlyph(ypFeedBillIcon(it)),name,meta);
  return btn;}
 /* Money feed This Week: orange Payments sub-title over the Home payment rows. */
-function ypFeedWeekPayments(){const wrap=document.createElement('div');wrap.id='yp-feed-week-pay';const h=document.createElement('h3');h.className='yp-own-head-label';h.textContent='Payments';
+function ypFeedWeekPayments(){const wrap=document.createElement('div');wrap.id='yp-feed-week-pay';const h=document.createElement('div');h.className='yp-week-bills-lab';h.textContent='Payments';
  const open=e=>{e.preventDefault();e.stopPropagation();try{if(typeof UI!=='undefined'&&UI&&typeof UI.income==='function')UI.income();}catch(err){}};
  wrap.append(h,ypWeekPaymentsList(open,false));return wrap;}
 function ypMoneyForecastCard(){const card=ypFeedCardShell('yp-money-forecast','This Week');const F=ypRealLifeFigures();

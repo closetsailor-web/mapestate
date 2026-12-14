@@ -1729,8 +1729,8 @@ function ypBillsFeedWeekList(){
   const week=ypBillsThisWeekOccurrences();
   const wrap=document.createElement('div');
   wrap.id='yp-feed-week-bills';
-  const h=document.createElement('h3');
-  h.className='yp-own-head-label';
+  const h=document.createElement('div');
+  h.className='yp-week-bills-lab';
   h.textContent='Bills';
   const card=document.createElement('div');
   card.className='yp-week-bills-list';
