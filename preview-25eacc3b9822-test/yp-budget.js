@@ -5,6 +5,8 @@
 let bRootDoc = null;
 let bInFlow = false;
 let bTakeHomeOverride = null;
+let bStartSaved = false; /* dates-budsave: set by Save Budget on the start-setup expenses step */
+let bStartEditing = false;
 const TFN_ID = 'total-for-now';
 const TFN_NAME = 'Total For Now';
 
@@ -1310,6 +1312,7 @@ function ypBudgetMountList(root, opts){
   return parts;
 }
 function renderBudgetList(){
+  if(bInFlow && bStartSaved && !bStartEditing) return ypBudgetRenderSavedSummary();
   const sheet = bEl('sheet');
   const body = bEl('sheetBody');
   if(!sheet || !body || !bDraft) return;
@@ -2296,7 +2299,54 @@ function bRestoreEmptyCats(){
   if(back.length) bDraft.deleted = (bDraft.deleted || []).filter(id=>back.indexOf(id) < 0);
 }
 
+/* Saved budget on the start-setup expenses step: the same Budget and Bills card stays in place,
+   showing the card's own summary (pie + category list) read-only, with an Edit Budget link to reopen it. */
+function ypBudgetStartStepParts(hide){
+  const doc = bDoc();
+  const form = doc.getElementById('f-exp');
+  if(!form) return;
+  [doc.getElementById('er-total-for-now'), form.querySelector('p.tip')].forEach(el=>{
+    if(!el) return;
+    el.hidden = hide;
+    el.style.display = hide ? 'none' : '';
+  });
+  const tot = form.querySelector('.total'); /* the old dark Your Budget bar stays hidden; the summary shows the total */
+  if(tot){ tot.hidden = true; tot.style.display = 'none'; }
+}
+function ypBudgetRenderSavedSummary(){
+  const sheet = bEl('sheet');
+  const body = bEl('sheetBody');
+  if(!sheet || !body || !bDraft) return;
+  sheet.classList.add('yp-budget-sheet', 'yp-b-in-flow', 'open');
+  sheet.hidden = false;
+  sheet.style.display = '';
+  setBudgetHead('Budget and Bills', null);
+  body.innerHTML = `<div class="yp-b-scroll" id="yp-b-scroll">
+      ${ypBudgetSummaryHtml(bDraft)}
+      <button type="button" class="link" id="yp-saved-edit">Edit Budget</button>
+    </div>`;
+  const edit = bEl('yp-saved-edit');
+  if(edit) edit.addEventListener('click', ()=>{
+    bStartEditing = true;
+    ypBudgetStartStepParts(false);
+    renderBudgetList();
+    ypBudgetLayoutStartCard();
+    try{ sheet.scrollIntoView({block:'start'}); }catch(e){}
+  });
+  ypBudgetStartStepParts(true);
+  sheet.style.height = 'auto';
+  sheet.style.maxHeight = 'none';
+  sheet.style.minHeight = '0';
+}
+
 function ypBudgetDismissStartSheet(wk){
+  if(bInFlow && bDraft){
+    bStartSaved = true;
+    bStartEditing = false;
+    ypBudgetRenderSavedSummary();
+    try{ bEl('sheet').scrollIntoView({block:'nearest'}); }catch(e){}
+    return;
+  }
   const sheet = bEl('sheet');
   if(sheet){
     sheet.classList.remove('yp-budget-sheet', 'open');
@@ -2418,6 +2468,7 @@ function ypBudgetSyncTotalForNow(amount, period){
 
 function ypBudgetLayoutStartCard(){
   if(!bInFlow) return;
+  if(bStartSaved && !bStartEditing) return;
   const sheet = bEl('sheet');
   const doc = bDoc();
   if(!sheet || !doc.defaultView) return;
@@ -2521,6 +2572,8 @@ function ypBudgetMountStartFlow(iframeWindow, opts){
   const amt = (typeof opts.getTotalForNow === 'function') ? opts.getTotalForNow() : opts.totalForNow;
   const freq = (typeof opts.getFreq === 'function') ? opts.getFreq() : opts.freq;
   ypBudgetSyncTotalForNow(amt, freq || 'week');
+  if(bStartSaved && !bStartEditing){ ypBudgetRenderSavedSummary(); return true; }
+  ypBudgetStartStepParts(false);
   renderBudgetList();
   ypBudgetLayoutStartCard();
 
@@ -2533,6 +2586,8 @@ function ypBudgetMountStartFlow(iframeWindow, opts){
 }
 
 function ypBudgetClearStartFlow(){
+  bStartSaved = false;
+  bStartEditing = false;
   bRootDoc = null;
   bInFlow = false;
   bTakeHomeOverride = null;
