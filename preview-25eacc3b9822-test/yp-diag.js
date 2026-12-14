@@ -23,7 +23,15 @@
       ['Html', 'top '+Math.round(hr.top)+' bottom '+Math.round(hr.bottom)],
       ['Menu', nr?('top '+Math.round(nr.top)+' bottom '+Math.round(nr.bottom)):'n/a'],
       ['--vvh', getComputedStyle(document.documentElement).getPropertyValue('--vvh')||'none'],
-      ['Mode', (navigator.standalone===true?'standalone':'')+' '+(matchMedia('(display-mode: standalone)').matches?'display-standalone':'')]
+      ['Mode', (navigator.standalone===true?'standalone':'')+' '+(matchMedia('(display-mode: standalone)').matches?'display-standalone':'')],
+      ['Fullscreen', matchMedia('(display-mode: fullscreen)').matches?'yes':'no'],
+      ['Heights seen', (window.__ypVH||[]).join(' > ')||'n/a'],
+      ['Html pos', getComputedStyle(document.documentElement).position+' h '+Math.round(document.documentElement.scrollHeight)],
+      ['Html h', Math.round(document.documentElement.getBoundingClientRect().height)],
+      ['--navb', getComputedStyle(document.documentElement).getPropertyValue('--navb')||'none'],
+      ['Status bar', [].map.call(document.querySelectorAll('meta[name=apple-mobile-web-app-status-bar-style]'),function(m){return m.content;}).join(', ')||'none'],
+      ['iOS', ((navigator.userAgent.match(/OS (\d+)_(\d+)/)||[]).slice(1).join('.'))||'?'],
+      ['Build', window.YP_BUILD||'?']
     ];
     var box=document.createElement('div'); box.id='yp-diag';
     box.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#fff;color:#14213d;border:2px solid #0a3a8c;border-radius:16px;padding:12px 14px;font:400 13px/1.45 Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25);width:280px;';
@@ -32,5 +40,6 @@
     document.body.appendChild(box);
   }
   window.ypDiagShow=show;
-  if (document.readyState==='complete') setTimeout(show,1500); else addEventListener('load',function(){setTimeout(show,1500);});
+  function go(){setTimeout(show,1500);setTimeout(function(){if(document.getElementById('yp-diag'))show();},5000);} /* second read after iOS has had time to grow the window */
+  if (document.readyState==='complete') go(); else addEventListener('load',go);
 })();
