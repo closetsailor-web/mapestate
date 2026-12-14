@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates297";
+window.YP_BUILD="dates298";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1345,7 +1345,7 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 .yp-flow>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;min-height:44px;align-items:center;box-sizing:border-box;border-top:1px solid rgba(20,33,61,.08)}
 .yp-flow-list{margin:0 0 12px}
 .yp-flow-list>.yp-flow{margin:0}
-.yp-flow-list>.yp-flow-head,.yp-flow-head{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700;color:#6b7a90;letter-spacing:.04em;text-transform:uppercase}#yp-living .yp-flow-head,.yp-fin-host .yp-flow-head{text-transform:none;letter-spacing:0}
+.yp-flow-list>.yp-flow-head,.yp-flow-head{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700;color:#6b7a90;letter-spacing:.04em;text-transform:uppercase}#yp-living .yp-flow-head{text-transform:none;letter-spacing:0}
 .yp-money-group{border-top:1px solid rgba(20,33,61,.08)}
 .yp-money-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 0;margin:0;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit;border-radius:8px}
 .yp-money-toggle:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px}
@@ -1374,7 +1374,7 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 .yp-money-body .yp-flow-subhead{padding-left:10px}
 .yp-flow-subhead .yp-property-id,.yp-flow-subhead .yp-plink{font-weight:700}
 #yp-living .yp-money-group:first-child,.yp-fin-host .yp-money-group:first-child,#bankbox .yp-money-group:first-child{border-top:0}
-.yp-fin-host .yp-own-card{cursor:default}.yp-fin-host .yp-own-card+.yp-own-card{margin-top:10px}.yp-fin-cash .yp-flow{margin:0}.yp-fin-cash .yp-flow>div{border-top:0}
+.yp-fin-host .yp-own-card{cursor:default}.yp-fin-host .yp-own-card+.yp-own-card{margin-top:10px}.yp-fin-host .yp-money-body .yp-flow{padding:0;border-left:0}.yp-fin-host .yp-money-body .yp-flow-head{margin:12px 0 8px;font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5a6780}.yp-fin-host .yp-money-body dt{font:400 16px/1.3 Inter,system-ui,sans-serif;color:#3d4a63}.yp-fin-host .yp-money-body dt .yp-hint{font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}.yp-fin-host .yp-money-body dd{margin:0;padding:5px 11px;border-radius:999px;background:#fff;font:500 14px/1.2 Inter,system-ui,sans-serif;color:#3d4a63;font-variant-numeric:tabular-nums;white-space:nowrap}.yp-fin-cash .yp-flow{margin:0}.yp-fin-cash .yp-flow>div{border-top:0}
 #yp-bank-what{margin:8px 0 10px}
 #yp-bank-what .yp-flow-list{margin:0}
 
@@ -1804,9 +1804,9 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-config.js?v=dates297"></script>
-<script src="yp-budget.js?v=dates297"></script>
-<script src="yp-cloud.js?v=dates297"></script>
+<script src="yp-config.js?v=dates298"></script>
+<script src="yp-budget.js?v=dates298"></script>
+<script src="yp-cloud.js?v=dates298"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -4325,19 +4325,19 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates297"></script>
-<script src="yp-income-form.js?v=dates297"></script>
-<script src="map-preview.js?v=dates297"></script>
-<script src="player-market.js?v=dates297"></script>
-<script src="car-yard.js?v=dates297"></script>
-<script src="yp-units.js?v=dates297"></script>
-<script src="yp-admin.js?v=dates297"></script>
-<script src="overture-layer.js?v=dates297"></script>
-<script src="yp-notify.js?v=dates297"></script>
-<script src="yp-career.js?v=dates297"></script>
-<script src="yp-skills.js?v=dates297"></script>
-<script src="yp-workexp.js?v=dates297"></script>
-<script src="yp-education.js?v=dates297"></script>
-<script src="yp-certs.js?v=dates297"></script>
+<script src="yp-paycalc.js?v=dates298"></script>
+<script src="yp-income-form.js?v=dates298"></script>
+<script src="map-preview.js?v=dates298"></script>
+<script src="player-market.js?v=dates298"></script>
+<script src="car-yard.js?v=dates298"></script>
+<script src="yp-units.js?v=dates298"></script>
+<script src="yp-admin.js?v=dates298"></script>
+<script src="overture-layer.js?v=dates298"></script>
+<script src="yp-notify.js?v=dates298"></script>
+<script src="yp-career.js?v=dates298"></script>
+<script src="yp-skills.js?v=dates298"></script>
+<script src="yp-workexp.js?v=dates298"></script>
+<script src="yp-education.js?v=dates298"></script>
+<script src="yp-certs.js?v=dates298"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
