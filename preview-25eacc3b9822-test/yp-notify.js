@@ -1477,10 +1477,11 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-bills input[type=date],#yp-bills input[type=text],#yp-bills input[type=number],#yp-bill-due input[type=date]{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid #e3e8f0;border-radius:12px;font:400 16px Inter,system-ui,sans-serif;color:#14213d;background:#fff}
 #yp-bills .yp-bill-amt-field input{width:100%;padding-left:28px}
 #yp-bill-due .yp-bill-week-hint{margin:8px 0 16px;font:600 13px/1.4 Inter,system-ui,sans-serif;color:#3d4a63}
-#yp-notify-ask .yp-approval{margin:0 0 16px;font:800 17px/1.3 Inter,system-ui,sans-serif;color:#0b2545;text-align:left}
+#yp-notify-ask .yp-approval{margin:22px 0 32px;font:400 17px/1.4 Inter,system-ui,sans-serif;color:#0b2545;text-align:left}
 #yp-notify-ask .yp-step-foot,#yp-bill-due .yp-step-foot{display:flex;flex-direction:column;gap:12px;margin-top:8px}
 #yp-notify-ask .yp-step-foot.yp-notify-pair{flex-direction:row}
 #yp-notify-ask .yp-notify-pair .hwb,#yp-notify-ask .yp-notify-pair .hwx{flex:1;width:auto;margin-top:0}
+#yp-notify-ask .yp-step-foot .hwx{margin-top:0}
 #yp-bills .yp-week-pending-btn{color:#0a3a8c}
 #yp-bills .switch{position:relative;width:50px;height:30px;border-radius:15px;background:#d5dbe6;border:0;cursor:pointer;flex:none}
 #yp-bills .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004}
