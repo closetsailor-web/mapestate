@@ -845,7 +845,7 @@ button.yp-b-row.yp-b-sel {
 .yp-b-edit-title { margin:0 0 14px; text-align:center; font-size:18px; font-weight:600; color:#0b2545; line-height:1.25; }
 .yp-b-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .yp-b-pair .yp-b-field { min-width:0; }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-btn {
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) :is(.yp-b-date-btn, .yp-bill-freq-select) {
   -webkit-appearance:none; appearance:none;
   display:flex!important; align-items:center!important; justify-content:flex-start!important;
   width:100%; box-sizing:border-box;
@@ -855,8 +855,8 @@ button.yp-b-row.yp-b-sel {
   font:400 15px/1.2 Inter,system-ui,sans-serif!important; font-weight:400!important;
   color:#14213d; text-align:left; cursor:pointer; gap:0;
 }
-:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-btn:focus,
-:is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-btn:focus-visible { outline:none; border-color:#0a3a8c!important; }
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) :is(.yp-b-date-btn, .yp-bill-freq-select):focus,
+:is(#sheet.yp-budget-sheet, .yp-b-feed-form) :is(.yp-b-date-btn, .yp-bill-freq-select):focus-visible { outline:none; border-color:#0a3a8c!important; }
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date-txt { display:block; line-height:1.2; }
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-bill-date-empty .yp-b-date-txt { color:#5a6780; }
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-date input[type=hidden] { display:none; }
@@ -924,10 +924,9 @@ button.yp-b-row.yp-b-sel {
 }
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-b-rep-field { position:relative; }
 :is(#sheet.yp-budget-sheet, .yp-b-feed-form) .yp-bill-freq-select {
-  width:100%; display:block; box-sizing:border-box; text-align:left;
-  padding-right:40px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 12px center; background-size:18px;
+  padding-right:40px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important; background-position:right 12px center!important; background-size:18px!important;
 }
 .yp-b-edit.yp-b-rep-open { overflow:visible; }
 .yp-b-feed-form.yp-b-add-item { margin:10px 12px 12px; }
@@ -1320,7 +1319,7 @@ function renderBudgetList(){
 
   body.innerHTML = `<div class="yp-b-scroll" id="yp-b-scroll">
       ${summaryCardHtml(bDraft)}
-      <p class="yp-b-hint">An honest budget reflects your real habits and numbers rather than wishful thinking.</p>
+      <p class="yp-b-hint">An honest budget is a true reflection of your real habits, not wishful thinking!</p>
       ${parts.groupsHtml}
       ${parts.ownHtml}
       <button class="yp-b-add-cat" type="button" id="yp-b-add-cat"><span class="yp-b-plus">${PLUS_SVG}</span>Add Category</button>
