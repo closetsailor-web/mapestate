@@ -1518,7 +1518,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 .yp-pay-row{align-items:center;min-height:44px;margin:0;padding:8px 0 0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 .yp-pay-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:8px}
 .yp-pay-tick{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;justify-self:center;width:20px;height:20px;margin:0;border:1.5px solid #aeb8c9;border-radius:6px;background:#fff;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;pointer-events:none}
-.yp-pay-row[aria-pressed="true"] .yp-pay-tick{background:#2e7d32;border-color:#2e7d32}
+:is(.yp-pay-row,.yp-week-bill-row)[aria-pressed="true"] .yp-pay-tick{background:#2e7d32;border-color:#2e7d32}
 .yp-pay-name{min-width:0;margin:0;text-align:left;overflow-wrap:anywhere}
 .yp-pay-meta{display:contents}
 .yp-pay-when{font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
@@ -1699,7 +1699,30 @@ function ypProcessMarkAllBtn(){
   all.addEventListener('click',e=>{e.preventDefault();const due=typeof ypBillsOverdueOccurrences==='function'?ypBillsOverdueOccurrences():[];if(!due.length)return;ypProcessBillsAsk(ypProcessPaidQuestion(due),()=>ypBillsMarkAllOverduePaid());});
   return all;
 }
-/* This Week bill list for the Money feed's This Week section: orange sub-title over one grey box holding the column labels and the same tick rows the Process Bills sheet uses (ypProcessTickRow). */
+/* This Week bill row: the Home row (ypWeekBillRow) with a Paid tick at the end; tapping the row ticks it, same as the Process Bills sheet. */
+function ypFeedWeekTickRow(it,i){
+  const amt=typeof ypBillWeekAmountText==='function'?ypBillWeekAmountText(it):'';
+  const row=ypWeekBillRow(it,amt);
+  row.id='yp-process-week-'+i;
+  row.dataset.id=it.id;
+  row.dataset.date=it.occDate||it.showDate||'';
+  const on=!!it.paid;
+  const name=String(it.name||'Bill').split(' · ')[0];
+  row.setAttribute('aria-pressed',on?'true':'false');
+  row.setAttribute('aria-label',(on?'Paid, ':'Not paid, ')+name);
+  const box=document.createElement('span');
+  box.className='yp-pay-tick';
+  box.setAttribute('aria-hidden','true');
+  box.textContent=on?'\u2713':'';
+  row.appendChild(box);
+  row.addEventListener('click',e=>{
+    e.preventDefault();
+    if(on){ypBillsMarkPaid(it.id,it.occDate||it.showDate,false);return;}
+    ypProcessBillsAsk(ypProcessPaidQuestion([it]),()=>ypBillsMarkPaid(it.id,it.occDate||it.showDate,true));
+  });
+  return row;
+}
+/* This Week bill list for the Money feed's This Week section: orange sub-title over the Home Your Week bill rows, each with a Paid tick (ypFeedWeekTickRow). */
 function ypBillsFeedWeekList(){
   ypBillsInjectCss();
   ypBillsEnsure();
@@ -1709,11 +1732,8 @@ function ypBillsFeedWeekList(){
   const h=document.createElement('h3');
   h.className='yp-own-head-label';
   h.textContent='Bills';
-  const list=document.createElement('div');
-  list.className='yp-own-list';
-  const card=document.createElement('article');
-  card.className='yp-own-card';
-  card.style.cursor='default';
+  const card=document.createElement('div');
+  card.className='yp-week-bills-list';
   if(!week.length){
     const empty=document.createElement('p');
     empty.className='yp-pay-empty';
@@ -1721,11 +1741,9 @@ function ypBillsFeedWeekList(){
     empty.textContent='No bills due this week.';
     card.appendChild(empty);
   }else{
-    card.appendChild(ypProcessCols());
-    week.forEach((it,i)=>card.appendChild(ypProcessTickRow(it,'week',i)));
+    week.forEach((it,i)=>card.appendChild(ypFeedWeekTickRow(it,i)));
   }
-  list.appendChild(card);
-  wrap.append(h,list);
+  wrap.append(h,card);
   return wrap;
 }
 function ypProcessBillsPaint(){

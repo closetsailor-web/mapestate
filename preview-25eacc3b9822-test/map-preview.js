@@ -2632,34 +2632,10 @@ function ypRealWeekCard(){const card=document.createElement('section');card.clas
  const addRow=(label,value,id)=>{const dt=document.createElement('dt');dt.textContent=label;const dd=document.createElement('dd');if(id)dd.id=id;dd.textContent=value;rows.append(dt,dd);return dd;};
  const openIncome=e=>{e.preventDefault();e.stopPropagation();try{if(typeof UI!=='undefined'&&UI&&typeof UI.income==='function')UI.income();}catch(err){}};
  const life=(typeof ypRealLifeMoney==='function'?ypRealLifeMoney():null)||{};
- const weekIn=(typeof ypBillsIncomeThisWeekOccurrences==='function'?ypBillsIncomeThisWeekOccurrences():[]).filter(it=>it&&!it.paid);
- const occById=new Map();
- weekIn.forEach(it=>{const pid=String(it.id||'').replace(/^inc:/,'');if(pid&&!occById.has(pid))occById.set(pid,it);});
- try{(typeof ypBillsList==='function'?ypBillsList():[]).forEach(it=>{if(!(typeof ypBillsIsIncome==='function'&&ypBillsIsIncome(it)))return;const pid=String(it.id||'').replace(/^inc:/,'');if(pid&&it.dueDate&&!occById.has(pid))occById.set(pid,{occDate:it.dueDate,showDate:it.dueDate,id:it.id});});}catch(e){}
- const payRows=(life.incomeRows||[]).filter(r=>r&&ypRoundDollar(r.amount)>0);
  const inDt=document.createElement('dt');inDt.textContent='Payments';inDt.className='yp-week-bills-lab';
  const inDd=document.createElement('dd');inDd.id='yp-real-incoming';inDd.className='yp-week-bills';
- const inList=document.createElement('div');inList.className='yp-week-bills-list';
  const moneyTxt=n=>typeof ypWeekMoneyFmt==='function'?ypWeekMoneyFmt(n):(typeof ypMoneyText==='function'?ypMoneyText(n):('$'+ypRoundDollar(n)));
- if(payRows.length){
-  payRows.forEach((r,i)=>{
-   const occ=occById.get(String(r.id||''));
-   const btn=document.createElement('button');btn.type='button';btn.className='yp-week-bill-row';if(i===0)btn.id='yp-real-incoming-btn';
-   const name=document.createElement('span');name.className='yp-week-bill-name';name.textContent=r.label||'Payment';
-   const meta=document.createElement('span');meta.className='yp-week-bill-meta yp-week-bill-in';
-   const when=document.createElement('span');when.className='yp-week-bill-when';
-   const dateIso=occ&&(occ.occDate||occ.showDate);
-   when.textContent=dateIso&&typeof ypBillWeekDateText==='function'?ypBillWeekDateText(dateIso):'Each Week';
-   const amt=document.createElement('span');amt.className='yp-week-bill-amt';
-   amt.textContent='+'+moneyTxt(r.amount);
-   meta.append(when,document.createTextNode(' '),amt);
-   btn.append(ypFeedGlyph('case'),name,meta);
-   btn.addEventListener('click',openIncome);
-   inList.appendChild(btn);
-  });
- }else{
-  const none=document.createElement('button');none.type='button';none.className='yp-week-pending-btn';none.id='yp-real-incoming-btn';none.textContent='No Payments This Week';none.addEventListener('click',openIncome);inList.appendChild(none);
- }
+ const inList=ypWeekPaymentsList(openIncome,true);
  inDt.addEventListener('click',openIncome);
  inDd.appendChild(inList);
  rows.append(inDt,inDd);
@@ -2684,19 +2660,10 @@ function ypRealWeekCard(){const card=document.createElement('section');card.clas
   list.appendChild(btn);
  }
  weekDue.forEach((it,i)=>{
-  const btn=document.createElement('button');btn.type='button';btn.className='yp-week-bill-row';if(i===0)btn.id='yp-real-bills-btn';
-  const name=document.createElement('span');name.className='yp-week-bill-name';name.textContent=(typeof ypTitleCase==='function'?ypTitleCase:s=>s)(String(it.name||'Bill').split(' · ')[0]);
-  const meta=document.createElement('span');meta.className='yp-week-bill-meta';
-  const when=document.createElement('span');when.className='yp-week-bill-when';
-  if(it.noDue&&typeof ypBillsNoDueLink==='function')when.appendChild(ypBillsNoDueLink(it,'yp-week-bill-when'));
-  else when.textContent=typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.occDate||it.showDate):'';
-  const amt=document.createElement('span');amt.className='yp-week-bill-amt';
   const hit=((life.budgetRows)||[]).concat(life.billRows||[]).find(r=>r&&r.id===String(it.id||''));
   const freq=(typeof ypBillsAmountFreq==='function'?ypBillsAmountFreq(it):it.freq)||'month';
   const weekAmt=hit?ypRoundDollar(hit.amount):ypRoundDollar(typeof ypRealToWeek==='function'?ypRealToWeek(it.amount,freq):it.amount);
-  amt.textContent=moneyTxt(weekAmt);
-  meta.append(when,document.createTextNode(' '),amt);
-  btn.append(ypFeedGlyph(ypFeedBillIcon(it)),name,meta);
+  const btn=ypWeekBillRow(it,moneyTxt(weekAmt));if(i===0)btn.id='yp-real-bills-btn';
   btn.addEventListener('click',openProcess);
   list.appendChild(btn);
  });
@@ -2869,8 +2836,54 @@ function ypMoneyBudgetCard(){const card=ypFeedCardShell('yp-money-budget','Your 
  const ex=typeof ypBudgetEnsureEx==='function'?ypBudgetEnsureEx(typeof G!=='undefined'?G:null):null;
  const sum=typeof ypBudgetSummaryCard==='function'?ypBudgetSummaryCard(ex,{ids:false}):null;
  return ypFeedSection(card,'budget-bills',sum?{sum}:{});}
+/* This week's payments as Home Your Week rows (salary and other income). Shared by Home and the Money feed's This Week. */
+function ypWeekPaymentsList(openIncome,ids){
+ const life=(typeof ypRealLifeMoney==='function'?ypRealLifeMoney():null)||{};
+ const weekIn=(typeof ypBillsIncomeThisWeekOccurrences==='function'?ypBillsIncomeThisWeekOccurrences():[]).filter(it=>it&&!it.paid);
+ const occById=new Map();
+ weekIn.forEach(it=>{const pid=String(it.id||'').replace(/^inc:/,'');if(pid&&!occById.has(pid))occById.set(pid,it);});
+ try{(typeof ypBillsList==='function'?ypBillsList():[]).forEach(it=>{if(!(typeof ypBillsIsIncome==='function'&&ypBillsIsIncome(it)))return;const pid=String(it.id||'').replace(/^inc:/,'');if(pid&&it.dueDate&&!occById.has(pid))occById.set(pid,{occDate:it.dueDate,showDate:it.dueDate,id:it.id});});}catch(e){}
+ const payRows=(life.incomeRows||[]).filter(r=>r&&ypRoundDollar(r.amount)>0);
+ const inList=document.createElement('div');inList.className='yp-week-bills-list';
+ const moneyTxt=n=>typeof ypWeekMoneyFmt==='function'?ypWeekMoneyFmt(n):(typeof ypMoneyText==='function'?ypMoneyText(n):('$'+ypRoundDollar(n)));
+ if(payRows.length){
+  payRows.forEach((r,i)=>{
+   const occ=occById.get(String(r.id||''));
+   const btn=document.createElement('button');btn.type='button';btn.className='yp-week-bill-row';if(i===0&&ids)btn.id='yp-real-incoming-btn';
+   const name=document.createElement('span');name.className='yp-week-bill-name';name.textContent=r.label||'Payment';
+   const meta=document.createElement('span');meta.className='yp-week-bill-meta yp-week-bill-in';
+   const when=document.createElement('span');when.className='yp-week-bill-when';
+   const dateIso=occ&&(occ.occDate||occ.showDate);
+   when.textContent=dateIso&&typeof ypBillWeekDateText==='function'?ypBillWeekDateText(dateIso):'Each Week';
+   const amt=document.createElement('span');amt.className='yp-week-bill-amt';
+   amt.textContent='+'+moneyTxt(r.amount);
+   meta.append(when,document.createTextNode(' '),amt);
+   btn.append(ypFeedGlyph('case'),name,meta);
+   btn.addEventListener('click',openIncome);
+   inList.appendChild(btn);
+  });
+ }else{
+  const none=document.createElement('button');none.type='button';none.className='yp-week-pending-btn';if(ids)none.id='yp-real-incoming-btn';none.textContent='No Payments This Week';none.addEventListener('click',openIncome);inList.appendChild(none);
+ }
+ return inList;}
+/* One bill row as on the Home Your Week list: icon, name, due date under it, amount pill. Shared by Home and the Money feed's This Week bills. */
+function ypWeekBillRow(it,amtText){
+ const btn=document.createElement('button');btn.type='button';btn.className='yp-week-bill-row';
+ const name=document.createElement('span');name.className='yp-week-bill-name';name.textContent=(typeof ypTitleCase==='function'?ypTitleCase:s=>s)(String(it.name||'Bill').split(' · ')[0]);
+ const meta=document.createElement('span');meta.className='yp-week-bill-meta';
+ const when=document.createElement('span');when.className='yp-week-bill-when';
+ if(it.noDue&&typeof ypBillsNoDueLink==='function')when.appendChild(ypBillsNoDueLink(it,'yp-week-bill-when'));
+ else when.textContent=typeof ypBillWeekDateText==='function'?ypBillWeekDateText(it.occDate||it.showDate):'';
+ const amt=document.createElement('span');amt.className='yp-week-bill-amt';amt.textContent=amtText;
+ meta.append(when,document.createTextNode(' '),amt);
+ btn.append(ypFeedGlyph(ypFeedBillIcon(it)),name,meta);
+ return btn;}
+/* Money feed This Week: orange Payments sub-title over the Home payment rows. */
+function ypFeedWeekPayments(){const wrap=document.createElement('div');wrap.id='yp-feed-week-pay';const h=document.createElement('h3');h.className='yp-own-head-label';h.textContent='Payments';
+ const open=e=>{e.preventDefault();e.stopPropagation();try{if(typeof UI!=='undefined'&&UI&&typeof UI.income==='function')UI.income();}catch(err){}};
+ wrap.append(h,ypWeekPaymentsList(open,false));return wrap;}
 function ypMoneyForecastCard(){const card=ypFeedCardShell('yp-money-forecast','This Week');const F=ypRealLifeFigures();
-  const sec=ypFeedSection(card,'forecast',{sum:ypWeekSummary('forecast',{income:F.incomeWk,expenses:F.expensesWk,left:F.leftWk},ypFeedSubLine('Borrowing Power',ypMoneyText(Math.round(+F.power||0))))});if(typeof ypBillsFeedWeekList==='function'){try{sec.appendChild(ypBillsFeedWeekList());}catch(e){}}
+  const sec=ypFeedSection(card,'forecast',{sum:ypWeekSummary('forecast',{income:F.incomeWk,expenses:F.expensesWk,left:F.leftWk},ypFeedSubLine('Borrowing Power',ypMoneyText(Math.round(+F.power||0))))});if(typeof ypBillsFeedWeekList==='function'){try{sec.appendChild(ypFeedWeekPayments());sec.appendChild(ypBillsFeedWeekList());}catch(e){}}
   sec.appendChild(ypFeedLink('Process Bills','yp-money-process-open',()=>{if(typeof ypOpenProcessBills==='function')ypOpenProcessBills();else ypOpenComingSoon('Process Bills');}));return sec;}
 
 /* Career feed: one fold card per Career screen (Occupation, Tickets And Licences), from the same saved career data, with a link to each screen. */

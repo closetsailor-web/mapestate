@@ -24,6 +24,8 @@
       ['Menu', nr?('top '+Math.round(nr.top)+' bottom '+Math.round(nr.bottom)):'n/a'],
       ['--vvh', getComputedStyle(document.documentElement).getPropertyValue('--vvh')||'none'],
       ['Mode', (navigator.standalone===true?'standalone':'')+' '+(matchMedia('(display-mode: standalone)').matches?'display-standalone':'')],
+      ['Top edge', (function(){try{var st=document.getElementById('yp-topedge'),pe=st&&st.style.pointerEvents;if(st)st.style.pointerEvents='auto';var e=document.elementFromPoint(innerWidth/2,4);if(st)st.style.pointerEvents=pe||'';var c=e,n=0,o=[];while(c&&c!==document.documentElement&&n++<8){var cs=getComputedStyle(c);o.push((c.id?'#'+c.id:c.tagName.toLowerCase())+' '+cs.position+' '+cs.backgroundColor.replace(/ /g,'')+(cs.backdropFilter&&cs.backdropFilter!=='none'?' BLUR':''));if(cs.position==='fixed'||cs.position==='sticky')break;c=c.parentElement;}return o.join(' > ');}catch(x){return 'err';}})()],
+      ['Strip h', (function(){var s=document.getElementById('yp-topedge');return s?Math.round(s.getBoundingClientRect().height)+' '+getComputedStyle(s).display:'none';})()],
       ['Fullscreen', matchMedia('(display-mode: fullscreen)').matches?'yes':'no'],
       ['Heights seen', (window.__ypVH||[]).join(' > ')||'n/a'],
       ['Html pos', getComputedStyle(document.documentElement).position+' h '+Math.round(document.documentElement.scrollHeight)],
