@@ -1500,13 +1500,13 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-process-bills .yp-process-sum-val{display:block;font:700 18px/1.15 Inter,system-ui,sans-serif;color:#0b2545;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #yp-process-bills .yp-process-sum-overdue .yp-process-sum-lab,#yp-process-bills .yp-process-sum-overdue .yp-process-sum-val{color:#dc2626}
 #yp-process-bills .yp-process-sum-total .yp-process-sum-val{font-size:20px;color:#1e40af}
-#yp-process-bills .yp-process-cols,#yp-process-bills .yp-pay-row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(90px,auto) minmax(54px,auto);column-gap:8px;width:100%;box-sizing:border-box}
-#yp-process-bills .yp-process-cols{align-items:end;margin:0;padding:0 12px 8px;width:auto}
-#yp-process-bills .yp-process-col{margin:0;padding:0;color:#5a6780;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.05px;white-space:nowrap}
-#yp-process-bills .yp-process-col-paid{justify-self:center;text-align:center;width:28px}
-#yp-process-bills .yp-process-col-bill{justify-self:start;text-align:left}
-#yp-process-bills .yp-process-col-due{justify-self:start;text-align:left}
-#yp-process-bills .yp-process-col-amt{justify-self:end;text-align:right}
+.yp-process-cols,.yp-pay-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,auto) minmax(54px,auto) 20px;column-gap:8px;width:100%;box-sizing:border-box}
+.yp-process-cols{align-items:end;margin:0;padding:0 0 8px;width:auto}
+.yp-process-col{margin:0;padding:0;color:#5a6780;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.05px;white-space:nowrap}
+.yp-process-col-paid{justify-self:center;text-align:center;width:20px}
+.yp-process-col-bill{justify-self:start;text-align:left}
+.yp-process-col-due{justify-self:start;text-align:left}
+.yp-process-col-amt{justify-self:end;text-align:right}
 #yp-process-bills .yp-pay-sec:not(#yp-process-history){margin:0 0 10px;padding:12px 12px 6px;background:#f4f6fb;border-radius:16px}
 #yp-process-bills #yp-process-history{margin:14px 0 0}
 #yp-process-bills .yp-pay-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
@@ -1515,15 +1515,15 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 #yp-process-bills #yp-process-overdue .yp-pay-title{color:#dc2626}
 #yp-process-bills .hwb{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #yp-process-bills #yp-process-mark-all{margin:4px 0 0}
-#yp-process-bills .yp-pay-row{align-items:center;min-height:44px;margin:0;padding:8px 0 0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
-#yp-process-bills .yp-pay-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:8px}
-#yp-process-bills .yp-pay-tick{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;justify-self:center;width:28px;height:28px;margin:0;border:2px solid #0b2545;border-radius:8px;background:#fff;color:#fff;font:700 18px/1 Inter,system-ui,sans-serif;pointer-events:none}
-#yp-process-bills .yp-pay-row[aria-pressed="true"] .yp-pay-tick{background:#2e7d32;border-color:#2e7d32}
-#yp-process-bills .yp-pay-name{min-width:0;margin:0;font:600 15px/1.35 Inter,system-ui,sans-serif;color:#0b2545;text-align:left;overflow-wrap:anywhere}
-#yp-process-bills .yp-pay-meta{display:contents}
-#yp-process-bills .yp-pay-when{font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
-#yp-process-bills .yp-pay-amt{font:700 15px/1.35 Inter,system-ui,sans-serif;color:#0b2545;white-space:nowrap;text-align:right}
-#yp-process-bills .yp-pay-empty{margin:4px 0 8px;font:400 15px/1.45 Inter,system-ui,sans-serif;color:#5a6780}
+.yp-pay-row{align-items:center;min-height:44px;margin:0;padding:8px 0 0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.yp-pay-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:8px}
+.yp-pay-tick{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;justify-self:center;width:20px;height:20px;margin:0;border:1.5px solid #aeb8c9;border-radius:6px;background:#fff;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;pointer-events:none}
+.yp-pay-row[aria-pressed="true"] .yp-pay-tick{background:#2e7d32;border-color:#2e7d32}
+.yp-pay-name{min-width:0;margin:0;text-align:left;overflow-wrap:anywhere}
+.yp-pay-meta{display:contents}
+.yp-pay-when{font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
+.yp-pay-amt{font:700 15px/1.35 Inter,system-ui,sans-serif;color:#0b2545;white-space:nowrap;text-align:right}
+.yp-pay-empty{margin:4px 0 8px;font:400 15px/1.45 Inter,system-ui,sans-serif;color:#5a6780}
 #yp-process-bills .yp-close{color:#1e40af;font:600 16px Inter,system-ui,sans-serif;margin:2px 0 0}
 #yp-process-bills .yp-hist-week{margin:0 0 8px;padding:4px 8px 6px;border:1px solid #e3e8f0;border-radius:12px;background:#f4f6fb;color:#0b2545}
 #yp-process-bills .yp-hist-toggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -1646,7 +1646,7 @@ function ypProcessCols(){
   const row=document.createElement('div');
   row.className='yp-process-cols';
   row.id='yp-process-cols';
-  [['Paid','paid'],['Bill','bill'],['Due Date','due'],['Amount','amt']].forEach(([t,k])=>{
+  [['Bill','bill'],['Due Date','due'],['Amount','amt'],['Paid','paid']].forEach(([t,k])=>{
     const s=document.createElement('span');
     s.className='yp-process-col yp-process-col-'+k;
     s.textContent=t;
@@ -1699,6 +1699,35 @@ function ypProcessMarkAllBtn(){
   all.addEventListener('click',e=>{e.preventDefault();const due=typeof ypBillsOverdueOccurrences==='function'?ypBillsOverdueOccurrences():[];if(!due.length)return;ypProcessBillsAsk(ypProcessPaidQuestion(due),()=>ypBillsMarkAllOverduePaid());});
   return all;
 }
+/* This Week bill list for the Money feed's This Week section: orange sub-title over one grey box holding the column labels and the same tick rows the Process Bills sheet uses (ypProcessTickRow). */
+function ypBillsFeedWeekList(){
+  ypBillsInjectCss();
+  ypBillsEnsure();
+  const week=ypBillsThisWeekOccurrences();
+  const wrap=document.createElement('div');
+  wrap.id='yp-feed-week-bills';
+  const h=document.createElement('h3');
+  h.className='yp-own-head-label';
+  h.textContent='Bills';
+  const list=document.createElement('div');
+  list.className='yp-own-list';
+  const card=document.createElement('article');
+  card.className='yp-own-card';
+  card.style.cursor='default';
+  if(!week.length){
+    const empty=document.createElement('p');
+    empty.className='yp-pay-empty';
+    empty.id='yp-process-week-empty';
+    empty.textContent='No bills due this week.';
+    card.appendChild(empty);
+  }else{
+    card.appendChild(ypProcessCols());
+    week.forEach((it,i)=>card.appendChild(ypProcessTickRow(it,'week',i)));
+  }
+  list.appendChild(card);
+  wrap.append(h,list);
+  return wrap;
+}
 function ypProcessBillsPaint(){
   const list=document.getElementById('yp-process-bills-list');
   if(!list)return;
@@ -1707,7 +1736,6 @@ function ypProcessBillsPaint(){
   const hist=ypBillsHistoryWeeks();
   list.innerHTML='';
   list.appendChild(ypProcessSummary(overdue,week));
-  if(overdue.length||week.length)list.appendChild(ypProcessCols());
   if(overdue.length){
     const sec=document.createElement('section');
     sec.className='yp-pay-sec';
@@ -1719,27 +1747,10 @@ function ypProcessBillsPaint(){
     title.textContent='Overdue';
     head.appendChild(title);
     sec.appendChild(head);
+    sec.appendChild(ypProcessCols());
     overdue.forEach((it,i)=>sec.appendChild(ypProcessTickRow(it,'overdue',i)));
     list.appendChild(sec);
   }
-  const weekSec=document.createElement('section');
-  weekSec.className='yp-pay-sec';
-  weekSec.id='yp-process-week';
-  const weekHead=document.createElement('div');
-  weekHead.className='yp-pay-head';
-  const weekTitle=document.createElement('h3');
-  weekTitle.className='yp-pay-title';
-  weekTitle.textContent='This Week';
-  weekHead.appendChild(weekTitle);
-  weekSec.appendChild(weekHead);
-  if(!week.length){
-    const empty=document.createElement('p');
-    empty.className='yp-pay-empty';
-    empty.id='yp-process-week-empty';
-    empty.textContent='No bills due this week.';
-    weekSec.appendChild(empty);
-  }else week.forEach((it,i)=>weekSec.appendChild(ypProcessTickRow(it,'week',i)));
-  list.appendChild(weekSec);
   if(overdue.length)list.appendChild(ypProcessMarkAllBtn());
   if(hist.length){
     const sec=document.createElement('section');
@@ -1816,7 +1827,7 @@ function ypProcessTickRow(it,kind,i){
   box.setAttribute('aria-hidden','true');
   box.textContent=on?'\u2713':'';
   const lab=document.createElement('span');
-  lab.className='yp-pay-name';
+  lab.className='yp-pay-name yp-feed-lk';
   lab.textContent=name;
   const meta=document.createElement('span');
   meta.className='yp-pay-meta';
@@ -1828,7 +1839,7 @@ function ypProcessTickRow(it,kind,i){
   amt.className='yp-pay-amt';
   amt.textContent=typeof ypBillWeekAmountText==='function'?ypBillWeekAmountText(it):'';
   meta.append(when,amt);
-  row.append(box,lab,meta);
+  row.append(lab,meta,box);
   row.addEventListener('click',e=>{
     e.preventDefault();
     if(on){ypBillsMarkPaid(it.id,it.occDate||it.showDate,false);return;}
