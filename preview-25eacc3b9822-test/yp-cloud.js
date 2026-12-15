@@ -25,8 +25,12 @@ window.ypCloudSettingsCache=function(){var o=rj(SET_CACHE);return o&&o.values&&t
 window.ypCloudSetSettingsCache=function(values){wj(SET_CACHE,{v:1,values:values||{},at:Date.now()});};
 window.ypCloudFixesCache=function(){var o=rj(FIX_CACHE);return o&&o.data&&typeof o.data==='object'?{v:1,b:o.data.b||{},beds:o.data.beds||{}}:{v:1,b:{},beds:{}};};
 window.ypCloudSetFixesCache=function(data){wj(FIX_CACHE,{v:1,data:{v:1,b:(data&&data.b)||{},beds:(data&&data.beds)||{}},at:Date.now()});};
-window.ypCloudSettingsP=withTimeout(rest('app_settings?id=eq.1&select=values').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j[0])window.ypCloudSetSettingsCache(j[0].values||{});}).catch(function(){}),5000);
-window.ypCloudFixesP=withTimeout(rest('property_fixes?id=eq.1&select=data').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j[0])window.ypCloudSetFixesCache(j[0].data||{});}).catch(function(){}),4000);
+function pullSettings(){return withTimeout(rest('app_settings?id=eq.1&select=values').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j[0])window.ypCloudSetSettingsCache(j[0].values||{});}).catch(function(){}),5000);}
+function pullFixes(){return withTimeout(rest('property_fixes?id=eq.1&select=data').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j[0])window.ypCloudSetFixesCache(j[0].data||{});}).catch(function(){}),4000);}
+window.ypCloudSettingsP=pullSettings();
+window.ypCloudFixesP=pullFixes();
+/* Pull to refresh (yp-refresh.js): fetch the live settings and property fixes again. */
+window.ypCloudRefresh=function(){return Promise.all([pullSettings(),pullFixes()]);};
 
 /* ---------- client ---------- */
 var libP=null;

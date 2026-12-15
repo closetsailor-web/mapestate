@@ -41,7 +41,7 @@ function ypuApplyFix(key){
     if(fix.type==='House')rec=null;
     else{const t=fix.type==='Commercial'?'C':fix.type==='Townhouse'||fix.type==='Villa'?'T':'U';
       rec=Object.assign(rec||{key,gid12:key,split:'',fl:0,cx:-(ypuHash(key)%1000000)-1,blk:0},{t});
-      const nn=Math.max(1,fix.n|0||(rec.n0||rec.n)|0||1);
+      const nn=Math.max(1,fix.n|0||rec.n|0||1);
       let lv=Math.max(1,fix.lv|0||rec.lv|0||1);if(fix.type==='Apartment')lv=Math.max(3,lv);if(fix.type==='Unit')lv=Math.min(2,lv);ypuNormalise(rec,nn,lv,true);
       if(fix.type==='Villa')YPU.villas.add(key);else YPU.villas.delete(key);}}
   else if(YPU.villasBase&&YPU.villasBase.has(key))YPU.villas.add(key);
@@ -62,59 +62,56 @@ function ypuTitle(rec){const L=ypuBlockLetter(rec);return ypuName(rec)+(L?', Blo
 function ypuLevelName(li){return li?'Level '+li:'Ground Level';}
 /* Full gameId of a block, from the loaded map features (the data file keeps a 12-character prefix). */
 function ypuFullGid(rec,hint){if(hint&&String(hint).slice(4,16)===rec.gid12)return String(hint);try{const f=(window.__ygParts&&window.__ygParts.adopted.features||[]).find(x=>x.properties&&String(x.properties.gameId).slice(4,16)===rec.gid12);if(f)return String(f.properties.gameId);}catch(e){}return 'ypb-'+rec.gid12;}
-/* Building sizes follow real Australian buildings. rec.n0 is the unit count in the data file (it fixes the original unit ids), rec.n is the final unit count shown everywhere,
-   rec.lv is the final number of levels, and rec.rlv is the level count in the data file. ypuNormalise sets them once, when the data loads or an admin fix is applied:
-   - Levels never exceed units (a 4-unit record cannot have 48 levels; an Apartment keeps at least 3 levels).
-   - Walk-up blocks (3 levels) have 2 to 4 apartments a floor (more when the data file already lists more), low and mid-rise (4 to 9 levels) 4 to 8, towers (10 or more) 4 to 10.
-   - The data file's original apartments and the extra apartments added earlier (2 to 4 a level) keep their numbers, levels and ids, so saved games still find them.
-     New extra apartments are numbered after those and fill the empty spots, so every level ends up with the same number.
-   - Units (1 or 2 levels) keep the data file count.
-   - A building fixed in the admin keeps exactly the Total Units typed there, spread evenly over its levels. */
-function ypuPerFloor(lv){return lv<=3?[2,4]:lv<=9?[4,8]:[4,10];}
+/* Building sizes follow the seven building photos (images/buildings). Each photo has one profile: levels, total units and where the homes sit.
+   ypuProfileFor picks the profile that fits a building's levels and units best; that one choice sets the numbers, the units table and the photo.
+   - 3 levels = walk-up (2 a level), 4 = low block (4 a level), 5 = glass block (2 a level), 6 or more levels, or more than 40 units, = tower (8 a level).
+   - 1 or 2 units on 1 level = brick duplex, 3 or more units = villa row (5 homes), 2 homes of 2 levels = townhouses. Low buildings keep every home on the ground.
+   - A building fixed in the admin keeps exactly the Total Units and Levels typed there, spread evenly over its levels; its photo comes from the same profiles. */
+const YPU_PROFILES={
+  walkup:{pic:'walkup-3-level',lv:3,per:2,n:6},
+  block:{pic:'apartment-block-5-level',lv:4,per:4,n:16},
+  glass:{pic:'coastal-glass-apartments',lv:5,per:2,n:10},
+  tower:{pic:'high-rise-tower',lv:16,per:8,n:128},
+  townhouse:{pic:'new-duplex-townhouse',lv:2,per:2,n:2,ground:true},
+  duplex:{pic:'old-brick-duplex',lv:1,per:2,n:2,ground:true},
+  villa:{pic:'villa-row',lv:1,per:5,n:5,ground:true}};
+function ypuProfileFor(lv,n){
+  lv=Math.max(1,lv|0);n=Math.max(0,n|0);const P=YPU_PROFILES;
+  if(lv>=3){if(lv>=6||n>40)return P.tower;return [P.walkup,P.block,P.glass].reduce((a,b)=>Math.abs(b.lv-lv)*100+Math.abs(b.n-n)<Math.abs(a.lv-lv)*100+Math.abs(a.n-n)?b:a);}
+  return n>=3?P.villa:lv>=2?P.townhouse:P.duplex;}
 function ypuNormalise(rec,n,lv,fixed){
-  n=Math.max(1,n|0);lv=Math.max(1,lv|0);rec.fixed=!!fixed;rec.n0=n;rec.rlv=lv;rec.plan=null;
+  n=Math.max(1,n|0);lv=Math.max(1,lv|0);rec.fixed=!!fixed;rec.plan=null;
   if(rec.t!=='U'){rec.n=n;rec.lv=lv;rec.per=0;return rec;}
-  if(lv<=2){lv=Math.min(lv,n);rec.lv=lv;rec.n=n;rec.per=Math.ceil(n/lv);return rec;}
-  const lv0=lv;lv=Math.min(lv,40,Math.max(3,n));
-  if(fixed){const m=Math.max(n,lv);rec.n0=m;rec.n=m;rec.lv=lv;rec.per=Math.ceil(m/lv);return rec;}
-  const range=ypuPerFloor(lv);const pick=range[0]+ypuHash(rec.key+'|apt')%(range[1]-range[0]+1);
-  rec.per=Math.ceil(n/lv0);rec.lv=lv;rec.n=lv*Math.max(pick,Math.ceil(n/lv));return rec;}
-/* The apartment count the data gave a building before sizes were normalised: the data file count, or 2 to 4 a level when that was fewer than 2 a level. */
-function ypuOldTarget(rec){return !rec.fixed&&rec.rlv>=3&&rec.n0<rec.rlv*2?rec.rlv*(2+ypuHash(rec.key+'|apt')%3):rec.n0;}
-/* The units of one building as {li,k,kind,seq}: kind o = data file, e = earlier extra, x = new extra; seq counts in that kind (from 0). Memoised on the record. */
+  if(fixed){if(lv<=2)lv=Math.min(lv,n);else{lv=Math.min(lv,40,Math.max(3,n));n=Math.max(n,lv);}rec.n=n;rec.lv=lv;rec.per=Math.ceil(n/lv);return rec;}
+  const P=ypuProfileFor(lv,n);rec.n=P.n;rec.lv=P.lv;rec.per=P.per;return rec;}
+/* The units of one building as {li,k}: level and place on the level. Fixed buildings spread evenly over their levels; low photo buildings keep every home on the ground. */
 function ypuPlan(rec){
-  if(rec.plan)return rec.plan;
-  const lv=rec.lv,n0=rec.n0,per=rec.per||Math.ceil(n0/lv);const items=[];const have=new Array(lv).fill(0);
-  if(rec.fixed){for(let li=0,i=0;li<lv;li++){const c=Math.floor(n0/lv)+(li<n0%lv?1:0);for(let k=0;k<c;k++,i++){items.push({li,k,kind:'o',seq:i});have[li]++;}}}
-  else{
-    for(let i=0;i<n0;i++){const li=Math.floor(i/per);items.push({li,k:i%per,kind:'o',seq:i});have[li]++;}
-    const target=ypuOldTarget(rec);
-    if(target>n0){const lv0=rec.rlv,perOld=target/lv0;const h0=new Array(lv0).fill(0);items.forEach(u=>{h0[u.li]++;});let seq=0;
-      for(let li=0;li<lv0;li++)for(let k=0;k<perOld&&h0[li]<perOld;k++){if(h0[li]>k)continue;h0[li]++;if(li<lv){items.push({li,k,kind:'e',seq});have[li]++;}seq++;}}
-    if(lv>=3){const perNew=rec.n/lv;let seq=0;
-      for(let li=0;li<lv;li++)for(let k=have[li];k<perNew;k++)items.push({li,k,kind:'x',seq:seq++});}}
-  items.sort((x,y)=>x.li-y.li||x.k-y.k);
-  rec.plan={items,oldTotal:ypuOldTarget(rec),kept:items.filter(u=>u.kind!=='x').length};return rec.plan;}
+  if(rec.plan)return rec.plan;const lv=rec.lv,n=rec.n,items=[];
+  if(rec.fixed){for(let li=0;li<lv;li++){const c=Math.floor(n/lv)+(li<n%lv?1:0);for(let k=0;k<c;k++)items.push({li,k});}}
+  else if(lv<=2){for(let k=0;k<n;k++)items.push({li:0,k});}
+  else for(let li=0;li<lv;li++)for(let k=0;k<rec.per;k++)items.push({li,k});
+  rec.plan=items;return items;}
 function ypuUnitLabel(li,k,num,multi){return !multi&&!li?'G'+String(k+1).padStart(2,'0'):num;}
+function ypuMakeUnit(rec,gid,id,num,label,li){
+  const rb=ypuRnd(id+'|b');const u={id,num,label,li,level:ypuLevelName(li),beds:ypuFixBeds(id)||(rb<0.2?1:rb<0.75?2:3),block:gid,rec};
+  const rs=ypuRnd(id+'|s');u.code=rs<0.14?'S':rs<0.23?'L':rs<0.27?'M':rs<0.30?'V':rs<0.62?'R':'O';return u;}
+function ypuNumOf(rec,it,i,off,multi){return multi?String(off+i+1):String(it.li?it.li*100+it.k+1:it.k+1);}
 function ypuUnitsOf(rec,gid){
   const ck=rec.key+'|'+gid;if(YPU.units.has(ck))return YPU.units.get(ck);
-  const l=ypuComplex(rec);const multi=l.length>1;
-  let allN0=0,allOld=0,earlyOld=0,earlyNew=0;for(const r of l){allN0+=r.n0;allOld+=ypuPlan(r).oldTotal;}
-  let offO=0;for(const r of l){if(r===rec)break;offO+=r.n0;earlyOld+=ypuPlan(r).oldTotal-r.n0;earlyNew+=r.n-ypuPlan(r).kept;}
-  const out=[];
-  for(const it of ypuPlan(rec).items){
-    const num=multi?String(it.kind==='o'?offO+it.seq+1:it.kind==='e'?allN0+earlyOld+it.seq+1:allOld+earlyNew+it.seq+1):String(it.li?it.li*100+it.k+1:it.k+1);
-    const id=gid+(rec.split?'~'+rec.split:'')+'-u'+num;const rb=ypuRnd(id+'|b');
-    const u={id,num,label:ypuUnitLabel(it.li,it.k,num,multi),li:it.li,level:ypuLevelName(it.li),beds:ypuFixBeds(id)||(rb<0.2?1:rb<0.75?2:3),block:gid,rec};
-    const rs=ypuRnd(id+'|s');u.code=rs<0.14?'S':rs<0.23?'L':rs<0.27?'M':rs<0.30?'V':rs<0.62?'R':'O';
-    out.push(u);YPU.byId.set(id,u);}
+  const l=ypuComplex(rec);const multi=l.length>1;let off=0;for(const r of l){if(r===rec)break;off+=r.n;}
+  const out=ypuPlan(rec).map((it,i)=>{const num=ypuNumOf(rec,it,i,off,multi);const id=gid+(rec.split?'~'+rec.split:'')+'-u'+num;
+    const u=ypuMakeUnit(rec,gid,id,num,ypuUnitLabel(it.li,it.k,num,multi),it.li);YPU.byId.set(id,u);return u;});
   YPU.units.set(ck,out);return out;}
+/* A saved unit id the building no longer has (its building changed size): the player keeps that home, set in the same place as a unit that exists now. Its id, bedrooms and status stay its own. */
+function ypuLegacyUnit(rec,gid,id,num){
+  const us=ypuUnitsOf(rec,gid);if(!us.length)return null;const t=us[((parseInt(num,10)||1)-1)%us.length];
+  const u=ypuMakeUnit(rec,gid,id,t.num,t.label,t.li);YPU.byId.set(id,u);return u;}
 function ypuAptTarget(rec){return rec.n;}
 function ypuParse(id){const m=/^(ypb-[0-9a-f]+)(?:~([A-Z]+))?-u(\d+)$/.exec(String(id||''));return m?{gid:m[1],split:m[2]||'',num:m[3]}:null;}
 function ypUnitOf(id){
   if(!id)return null;id=String(id);const hit=YPU.byId.get(id);if(hit)return hit;
   const p=ypuParse(id);if(!p||!YPU.ready)return null;const rec=YPU.blocks.get(p.gid.slice(4,16)+(p.split?'#'+p.split:''));
-  if(!rec||rec.t!=='U')return null;ypuUnitsOf(rec,p.gid);return YPU.byId.get(id)||null;}
+  if(!rec||rec.t!=='U')return null;ypuUnitsOf(rec,p.gid);return YPU.byId.get(id)||ypuLegacyUnit(rec,p.gid,id,p.num);}
 function ypUnitBlockId(id){const u=ypUnitOf(id);return u?u.block:'';}
 function ypuBlockGeometry(rec,gid){if(rec.split&&YPU.sp[rec.key])return {type:'Polygon',coordinates:[YPU.sp[rec.key]]};try{const f=(window.__ygParts&&window.__ygParts.adopted.features||[]).find(x=>x.properties&&String(x.properties.gameId)===gid);if(f)return f.geometry;}catch(e){}return null;}
 function ypUnitBlockGeometry(id){const u=ypUnitOf(id);return u?ypuBlockGeometry(u.rec,u.block):null;}
@@ -240,12 +237,14 @@ const YPU_CSS=`
 `;
 /* ---------- Map: colour, split blocks, taps ---------- */
 /* One colour per property type, read by the building fill (overture-layer.js) and the rental and listing pins (map-preview.js). Townhouse and Villa share one colour. */
-const YP_TYPE_COLOURS={House:'#e07a2f',Unit:'#d6285c',Apartment:'#8e5bd1',Townhouse:'#2a9fd6',Villa:'#2a9fd6',Commercial:'#1f7a6b',Other:'#b8c0cc'};
+const YP_TYPE_COLOURS={House:'#e07a2f',Unit:'#d6285c',Apartment:'#8e5bd1',Townhouse:'#2a9fd6',Villa:'#2a9fd6',Commercial:'#1f7a6b',Land:'#b8c0cc'};
 /* Darker shade of each type colour, used for the building outline. */
-const YP_TYPE_OUTLINE_COLOURS={House:'#9c511b',Unit:'#931a3e',Apartment:'#5f3a8c',Townhouse:'#1c6a90',Villa:'#1c6a90',Commercial:'#145247',Other:'#7d8694'};
-function ypTypeColourExpr(prop,map){map=map||YP_TYPE_COLOURS;const e=['match',['get',prop]];Object.keys(map).forEach(k=>{if(k!=='Other')e.push(k,map[k]);});e.push(map.Other);return e;}
-/* The type name of one building, from its unit-block record (no record = House when it is a home, otherwise Other). */
-function ypuTypeKey(rec,tone,id){const ov=id&&typeof ypTypeOverride==='function'?ypTypeOverride(id):'';if(ov)return ov;if(!rec)return tone==='home'?'House':'Other';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
+const YP_TYPE_OUTLINE_COLOURS={House:'#9c511b',Unit:'#931a3e',Apartment:'#5f3a8c',Townhouse:'#1c6a90',Villa:'#1c6a90',Commercial:'#145247',Land:'#7d8694'};
+function ypTypeColourExpr(prop,map){map=map||YP_TYPE_COLOURS;const e=['match',['get',prop]];Object.keys(map).forEach(k=>{if(k!=='Land')e.push(k,map[k]);});e.push(map.Land);return e;}
+/* Source tones with no unit-block record that are Land (grey). Change to ['other'] to keep 'trade' as Commercial. */
+const YP_LAND_TONES=['other','trade'];
+/* The type name of one building, from its unit-block record (no record = House when it is a home, Land for the tones above, otherwise Commercial). */
+function ypuTypeKey(rec,tone,id){const ov=id&&typeof ypTypeOverride==='function'?ypTypeOverride(id):'';if(ov)return ov;if(!rec)return tone==='home'?'House':(!tone||YP_LAND_TONES.includes(tone))?'Land':'Commercial';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
 function ypUnitsDecorate(features){
   if(!YPU.ready)return features;const out=[];
   for(const f of features){const p=f&&f.properties;if(!p||!p.adopted||!p.gameId){out.push(f);continue;}
@@ -311,7 +310,7 @@ function ypuMount(){
   document.getElementById('ub-b-card')?.remove();
   const t=document.createElement('div');t.innerHTML=V.mode==='unit'?ypuUnitHtml():ypuListHtml();const sec=t.firstElementChild;feed.insertBefore(sec,feed.firstChild);feed.hidden=false;
   if(V.mode==='unit'){ypBuildingHeadOn(sec,V.unit);ypuCloseX(sec);}
-  if(V.mode==='list'){ypuCss();const p=ypBuildingPic(V.rec);const h=document.createElement('div');h.className='yp-bldg-head';h.dataset.pic=p.name;
+  if(V.mode==='list'){ypuCss();const p=ypBuildingPic(V.rec)||{name:'',src:''};const h=document.createElement('div');h.className='yp-bldg-head';h.dataset.pic=p.name;
     const img=document.createElement('img');img.src=p.src;img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);sec.insertBefore(h,sec.firstChild);ypuCloseX(sec);}
   ypuWire(sec);}
 /* Close cross on the picture, same button as the map unit popup and the house sale card. */
@@ -381,7 +380,7 @@ function ypuWire(sec){
 (function saleHook(){
   if(typeof ypOpenSaleDetail!=='function'){setTimeout(saleHook,50);return;}
   const open=ypOpenSaleDetail;ypOpenSaleDetail=function(feature){const r=open.apply(this,arguments);
-    try{const card=document.querySelector('#yp-sale-detail > .card');if(card){card.querySelectorAll('.yp-listing-media').forEach(m=>m.remove());ypBuildingHeadOn(card,feature);}}catch(e){console.warn('building picture',e);}
+    try{const card=document.querySelector('#yp-sale-detail > .card');if(card){card.querySelectorAll('.yp-listing-media').forEach(m=>m.remove());ypBuildingHeadOn(card,feature);ypLandCardWording(card,feature);}}catch(e){console.warn('building picture',e);}
     return r;};
 })();
 /* ---------- Drawn building pictures (card headers) ----------
@@ -405,47 +404,43 @@ function ypBuildingPicId(x){
   if(typeof x==='string')return x;
   if(typeof x==='object'){if(x.id&&x.rec)return String(x.id);const p=x.properties||x;const v=p.gameId||p.footprintId||p.id||x.id||(x.rec&&x.rec.key)||p.key||'';return String(v);}
   return '';}
-/* Photo for a unit block or apartment building, matched to its height and size: 1 or 2 levels = low units, 3 levels = walk-up, 4 to 6 = mid-rise block, 7 to 9 = taller glass building, 10 or more = tower. */
-function ypuBlockPicFile(kind,lv,n){
-  if(kind==='Apartment')return lv<=3?'walkup-3-level':lv<=6?'apartment-block-5-level':lv<=9?'coastal-glass-apartments':'high-rise-tower';
-  return lv>=2?'new-duplex-townhouse':n<=2?'old-brick-duplex':'villa-row';}
+/* The source tone of a property (home, other or trade), from the feature or the loaded map buildings. */
+function ypBuildingTone(x,id){
+  if(x&&typeof x==='object'){const p=x.properties||x;if(p.tone)return String(p.tone);}
+  const fs=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];const f=id&&fs.find(g=>g&&g.properties&&String(g.properties.gameId)===id);return f?String(f.properties.tone||''):'';}
+/* The building picture and type tag. Plain houses return null, so the card and the feed rows use the varied house photos (ypFeedHouseSrc). */
 function ypBuildingPic(x){
-  const rec=ypBuildingRecOf(x);let file='house',tag='House';
-  const ov=typeof ypTypeOverride==='function'?ypTypeOverride(ypBuildingPicId(x)):'';
+  const rec=ypBuildingRecOf(x);const id=ypBuildingPicId(x);let file='',tag='';
+  const ov=typeof ypTypeOverride==='function'?ypTypeOverride(id):'';
   if(ov){const lv=rec?rec.lv|0:0;
-    if(ov==='Unit')file=ypuBlockPicFile('Unit',Math.min(lv||1,2),rec?rec.n|0:1);
-    else if(ov==='Apartment')file=ypuBlockPicFile('Apartment',Math.max(3,lv),0);
+    if(ov==='House')return null;
+    if(ov==='Unit')file=ypuProfileFor(Math.min(lv||1,2),rec?rec.n|0:1).pic;
+    else if(ov==='Apartment')file=ypuProfileFor(Math.max(3,lv),rec?rec.n|0:0).pic;
     else if(ov==='Villa')file='villa-row';
     else if(ov==='Townhouse')file=rec&&(rec.n|0)>2?'villa-row':'new-duplex-townhouse';
     else if(ov==='Commercial')file='walkup-3-level';
-    else if(ypBuildingHousePrice(x)<1500000)file='house-suburban';
+    else if(ov==='Land')file='land';
+    else return null;
     return {src:'images/buildings/'+file+'.webp',tag:ov,type:rec?rec.t:'H',name:file};}
-  if(rec&&rec.t==='U'){file=ypuBlockPicFile(ypuKindLabel(rec),rec.lv|0,rec.n|0);tag=ypuKindLabel(rec);}
+  if(rec&&rec.t==='U'){file=ypuProfileFor(rec.lv,rec.n).pic;tag=ypuKindLabel(rec);}
   else if(rec&&ypuIsVilla(rec)){file='villa-row';tag='Villa';}
   else if(rec&&rec.t==='T'){file=(rec.n|0)<=2?'new-duplex-townhouse':'villa-row';tag='Townhouse';}
   else if(rec&&rec.t==='C'){file='walkup-3-level';tag='Commercial';}
-  else if(ypBuildingHousePrice(x)<1500000)file='house-suburban';
+  else if(rec){return null;}
+  else if(YP_LAND_TONES.includes(ypBuildingTone(x,id))&&ypuTypeKey(null,ypBuildingTone(x,id),id)==='Land'){file='land';tag='Land';}
+  else return null;
   return {src:'images/buildings/'+file+'.webp',tag,type:rec?rec.t:'H',name:file};}
-/* The price the house sale card shows (asking, agreed or the player's listed price), so the picture matches it.
-   Houses worth $1,500,000 or more keep the ocean picture; cheaper houses get the suburban picture. */
-function ypBuildingHousePrice(x){
-  try{
-    let id='';
-    if(typeof x==='string')id=x;else if(x&&typeof x==='object'){const p=x.properties||x;id=String(p.gameId||p.id||'');}
-    if(!id)return 0;
-    const rec=typeof ypBuyFor==='function'?ypBuyFor(id):null;const st=rec?rec.status:'open';
-    const agreed=['finance-choice','finance-pending','approved','contract','owned'].includes(st);
-    const item=(x&&typeof x==='object'&&x.type==='Feature')?x:{feature:x&&x.feature,id,geometry:x&&x.geometry};
-    let price=agreed?rec.agreed:(typeof ypListingSalePrice==='function'?ypListingSalePrice(id,item,rec):0);
-    const isInvestment=st==='owned'&&typeof ypIsInvestment==='function'&&ypIsInvestment(id);
-    const isResidence=st==='owned'&&rec&&rec.intent==='live'&&!isInvestment;
-    if(!isResidence&&typeof ypSaleDetailOverrides==='function'){const ov=ypSaleDetailOverrides(id,rec,st,price,[],[]);if(ov&&ov.price>0)price=ov.price;}
-    return +price||0;
-  }catch(e){return 0;}}
 function ypBuildingHead(x){
-  ypuCss();const p=ypBuildingPic(x);const h=document.createElement('div');h.className='yp-bldg-head';h.dataset.pic=p.name;
-  const img=document.createElement('img');img.src=p.src;img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);
-  const tag=document.createElement('span');tag.className='yp-bldg-tag';tag.textContent=p.tag;h.appendChild(tag);return h;}
+  ypuCss();const p=ypBuildingPic(x);const h=document.createElement('div');h.className='yp-bldg-head';
+  let img;if(p){h.dataset.pic=p.name;img=document.createElement('img');img.src=p.src;}
+  else{const id=ypBuildingPicId(x);const src=typeof ypFeedHouseSrc==='function'?ypFeedHouseSrc({id,footprintId:id,feature:x&&typeof x==='object'&&x.type==='Feature'?x:undefined,geometry:x&&x.geometry}):'';h.dataset.pic=src;img=typeof ypHouseImg==='function'?ypHouseImg(src,id):Object.assign(document.createElement('img'),{src});}
+  img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);
+  const tag=document.createElement('span');tag.className='yp-bldg-tag';tag.textContent=p?p.tag:'House';h.appendChild(tag);return h;}
+/* A Land card reads as Land: the Type row says Land, and the bedroom lines are hidden. */
+function ypLandCardWording(card,feature){
+  const p=ypBuildingPic(feature);if(!p||p.tag!=='Land')return;
+  card.querySelectorAll('.yp-beds').forEach(e=>e.remove());
+  card.querySelectorAll('.yp-facts > div').forEach(row=>{const dt=row.querySelector('dt');const lab=dt?dt.textContent.trim():'';if(lab==='Type'){const dd=row.querySelector('dd');if(dd)dd.textContent='Land';}else if(lab==='Bedrooms'||lab==='Bathrooms')row.remove();});}
 /* Puts the picture above the card's header and moves the header's own close button onto the picture. */
 function ypBuildingHeadOn(card,x){
   if(!card||card.querySelector(':scope > .yp-bldg-head'))return;
