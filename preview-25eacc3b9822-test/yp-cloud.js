@@ -48,7 +48,7 @@ function hasStoredSession(){try{return !!localStorage.getItem(AUTH_KEY);}catch(e
 /* ---------- signed-in state ---------- */
 /* Only the account itself is kept on the server (email and username). The time of the last sign-in is noted so the account looks active. No progress is sent. */
 function touchProfile(){if(!C.sb||!C.user)return;C.sb.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('user_id',C.user.id).then(function(){},function(){});}
-function signedIn(user){C.user=user;touchProfile();return Promise.resolve();}
+function signedIn(user){C.user=user;touchProfile();try{if(typeof ypMcSyncNow==='function')ypMcSyncNow();}catch(e){}return Promise.resolve();}
 function afterBoot(fn){if(document.readyState==='complete')setTimeout(fn,1500);else window.addEventListener('load',function(){setTimeout(fn,1500);});}
 if(!IN_FRAME&&!FRESH&&hasStoredSession())afterBoot(function(){client().then(function(sb){return sb.auth.getSession();}).then(function(s){var u=s&&s.data&&s.data.session&&s.data.session.user;if(u)return signedIn(u);}).catch(function(){});});
 

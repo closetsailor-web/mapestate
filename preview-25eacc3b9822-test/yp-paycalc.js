@@ -274,6 +274,8 @@
   const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5 9-10"/></svg>';
 
   let state = null;
+  /* host: the Money feed's Pay Calculator card body when it is the one being drawn; null for the popup. */
+  let host = null, cardState = null;
 
   function css() {
     if (document.getElementById('yp-paycalc-css')) return;
@@ -290,104 +292,104 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 #yp-paycalc .yp-pc-done{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 17px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;box-shadow:0 10px 22px rgba(184,65,10,.32)}
 #yp-paycalc .yp-pc-done:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px}
 #yp-paycalc #yp-paycalc-setpay{margin-top:0;margin-bottom:8px}
-#yp-paycalc .yp-pc-one{background:#f4f7fb;border:1px solid #dfe5ef;border-radius:18px;padding:10px;margin:0 0 8px}
-#yp-paycalc .yp-pc-top{display:grid;grid-template-columns:1.15fr .85fr;gap:8px;margin:0 0 8px}
-#yp-paycalc .yp-pc-field{margin:0 0 10px;min-width:0}
-#yp-paycalc .yp-pc-top .yp-pc-field{margin:0}
-#yp-paycalc .yp-pc-field label{display:block;font-size:13.5px;font-weight:700;margin:0 0 6px 2px;color:#14213d}
-#yp-paycalc .yp-pc-ctl{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;margin:0;padding:0 8px 0 10px;border:1.5px solid #dfe5ef;border-radius:16px;background:#fff;color:#14213d;font:650 12.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.2px;text-align:left;cursor:pointer;touch-action:manipulation}
-#yp-paycalc .yp-pc-ctl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#yp-paycalc .yp-pc-ctl svg{width:18px;height:18px;color:#5a6780;flex:none}
-#yp-paycalc .yp-pc-ctl.open{border-color:#1557c0;box-shadow:0 0 0 4px rgba(21,87,192,.15)}
-#yp-paycalc .yp-pc-ctl.open svg{transform:rotate(180deg);color:#1557c0}
-#yp-paycalc .yp-pc-hint{margin:-2px 2px 8px;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
-#yp-paycalc .yp-pc-toggle{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #dfe5ef;border-radius:16px;min-height:48px;padding:6px 10px 6px 14px;margin:0 0 8px;width:100%;text-align:left;cursor:pointer;color:#14213d;font:inherit}
-#yp-paycalc .yp-pc-toggle .copy{flex:1;min-width:0}
-#yp-paycalc .yp-pc-toggle strong{display:block;font-size:14.5px;font-weight:750}
-#yp-paycalc .yp-pc-toggle .sub{display:block;font-size:11.5px;color:#b8410a;font-weight:500;line-height:1.3;margin-top:1px}
-#yp-paycalc .yp-pc-sw{width:48px;height:28px;border-radius:999px;background:#cfd6e2;position:relative;flex:none}
-#yp-paycalc .yp-pc-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(11,37,69,.25);transition:left .15s ease}
-#yp-paycalc .yp-pc-toggle.on .yp-pc-sw{background:#1557c0}
-#yp-paycalc .yp-pc-toggle.on .yp-pc-sw i{left:23px}
-#yp-paycalc .yp-pc-exact{margin:0 0 10px}
-#yp-paycalc .yp-pc-payrow{display:grid;grid-template-columns:1fr 128px;gap:8px;align-items:end}
-#yp-paycalc .yp-pc-payrow .yp-pc-field{margin:0}
-#yp-paycalc .yp-pc-money{justify-content:flex-start;gap:0;padding-left:12px;background:#fff;min-height:46px}
-#yp-paycalc .yp-pc-money .cur{color:#5a6780;font-weight:700;flex:none;margin-right:2px}
-#yp-paycalc .yp-pc-money input{flex:1;min-width:0;border:0;background:transparent;font:750 16px/1.2 Inter,system-ui,sans-serif;color:#14213d;padding:0;margin:0;width:100%;font-variant-numeric:tabular-nums}
-#yp-paycalc .yp-pc-money input:focus{outline:none}
-#yp-paycalc .yp-pc-menu{margin-top:8px;background:#fff;border:1.5px solid #dfe5ef;border-radius:16px;box-shadow:0 14px 32px rgba(11,37,69,.18);padding:6px;list-style:none;max-height:240px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
-#yp-paycalc .yp-pc-menu::-webkit-scrollbar{display:none;width:0;height:0}
-#yp-paycalc .yp-pc-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;margin:0;padding:0 12px;border:0;border-radius:10px;background:transparent;font:650 15px Inter,system-ui,sans-serif;color:#14213d;text-align:left;cursor:pointer}
-#yp-paycalc .yp-pc-menu button.on{background:#eef4ff;color:#1557c0;font-weight:800}
-#yp-paycalc .yp-pc-menu button svg{width:18px;height:18px;color:#1557c0;flex:none}
-#yp-paycalc .yp-pc-hours{margin-top:12px}
-#yp-paycalc .yp-pc-hours .yp-pc-field{margin:0}
-#yp-paycalc .yp-pc-tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid #dfe5ef;border-radius:999px;padding:3px;margin:0 0 8px}
-#yp-paycalc .yp-pc-tabs button{appearance:none;-webkit-appearance:none;border:0;background:transparent;min-height:36px;border-radius:999px;font:750 13.5px Inter,system-ui,sans-serif;color:#5a6780;cursor:pointer}
-#yp-paycalc .yp-pc-tabs button.on{background:#0a3a8c;color:#fff}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-sum{display:grid;grid-template-columns:100px 1fr;gap:4px 10px;align-items:center}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-donut{width:100px;height:100px;display:block}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-lines{min-width:0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line + .yp-pc-line{border-top:1px solid #e3e9f2}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:13px;font-weight:600;min-width:0;line-height:1.25}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line.tax .amt,:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line.med .amt{color:#b8410a}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line.super .amt{color:#1557c0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:8px;padding-top:8px;border-top:1px solid #e3e9f2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .lbl,:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .amt{color:#0a3a8c;font-weight:800}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13.5px;line-height:1.25;min-width:0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .amt{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;margin:8px 0 0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend i{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#14213d;font-style:normal}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend i::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend .p{color:#1557c0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend .t{color:#b8410a}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend .m{color:#c46a28}
-#yp-paycalc .yp-pc-bandbox h3{margin:0 0 2px;font-size:13.5px;font-weight:750;color:#14213d}
-#yp-paycalc .yp-pc-band{position:relative;margin-top:6px;padding-top:26px}
-#yp-paycalc .yp-pc-you{position:absolute;top:0;transform:translateX(-50%);font-size:11px;font-weight:800;color:#b8410a;white-space:nowrap;letter-spacing:-.15px;line-height:1}
-#yp-paycalc .yp-pc-you::after{content:"";display:block;margin:3px auto 0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #b8410a}
-#yp-paycalc .yp-pc-track{display:flex;height:18px;border-radius:9px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(11,37,69,.08)}
-#yp-paycalc .yp-pc-track i{display:flex;align-items:center;justify-content:center;min-width:0;font-style:normal}
-#yp-paycalc .yp-pc-track i span{font-size:9px;font-weight:800;color:#fff;letter-spacing:.02em;text-shadow:0 1px 1px rgba(0,0,0,.25)}
-#yp-paycalc .yp-pc-track .b0{background:#c5d3ea;flex:18200}
-#yp-paycalc .yp-pc-track .b0 span{color:#1557c0;text-shadow:none}
-#yp-paycalc .yp-pc-track .b15{background:#7fa6e8;flex:26800}
-#yp-paycalc .yp-pc-track .b30{background:#1557c0;flex:90000}
-#yp-paycalc .yp-pc-track .b37{background:#0a3a8c;flex:55000}
-#yp-paycalc .yp-pc-track .b45{background:#0b2545;flex:30000}
-#yp-paycalc .yp-pc-ticks{position:relative;height:32px;margin-top:4px}
-#yp-paycalc .yp-pc-ticks span{position:absolute;transform:translateX(-50%);font-size:10px;font-weight:700;color:#5a6780;white-space:nowrap;letter-spacing:-.2px}
-#yp-paycalc .yp-pc-ticks span:nth-child(odd){top:0}
-#yp-paycalc .yp-pc-ticks span:nth-child(even){top:14px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-one{background:#f4f7fb;border:1px solid #dfe5ef;border-radius:18px;padding:10px;margin:0 0 8px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-top{display:grid;grid-template-columns:1.15fr .85fr;gap:8px;margin:0 0 8px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-field{margin:0 0 10px;min-width:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-top .yp-pc-field{margin:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-field label{display:block;font-size:13.5px;font-weight:700;margin:0 0 6px 2px;color:#14213d}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;margin:0;padding:0 8px 0 10px;border:1.5px solid #dfe5ef;border-radius:16px;background:#fff;color:#14213d;font:650 12.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.2px;text-align:left;cursor:pointer;touch-action:manipulation}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl svg{width:18px;height:18px;color:#5a6780;flex:none}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl.open{border-color:#1557c0;box-shadow:0 0 0 4px rgba(21,87,192,.15)}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl.open svg{transform:rotate(180deg);color:#1557c0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hint{margin:-2px 2px 8px;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #dfe5ef;border-radius:16px;min-height:48px;padding:6px 10px 6px 14px;margin:0 0 8px;width:100%;text-align:left;cursor:pointer;color:#14213d;font:inherit}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .copy{flex:1;min-width:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle strong{display:block;font-size:14.5px;font-weight:750}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub{display:block;font-size:11.5px;color:#b8410a;font-weight:500;line-height:1.3;margin-top:1px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-sw{width:48px;height:28px;border-radius:999px;background:#cfd6e2;position:relative;flex:none}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(11,37,69,.25);transition:left .15s ease}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle.on .yp-pc-sw{background:#1557c0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle.on .yp-pc-sw i{left:23px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-exact{margin:0 0 10px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-payrow{display:grid;grid-template-columns:1fr 128px;gap:8px;align-items:end}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-payrow .yp-pc-field{margin:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-money{justify-content:flex-start;gap:0;padding-left:12px;background:#fff;min-height:46px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-money .cur{color:#5a6780;font-weight:700;flex:none;margin-right:2px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-money input{flex:1;min-width:0;border:0;background:transparent;font:750 16px/1.2 Inter,system-ui,sans-serif;color:#14213d;padding:0;margin:0;width:100%;font-variant-numeric:tabular-nums}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-money input:focus{outline:none}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu{margin-top:8px;background:#fff;border:1.5px solid #dfe5ef;border-radius:16px;box-shadow:0 14px 32px rgba(11,37,69,.18);padding:6px;list-style:none;max-height:240px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu::-webkit-scrollbar{display:none;width:0;height:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;margin:0;padding:0 12px;border:0;border-radius:10px;background:transparent;font:650 15px Inter,system-ui,sans-serif;color:#14213d;text-align:left;cursor:pointer}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu button.on{background:#eef4ff;color:#1557c0;font-weight:800}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu button svg{width:18px;height:18px;color:#1557c0;flex:none}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours{margin-top:12px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours .yp-pc-field{margin:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid #dfe5ef;border-radius:999px;padding:3px;margin:0 0 8px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs button{appearance:none;-webkit-appearance:none;border:0;background:transparent;min-height:36px;border-radius:999px;font:750 13.5px Inter,system-ui,sans-serif;color:#5a6780;cursor:pointer}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs button.on{background:#0a3a8c;color:#fff}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-sum{display:grid;grid-template-columns:100px 1fr;gap:4px 10px;align-items:center}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-donut{width:100px;height:100px;display:block}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-lines{min-width:0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line + .yp-pc-line{border-top:1px solid #e3e9f2}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:13px;font-weight:600;min-width:0;line-height:1.25}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.tax .amt,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.med .amt{color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.super .amt{color:#1557c0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:8px;padding-top:8px;border-top:1px solid #e3e9f2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .lbl,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .amt{color:#0a3a8c;font-weight:800}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13.5px;line-height:1.25;min-width:0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .amt{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;margin:8px 0 0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend i{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#14213d;font-style:normal}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend i::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend .p{color:#1557c0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend .t{color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend .m{color:#c46a28}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-bandbox h3{margin:0 0 2px;font-size:13.5px;font-weight:750;color:#14213d}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-band{position:relative;margin-top:6px;padding-top:26px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-you{position:absolute;top:0;transform:translateX(-50%);font-size:11px;font-weight:800;color:#b8410a;white-space:nowrap;letter-spacing:-.15px;line-height:1}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-you::after{content:"";display:block;margin:3px auto 0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #b8410a}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track{display:flex;height:18px;border-radius:9px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(11,37,69,.08)}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track i{display:flex;align-items:center;justify-content:center;min-width:0;font-style:normal}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track i span{font-size:9px;font-weight:800;color:#fff;letter-spacing:.02em;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track .b0{background:#c5d3ea;flex:18200}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track .b0 span{color:#1557c0;text-shadow:none}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track .b15{background:#7fa6e8;flex:26800}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track .b30{background:#1557c0;flex:90000}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track .b37{background:#0a3a8c;flex:55000}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-track .b45{background:#0b2545;flex:30000}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks{position:relative;height:32px;margin-top:4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks span{position:absolute;transform:translateX(-50%);font-size:10px;font-weight:700;color:#5a6780;white-space:nowrap;letter-spacing:-.2px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks span:nth-child(odd){top:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks span:nth-child(even){top:14px}
 #yp-paycalc .yp-pc-footnote{margin:2px 2px 4px;font:500 12.5px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
-#yp-paycalc .yp-paycalc-link,button.yp-paycalc-link{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:8px 0 0;color:#0a3a8c;font:700 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-paycalc-link,button.yp-paycalc-link{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:8px 0 0;color:#0a3a8c;font:700 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline}
 
 /* Fit the whole card (header through Done) on an iPhone screen with no keyboard, including SE (667px). */
 @media (max-height: 900px){
-#yp-paycalc .yp-pc-one{padding:8px;margin:0 0 6px}
-#yp-paycalc .yp-pc-top{margin:0 0 6px;gap:6px}
-#yp-paycalc .yp-pc-field{margin:0 0 6px}
-#yp-paycalc .yp-pc-field label{margin:0 0 4px;font-size:12.5px}
-#yp-paycalc .yp-pc-ctl{min-height:40px}
-#yp-paycalc .yp-pc-hint{margin:0 2px 4px;font-size:12px;line-height:1.3}
-#yp-paycalc .yp-pc-toggle{min-height:42px;padding:4px 10px 4px 12px;margin:0 0 6px}
-#yp-paycalc .yp-pc-toggle strong{font-size:13.5px}
-#yp-paycalc .yp-pc-toggle .sub{font-size:11px}
-#yp-paycalc .yp-pc-exact{margin:0 0 6px}
-#yp-paycalc .yp-pc-hours{margin-top:6px}
-#yp-paycalc .yp-pc-hours .yp-pc-hint{margin:4px 2px 0}
-#yp-paycalc .yp-pc-tabs{margin:0 0 6px}
-#yp-paycalc .yp-pc-tabs button{min-height:32px;font-size:13px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-donut{width:76px;height:76px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-sum{grid-template-columns:76px 1fr;gap:2px 8px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line{padding:2px 0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0 0 2px;font-size:11.5px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:4px;padding-top:4px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend{margin:4px 0 0;gap:4px 10px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-one{padding:8px;margin:0 0 6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-top{margin:0 0 6px;gap:6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-field{margin:0 0 6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-field label{margin:0 0 4px;font-size:12.5px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl{min-height:40px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hint{margin:0 2px 4px;font-size:12px;line-height:1.3}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle{min-height:42px;padding:4px 10px 4px 12px;margin:0 0 6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle strong{font-size:13.5px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub{font-size:11px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-exact{margin:0 0 6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours{margin-top:6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours .yp-pc-hint{margin:4px 2px 0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs{margin:0 0 6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs button{min-height:32px;font-size:13px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-donut{width:76px;height:76px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-sum{grid-template-columns:76px 1fr;gap:2px 8px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line{padding:2px 0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0 0 2px;font-size:11.5px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:4px;padding-top:4px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend{margin:4px 0 0;gap:4px 10px}
 #yp-paycalc .yp-pc-footnote{margin:2px 2px 0;font-size:12px}
 #yp-paycalc .yp-pc-foot{padding:6px 0 0}
 #yp-paycalc .yp-pc-done{min-height:48px}
@@ -396,39 +398,39 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 @media (max-height: 720px){
 #yp-paycalc{padding:6px 10px 8px}
 #yp-paycalc .card,#yp-paycalc .yp-listing{padding:0 14px 6px;max-height:calc(100dvh - 14px)}
-#yp-paycalc .yp-pc-one{padding:6px;margin:0 0 4px}
-#yp-paycalc .yp-pc-top{margin:0 0 4px;gap:6px}
-#yp-paycalc .yp-pc-field{margin:0 0 4px}
-#yp-paycalc .yp-pc-field label{margin:0 0 2px;font-size:12px}
-#yp-paycalc .yp-pc-ctl,#yp-paycalc .yp-pc-money{min-height:36px}
-#yp-paycalc .yp-pc-hint{margin:0 2px 2px;font-size:11.5px;line-height:1.25}
-#yp-paycalc .yp-pc-toggle{min-height:38px;padding:3px 8px 3px 10px;margin:0 0 4px}
-#yp-paycalc .yp-pc-toggle .sub{font-size:10.5px;margin-top:0}
-#yp-paycalc .yp-pc-exact{margin:0 0 4px}
-#yp-paycalc .yp-pc-hours{margin-top:4px}
-#yp-paycalc .yp-pc-tabs{margin:0 0 4px;padding:2px}
-#yp-paycalc .yp-pc-tabs button{min-height:30px;font-size:12.5px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-donut{width:58px;height:58px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-sum{grid-template-columns:58px 1fr;gap:0 8px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line{padding:1px 0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:12.5px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0;font-size:11px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:2px;padding-top:2px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take .amt{font-size:14px}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-legend{display:none}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-one{padding:6px;margin:0 0 4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-top{margin:0 0 4px;gap:6px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-field{margin:0 0 4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-field label{margin:0 0 2px;font-size:12px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl,:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-money{min-height:36px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hint{margin:0 2px 2px;font-size:11.5px;line-height:1.25}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle{min-height:38px;padding:3px 8px 3px 10px;margin:0 0 4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub{font-size:10.5px;margin-top:0}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-exact{margin:0 0 4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours{margin-top:4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs{margin:0 0 4px;padding:2px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs button{min-height:30px;font-size:12.5px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-donut{width:58px;height:58px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-sum{grid-template-columns:58px 1fr;gap:0 8px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line{padding:1px 0}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:12.5px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0;font-size:11px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:2px;padding-top:2px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .amt{font-size:14px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-legend{display:none}
 #yp-paycalc .yp-pc-footnote{margin:2px 0 0;font-size:11px;line-height:1.25}
 #yp-paycalc .yp-pc-foot{padding:4px 0 0}
 #yp-paycalc .yp-pc-done,#yp-paycalc #yp-paycalc-setpay{min-height:44px}
 #yp-paycalc #yp-paycalc-setpay{margin-bottom:4px}
 #yp-paycalc .yp-card-head{min-height:40px!important;height:40px!important;margin:0 -14px 0!important;width:calc(100% + 28px)!important}
 #yp-paycalc .yp-pc-body{padding:0}
-#yp-paycalc .yp-pc-one{padding:4px;margin:0 0 2px}
-#yp-paycalc .yp-pc-toggle .sub{line-height:1.2}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-one{padding:4px;margin:0 0 2px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub{line-height:1.2}
 #yp-paycalc .yp-pc-footnote{font-size:10.5px;line-height:1.2;margin:0}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0;line-height:1.2}
-:is(#yp-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:1px;padding-top:1px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:0;line-height:1.2}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:1px;padding-top:1px}
 #yp-paycalc .card,#yp-paycalc .yp-listing{padding-bottom:0}
 #yp-paycalc{padding-bottom:4px}
 #yp-paycalc .yp-pc-foot{padding-top:2px}
@@ -437,7 +439,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 
 /* Money feed Your Week: the Pay Calculator summary box (same grey panel as .yp-pc-one) around the shared summary block. */
 .yp-pc-embed.yp-rw-box{display:block;background:#f4f7fb;border:1px solid #dfe5ef;border-radius:18px;padding:10px;margin:0}
-:is(#yp-paycalc, .yp-pc-embed).yp-rw-box .yp-pc-take .amt{font-size:18px}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed).yp-rw-box .yp-pc-take .amt{font-size:18px}
 /* Money feed Edit Salary: the mock-up's live take-home preview box. */
 #yp-money-income .yp-inc-preview{margin:4px 0 12px;padding:10px 12px;border-radius:12px;background:#f4f7fb;border:1px solid #dfe5ef;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#3d4a63}
 #yp-money-income .yp-inc-preview b{font-weight:700;color:#1e40af}
@@ -695,7 +697,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
   }
 
   function paint() {
-    const body = document.getElementById('yp-pc-body');
+    const body = host || document.getElementById('yp-pc-body');
     if (!body || !state) return;
     const r = resultOf();
     const sl = sliceOf(r) || { gross: 0, incomeTax: 0, medicareLevy: 0, employerSuper: 0, takeHome: 0 };
@@ -805,7 +807,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     set('yp-pc-tax', fmtMoney(sl.incomeTax));
     set('yp-pc-med', fmtMoney(sl.medicareLevy));
     set('yp-pc-take', fmtMoney(sl.takeHome));
-    const wrap = document.querySelector(':is(#yp-paycalc, .yp-pc-embed) .yp-pc-donutwrap');
+    const wrap = host ? host.querySelector('.yp-pc-donutwrap') : document.querySelector(':is(#yp-paycalc, .yp-pc-embed) .yp-pc-donutwrap');
     if (wrap) wrap.innerHTML = donutSvg(r);
     const hh = document.getElementById('yp-pc-hours-hint');
     if (hh && r) hh.textContent = 'Full-time is 38 hours. That is ' + fmtMoney(state.includesSuper ? r.package : r.yearlyGross, true) + ' a year.';
@@ -861,6 +863,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 
   function ypPayCalcOpen() {
     css();
+    host = null;
     if (typeof ypExclusive === 'function') ypExclusive('yp-paycalc');
     if (typeof ypUseHome === 'function') ypUseHome();
     document.getElementById('yp-paycalc')?.remove();
@@ -923,6 +926,24 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
   }
 
 
+  /* Money feed: the same Pay Calculator in its own section. Keeps its own choices while the feed redraws. */
+  function ypPayCalcCard() {
+    css();
+    const card = typeof ypFeedCardShell === 'function' ? ypFeedCardShell('yp-money-paycalc', 'Pay Calculator') : document.createElement('section');
+    card.id = 'yp-money-paycalc';
+    const body = document.createElement('div');
+    body.className = 'yp-pc-body';
+    card.appendChild(body);
+    if (!cardState) cardState = { band: playerBand(), freq: playerFreq(), exact: false, includesSuper: false, period: 'annually', amount: '', hours: 38, tab: 'summary', openMenu: null };
+    const use = () => { state = cardState; host = body; };
+    use();
+    paint();
+    body.addEventListener('focusin', use);
+    body.addEventListener('input', use, true);
+    body.addEventListener('click', ev => { use(); onClick(ev); });
+    return card;
+  }
+
   function ypPayCalcBandIndex(yearlyGross) {
     const g = Math.max(0, +yearlyGross || 0);
     if (typeof bandOf === 'function') return bandOf(g);
@@ -968,6 +989,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
   root.ypPayCalcOpen = ypPayCalcOpen;
   root.ypOpenPayCalc = ypPayCalcOpen;
   root.ypPayCalcClose = shut;
+  root.ypPayCalcCard = ypPayCalcCard;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', css);
   else css();
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

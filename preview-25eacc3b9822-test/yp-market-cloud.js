@@ -113,7 +113,8 @@ function advertCard(l){var id=String(l.parcel_id);var mine=!!l.owner_id&&l.owner
 function advertCards(list){var frag=document.createDocumentFragment();['sale','rent','room'].forEach(function(k){list.filter(function(l){return l.kind===k;}).forEach(function(l){frag.appendChild(advertCard(l));});});return frag;}
 function advertsCard(){if(live()&&ADS.length&&typeof ypActivityCard==='function')return advertCards(ADS);
   var card=typeof ypFeedCardShell==='function'?ypFeedCardShell('yp-home-adverts','Player Adverts'):document.createElement('section');
-  var p=document.createElement('p');p.className='yp-feed-note';p.id='yp-home-adverts-note';p.textContent=!live()?'Sign in to see homes other players are advertising.':'No player adverts yet.';card.appendChild(p);return card;}
+  var p=document.createElement('p');p.className='yp-feed-note';p.id='yp-home-adverts-note';p.textContent=!live()?'Sign in to see homes other players are advertising.':'No player adverts yet.';card.appendChild(p);
+  if(!live()&&typeof ypFeedLink==='function'&&typeof ypCloudOpen==='function')card.appendChild(ypFeedLink('Sign In','yp-home-adverts-signin',function(){if(typeof ypOpenRelogin==='function')ypOpenRelogin();else ypCloudOpen();}));return card;}
 // Listings: the same advert cards for the open tab, under the tabs. They replace the empty note.
 function listingsAdverts(){var panel=document.getElementById('yp-listings');if(!panel||!live()||typeof ypListingsState!=='function'||typeof ypActivityCard!=='function')return;var kind=ypListingsState().tab;
   var list=ADS.filter(function(l){return l.kind===kind;});if(!list.length)return;var empty=document.getElementById('yp-listings-empty');if(empty)empty.remove();
@@ -144,6 +145,8 @@ function sync(){if(!live())return Promise.resolve(false);if(busy){if(!again)agai
   busy=runSync().then(function(r){busy=null;return r;});return busy;}
 setInterval(sync,SYNC_MS);
 setTimeout(sync,4000);
+/* Run straight away when the saved sign-in comes back, so the feed never shows the signed-out note to a signed-in player. */
+window.ypMcSyncNow=function(){var feed=document.getElementById('yp-feed');if(feed)delete feed.dataset.key;if(typeof ypSyncFeed==='function')try{ypSyncFeed();}catch(e){}return sync();};
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync();});
 window.addEventListener('online',sync);
 
