@@ -105,7 +105,7 @@ function adsChanged(){var key=JSON.stringify([ADS.map(function(a){return a.id+':
 function priceText(l){return money(l.price)+(l.kind==='sale'?'':' a week');}
 // Each advert is the same picture card as the top of the Simulation tab and the Listings results.
 function advertCard(l){var id=String(l.parcel_id);var mine=!!l.owner_id&&l.owner_id===me();var beds=typeof ypHomeBeds==='function'?ypHomeBeds(id,{}):0;
-  var item={tone:'deal',kind:l.kind==='sale'?'sale':'rental',tag:KIND_TITLE[l.kind]||'Player Advert',id:id,
+  var item={tone:'deal',kind:l.kind==='sale'?'sale':'rental',tag:(l.kind==='room'?'Room Share Available':KIND_TITLE[l.kind])||'Player Advert',id:id,
     suburb:typeof ypPropPlace==='function'?ypPropPlace(id):'',bedsText:typeof ypHomeBedsText==='function'?ypHomeBedsText(beds):'',
     priceText:priceText(l),useText:mine?'Your Advert':'From '+(l.owner_name||'A player'),weekText:!mine&&MY_APPS[l.id]?(l.kind==='sale'?'Offer Sent':'Applied'):'',
     open:function(){if(mine){if(typeof ypOpenProperty==='function')ypOpenProperty(id,{});}else openAdvert(l);}};
@@ -119,9 +119,20 @@ function advertsCard(){if(live()&&ADS.length&&typeof ypActivityCard==='function'
 function listingsAdverts(){var panel=document.getElementById('yp-listings');if(!panel||!live()||typeof ypListingsState!=='function'||typeof ypActivityCard!=='function')return;var kind=ypListingsState().tab;
   var list=ADS.filter(function(l){return l.kind===kind;});if(!list.length)return;var empty=document.getElementById('yp-listings-empty');if(empty)empty.remove();
   var frag=advertCards(list);var seg=panel.querySelector('.yp-listings-seg');var after=seg&&seg.closest('section');if(after&&after.nextSibling)panel.insertBefore(frag,after.nextSibling);else panel.appendChild(frag);}
+// Room Share adverts: how many rooms are free and who lives in the house now, in the same orange heading and grey box style as the feed.
+function advertLiving(card,l){var id=String(l.parcel_id);var beds=typeof ypHomeBeds==='function'?(+ypHomeBeds(id,{})||0):0;
+  var box=document.createElement('div');box.id='yp-advert-living';card.appendChild(box);
+  var section=function(title,rows){var h=document.createElement('h3');h.className='yp-own-head-label';h.textContent=title;
+    var list=document.createElement('div');list.className='yp-own-list';var art=document.createElement('article');art.className='yp-own-card';art.style.cursor='default';
+    var dl=document.createElement('dl');dl.className='yp-own-figs';rows.forEach(function(r){var f=document.createElement('div');f.className='yp-own-fig';var dt=document.createElement('dt');dt.textContent=r[0];var dd=document.createElement('dd');dd.textContent=r[1];f.append(dt,dd);dl.appendChild(f);});
+    art.appendChild(dl);list.appendChild(art);box.append(h,list);};
+  rpc('advert_living',{p_parcel:id}).then(function(d){var people=d&&Array.isArray(d.people)?d.people:null;if(!people)return;
+    if(beds>0)section('Rooms',[['Bedrooms',String(beds)],['Rooms Taken',String(Math.min(beds,people.length))],['Rooms Available',String(Math.max(0,beds-people.length))]]);
+    section('Current Living Arrangements',people.length?people.map(function(p){return [p.role||'Living Here',p.name||'A player'];}):[['No one lives here yet','']]);});}
 function openAdvert(l){if(typeof ypMarketPanel!=='function')return;var ui=ypMarketPanel('yp-player-advert',KIND_TITLE[l.kind],'Player Advert');
   if(typeof ypPropertyLink==='function'){var pl=document.createElement('p');pl.className='yp-status';pl.appendChild(ypPropertyLink(l.parcel_id));ui.card.appendChild(pl);}
-  ypMarketFlow(ui.card,[{label:l.kind==='sale'?'Price':'Weekly Rent',value:priceText(l)},l.bond?{label:'Bond',value:money(l.bond)}:null,{label:'Advertised By',value:l.owner_name||'A player'}]);
+  ypMarketFlow(ui.card,[{label:l.kind==='sale'?'Price':'Weekly Rent',value:priceText(l)},l.bond?{label:'Bond',value:money(l.bond)}:null]);
+  if(l.kind==='room')advertLiving(ui.card,l);
   var status=ypMarketText(ui.card,'','yp-status');status.id='yp-player-advert-status';
   var done=function(r,okText){status.textContent=r.ok?okText:(r.why||'That did not go through.');if(r.ok){MY_APPS[l.id]=1;ADS_KEY='';adsChanged();}};
   if(MY_APPS[l.id]){status.textContent=l.kind==='sale'?'Your offer has been sent.':'Your application has been sent.';}
