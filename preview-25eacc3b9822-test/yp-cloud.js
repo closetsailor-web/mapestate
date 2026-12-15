@@ -103,7 +103,7 @@ window.ypCloudNewPass=function(){var p=(document.getElementById('ypc-newpass')||
 (function(){var h=location.hash||'';if(IN_FRAME||!/type=recovery|error_code=/.test(h))return;var q=new URLSearchParams(h.replace(/^#/,'')),at=q.get('access_token'),rt=q.get('refresh_token');try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
  afterBoot(function(){if(!at||!rt)return openNewPassword('That reset link has expired. Go to Log In, tap Forgot Password, and ask for a new one.');
   client().then(function(sb){return sb.auth.setSession({access_token:at,refresh_token:rt});}).then(function(r){if(r.error)throw r.error;openNewPassword();}).catch(function(){openNewPassword('That reset link did not work. Go to Log In, tap Forgot Password, and ask for a new one.');});});})();
-window.ypCloudSignOut=function(){var done=function(){C.user=null;openAccount();};
+window.ypCloudSignOut=function(){var done=function(){C.user=null;try{UI.close();}catch(e){}if(typeof ypOpenRelogin==='function')ypOpenRelogin();else openAccount();};
  C.sb.auth.signOut({scope:'local'}).then(done,done);};
 window.ypCloudDelete=function(){if(!confirm('Delete your account for good? The progress on this device stays.'))return;if(!confirm('Are you sure? This cannot be undone.'))return;msg('Deleting...');
  C.sb.rpc('delete_my_account').then(function(r){if(r.error)throw r.error;C.user=null;try{localStorage.removeItem(AUTH_KEY);}catch(e){}C.sb=null;}).then(function(){openAccount();msg('Your account is deleted.');}).catch(function(e){msg(nice(e));});};
