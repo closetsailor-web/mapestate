@@ -109,7 +109,7 @@ function advertCard(l){var id=String(l.parcel_id);var mine=!!l.owner_id&&l.owner
     suburb:typeof ypPropPlace==='function'?ypPropPlace(id):'',bedsText:typeof ypHomeBedsText==='function'?ypHomeBedsText(beds):'',
     priceText:priceText(l),useText:mine?'Your Advert':'From '+(l.owner_name||'A player'),weekText:!mine&&MY_APPS[l.id]?(l.kind==='sale'?'Offer Sent':'Applied'):'',
     open:function(){if(mine){if(typeof ypOpenProperty==='function')ypOpenProperty(id,{});}else openAdvert(l);}};
-  var card=ypActivityCard(item);card.id='yp-advert-'+l.id;card.classList.add('yp-player-advert');return card;}
+  var card=ypActivityCard(item);card.id='yp-advert-'+l.id;card.classList.add('yp-player-advert');var tg=card.querySelector('.yp-activity-tag');if(tg)tg.classList.add('yp-ad-'+l.kind);return card;}
 function advertCards(list){var frag=document.createDocumentFragment();['sale','rent','room'].forEach(function(k){list.filter(function(l){return l.kind===k;}).forEach(function(l){frag.appendChild(advertCard(l));});});return frag;}
 function advertsCard(){if(live()&&ADS.length&&typeof ypActivityCard==='function')return advertCards(ADS);
   var card=typeof ypFeedCardShell==='function'?ypFeedCardShell('yp-home-adverts','Player Adverts'):document.createElement('section');
