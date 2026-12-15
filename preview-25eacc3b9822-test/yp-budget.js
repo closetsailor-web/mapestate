@@ -1973,17 +1973,18 @@ function ypSheetFollowKeyboard(sh){
 }
 window.ypSheetFollowKeyboard = ypSheetFollowKeyboard;
 
-/* Centre/full-height game sheets (Real Life income editor etc.): keep the tapped field and its label above the on-screen keyboard.
-   The sheet body scrolls; while the keyboard is up it gets extra bottom padding so the last fields can still be lifted into view. */
+/* Centre/full-height sheets (Real Life income editor etc.) and the Home, Money, Career feeds and Listings: keep the tapped field and its label above the on-screen keyboard.
+   The sheet body or feed scrolls; while the keyboard is up it gets extra bottom padding so the last fields can still be lifted into view. */
 (function(){
   var vv = window.visualViewport;
   if(!vv || window.__ypKbBodyScroll) return;
   window.__ypKbBodyScroll = 1;
+  var KB_SCROLLERS = '#sheetBody,#yp-feed,#yp-listings';
   function isField(el){ return el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type||''); }
   function kbUp(){ return (window.innerHeight - (vv.offsetTop + vv.height)) > 40; }
   function reveal(el){
     try{
-      var sb = el && el.closest && el.closest('#sheetBody');
+      var sb = el && el.closest && el.closest(KB_SCROLLERS);
       if(!sb) return;
       var visTop = vv.offsetTop, visBottom = vv.offsetTop + vv.height;
       var sr = sb.getBoundingClientRect();
@@ -1998,11 +1999,10 @@ window.ypSheetFollowKeyboard = ypSheetFollowKeyboard;
     }catch(e){}
   }
   function clearPad(){
-    var sb = bEl('sheetBody');
-    if(sb && sb.style.paddingBottom) sb.style.paddingBottom = '';
+    document.querySelectorAll(KB_SCROLLERS).forEach(function(sb){ if(sb.style.paddingBottom) sb.style.paddingBottom = ''; });
   }
   document.addEventListener('focusin', function(e){
-    if(!isField(e.target) || !e.target.closest('#sheetBody')) return;
+    if(!isField(e.target) || !e.target.closest(KB_SCROLLERS)) return;
     var el = e.target;
     [60, 300, 650].forEach(function(ms){ setTimeout(function(){ if(document.activeElement === el && kbUp()) reveal(el); }, ms); });
   });

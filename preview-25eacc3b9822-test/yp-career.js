@@ -438,10 +438,20 @@ function ypCareerHeldFeedRows(list,plural,id,kind){
   css();
   var L=LISTS[kind];
   var wrap=el('div');wrap.id=id;
-  if(feedEdit&&(!L||!career()[feedEdit.key]||!career()[feedEdit.key].some(function(t){return t.id===feedEdit.id;})))feedEdit=null;
+  if(feedEdit&&!feedEdit.add&&(!L||!career()[feedEdit.key]||!career()[feedEdit.key].some(function(t){return t.id===feedEdit.id;})))feedEdit=null;
+  /* Add A Ticket / Add A Licence: a blue link under the rows drops the same shared form, empty. */
+  function addLink(){
+    if(!L)return;
+    var adding=!!(feedEdit&&feedEdit.add&&feedEdit.key===L.key);
+    if(adding){var af=heldEditForm(L,null,{idp:L.idp+'-feed-add',id:L.idp+'-feed-add-form',host:document.body,closeOnSave:true,onDone:function(){feedEdit=null;refreshHeldFeed();}});wrap.appendChild(af);
+      setTimeout(function(){if(af.isConnected&&af.scrollIntoView)af.scrollIntoView({block:'nearest'});},0);return;}
+    var go=function(){feedEdit={add:true,key:L.key};refreshHeldFeed();};
+    wrap.appendChild(typeof ypFeedLink==='function'?ypFeedLink('Add A '+L.one,L.idp+'-feed-add',go):(function(){var a=el('a','yp-link','Add A '+L.one);a.href='#';a.id=L.idp+'-feed-add';a.addEventListener('click',function(e){e.preventDefault();go();});return a;})());
+  }
   if(!list.length){
     if(typeof ypCareerNote==='function')wrap.appendChild(ypCareerNote('No '+plural+' added yet.'));
     else wrap.appendChild(el('p','yp-feed-note','No '+plural+' added yet.'));
+    addLink();
     return wrap;
   }
   list.forEach(function(t){
@@ -463,6 +473,7 @@ function ypCareerHeldFeedRows(list,plural,id,kind){
       setTimeout(function(){if(f.isConnected&&f.scrollIntoView)f.scrollIntoView({block:'nearest'});},0);
     }
   });
+  addLink();
   return wrap;
 }
 function heldSection(sec,L){

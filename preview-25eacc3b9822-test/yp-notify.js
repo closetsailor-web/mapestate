@@ -692,7 +692,7 @@ function ypBillsRealList(){
 }
 function ypBillsGameList(){return ypBillsList().filter(ypBillsIsGame);}
 function ypBillsGet(id){const s=ypBillsStore();return s&&s.items[id]||null;}
-function ypBillsSave(){if(typeof save==='function')save();ypBillsRefreshOpen();ypNotifySync();if(typeof ypSyncFeed==='function')ypSyncFeed();if(typeof hud==='function')hud();}
+function ypBillsSave(){if(typeof save==='function')save();ypBillsRefreshOpen();ypNotifySync();{const feed=document.getElementById('yp-feed');if(feed)delete feed.dataset.key;}if(typeof ypSyncFeed==='function')ypSyncFeed();if(typeof hud==='function')hud();}
 
 function ypBillsDueLabel(it){
   if(ypBillParseDate(it&&it.dueDate))return 'Next Due Date: '+(ypBillDateLabel(it.dueDate)||it.dueDate);
