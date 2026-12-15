@@ -1727,7 +1727,7 @@ function ypOpenBills(){
   const lead=document.createElement('p');
   lead.className='yp-bills-lead';
   lead.id='yp-bills-lead';
-  lead.textContent='Set the next due date and how often it repeats for each Budget item, or add a bill the game does not list.';
+  lead.textContent='Set the next due date and how often it repeats for each Budget item, or add a bill the simulation does not list.';
   card.appendChild(lead);
   const list=document.createElement('div');
   list.className='yp-bills-list';

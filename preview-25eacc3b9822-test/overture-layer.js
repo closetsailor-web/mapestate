@@ -303,7 +303,7 @@
       const kicker = document.createElement('p');
       kicker.className = 'yp-kicker';
       kicker.textContent = 'Not saleable';
-      title.textContent = 'No game id';
+      title.textContent = 'No property ID';
       head.appendChild(kicker);
     }
     head.appendChild(title);
@@ -317,15 +317,15 @@
       amt.textContent = money.format(props.estimate);
       const per = document.createElement('span');
       per.className = 'yp-per';
-      per.textContent = ' Game estimate';
+      per.textContent = ' Estimate';
       price.append(amt, per);
       card.appendChild(price);
       if(typeof ypFitPriceRow==='function')ypFitPriceRow(price);
     } else {
-      line(card, 'yp-place', 'No game estimate');
+      line(card, 'yp-place', 'No estimate');
     }
-    line(card, 'yp-place', props.adopted ? 'A game player owns this property.' : 'This overlap is held out. It cannot be listed.');
-    line(card, 'yp-status', 'A game price is not a real valuation. Only a player who owns a home can list a rental or a room share.');
+    line(card, 'yp-place', props.adopted ? 'A player owns this property.' : 'This overlap is held out. It cannot be listed.');
+    line(card, 'yp-status', 'Prices are estimates, not a real valuation. Only a player who owns a home can list a rental or a room share.');
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'hwx';

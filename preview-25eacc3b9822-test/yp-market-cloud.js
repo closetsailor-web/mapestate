@@ -95,7 +95,7 @@ function serverHomeless(){if(!live())return false;var o=st();return o.living==='
 var ADS=[],MY_APPS={},ADS_KEY='';
 var KIND_TITLE={sale:'For Sale',rent:'For Rent',room:'Room Share'};
 function refreshAdverts(){var c=sb(),uid=me();if(!c||!uid||!online()){if(ADS.length){ADS=[];adsChanged();}return Promise.resolve(null);}
-  return Promise.all([rows(c.from('market_listings').select('id,parcel_id,kind,slot,price,bond,owner_name,created_at').eq('status','open').neq('owner_id',uid).order('created_at',{ascending:false}).limit(60)),
+  return Promise.all([rows(c.from('market_listings').select('id,parcel_id,kind,slot,price,bond,owner_id,owner_name,created_at').eq('status','open').order('created_at',{ascending:false}).limit(60)),
     rows(c.from('market_applications').select('listing_id').eq('applicant_id',uid).eq('status','pending')),
     rows(c.from('market_offers').select('listing_id').eq('buyer_id',uid).in('status',['pending','accepted']))]).then(function(r){if(!r[0])return null;
     ADS=r[0];MY_APPS={};(r[1]||[]).concat(r[2]||[]).forEach(function(a){MY_APPS[a.listing_id]=1;});adsChanged();return ADS;});}
@@ -104,11 +104,11 @@ function adsChanged(){var key=JSON.stringify([ADS.map(function(a){return a.id+':
   if(document.getElementById('yp-listings')&&typeof ypRenderListingsScreen==='function')try{ypRenderListingsScreen();}catch(e){}}
 function priceText(l){return money(l.price)+(l.kind==='sale'?'':' a week');}
 // Each advert is the same picture card as the top of the Simulation tab and the Listings results.
-function advertCard(l){var id=String(l.parcel_id);var beds=typeof ypHomeBeds==='function'?ypHomeBeds(id,{}):0;
+function advertCard(l){var id=String(l.parcel_id);var mine=!!l.owner_id&&l.owner_id===me();var beds=typeof ypHomeBeds==='function'?ypHomeBeds(id,{}):0;
   var item={tone:'deal',kind:l.kind==='sale'?'sale':'rental',tag:KIND_TITLE[l.kind]||'Player Advert',id:id,
     suburb:typeof ypPropPlace==='function'?ypPropPlace(id):'',bedsText:typeof ypHomeBedsText==='function'?ypHomeBedsText(beds):'',
-    priceText:priceText(l),useText:'From '+(l.owner_name||'A player'),weekText:MY_APPS[l.id]?(l.kind==='sale'?'Offer Sent':'Applied'):'',
-    open:function(){openAdvert(l);}};
+    priceText:priceText(l),useText:mine?'Your Advert':'From '+(l.owner_name||'A player'),weekText:!mine&&MY_APPS[l.id]?(l.kind==='sale'?'Offer Sent':'Applied'):'',
+    open:function(){if(mine){if(typeof ypOpenProperty==='function')ypOpenProperty(id,{});}else openAdvert(l);}};
   var card=ypActivityCard(item);card.id='yp-advert-'+l.id;card.classList.add('yp-player-advert');return card;}
 function advertCards(list){var frag=document.createDocumentFragment();['sale','rent','room'].forEach(function(k){list.filter(function(l){return l.kind===k;}).forEach(function(l){frag.appendChild(advertCard(l));});});return frag;}
 function advertsCard(){if(live()&&ADS.length&&typeof ypActivityCard==='function')return advertCards(ADS);

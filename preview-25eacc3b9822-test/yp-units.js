@@ -453,7 +453,7 @@ function ypBuildingHead(x){
 function ypLandCardWording(card,feature){
   const p=ypBuildingPic(feature);if(!p||p.tag!=='Land')return;
   card.querySelectorAll('.yp-beds').forEach(e=>e.remove());
-  card.querySelectorAll('.yp-facts > div').forEach(row=>{const dt=row.querySelector('dt');const lab=dt?dt.textContent.trim():'';if(lab==='Type'){const dd=row.querySelector('dd');if(dd)dd.textContent='Land';}else if(lab==='Bedrooms'||lab==='Bathrooms')row.remove();});}
+  card.querySelectorAll('.yp-facts > div').forEach(row=>{const lab=row.dataset.fact||'';if(lab==='Type'){const dd=row.querySelector('dd');if(dd)dd.textContent='Land';}else if(lab==='Bedrooms'||lab==='Bathrooms')row.remove();});}
 /* Puts the picture above the card's header and moves the header's own close button onto the picture. */
 function ypBuildingHeadOn(card,x){
   if(!card||card.querySelector(':scope > .yp-bldg-head'))return;
