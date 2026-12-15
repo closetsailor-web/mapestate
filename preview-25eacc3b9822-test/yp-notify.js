@@ -1028,11 +1028,11 @@ function ypBillsInjectCss(){
 #yp-bills,#yp-process-bills,#yp-bill-due,#yp-notify-ask,#yp-cant-pay{position:fixed;top:0;left:0;right:0;width:100%;height:100dvh;max-height:100dvh;z-index:48;display:flex;align-items:center;justify-content:center;overflow:hidden;overscroll-behavior:none;touch-action:pan-y;padding:148px 16px 148px;box-sizing:border-box;background:rgba(11,37,69,.28)}
 #yp-bill-due,#yp-notify-ask,#yp-cant-pay{z-index:54;padding:148px 16px 148px}
 html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,html.yp-home #yp-notify-ask,html.yp-home #yp-cant-pay{background:rgba(11,37,69,.28)}
-#yp-bills .card,#yp-process-bills .card,#yp-bill-due .card,#yp-notify-ask .card .card,#yp-cant-pay .card{background:#fff;border-radius:24px;width:min(440px,100%);max-width:440px;padding:0 22px 20px;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.35);color:#14213d}
-#yp-bills .yp-listing,#yp-process-bills .yp-listing,#yp-bill-due .yp-listing,#yp-notify-ask .yp-listing .yp-listing,#yp-cant-pay .yp-listing{text-align:left;max-height:calc(100dvh - 256px);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
-#yp-bills .hwb,#yp-bill-due .hwb,#yp-notify-ask .hwb .hwb,#yp-cant-pay .hwb{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#yp-bills .hwx,#yp-bill-due .hwx,#yp-notify-ask .hwx .hwx,#yp-cant-pay .hwx{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:8px;border:2px solid #0a3a8c;border-radius:999px;background:#fff;color:#0a3a8c;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#yp-bills .yp-close,#yp-process-bills .yp-close,#yp-bill-due .yp-close,#yp-notify-ask .yp-close .yp-close,#yp-cant-pay .yp-close{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#5a6780;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+#yp-bills .card,#yp-process-bills .card,#yp-bill-due .card,#yp-notify-ask .card,#yp-cant-pay .card{background:#fff;border-radius:24px;width:min(440px,100%);max-width:440px;padding:0 22px 20px;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.35);color:#14213d}
+#yp-bills .yp-listing,#yp-process-bills .yp-listing,#yp-bill-due .yp-listing,#yp-notify-ask .yp-listing,#yp-cant-pay .yp-listing{text-align:left;max-height:calc(100dvh - 256px);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+#yp-bills .hwb,#yp-bill-due .hwb,#yp-notify-ask .hwb,#yp-cant-pay .hwb{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#yp-bills .hwx,#yp-bill-due .hwx,#yp-notify-ask .hwx,#yp-cant-pay .hwx{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:8px;border:2px solid #0a3a8c;border-radius:999px;background:#fff;color:#0a3a8c;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#yp-bills .yp-close,#yp-process-bills .yp-close,#yp-bill-due .yp-close,#yp-notify-ask .yp-close,#yp-cant-pay .yp-close{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#5a6780;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
 #yp-bills .yp-bills-lead,#yp-bill-due .yp-bills-lead,#yp-notify-ask .yp-bills-lead{margin:0 0 14px;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#3d4a63}
 #yp-bills .yp-bills-empty{margin:8px 0 16px;font:500 15px/1.45 Inter,system-ui,sans-serif;color:#5a6780}
 #yp-bills .yp-bills-sec{margin:18px 0 8px;font:800 16px/1.3 Inter,system-ui,sans-serif;color:#0b2545}
@@ -1121,6 +1121,13 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 .yp-pay-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:8px}
 .yp-pay-tick{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;justify-self:center;width:20px;height:20px;margin:0;border:1.5px solid #aeb8c9;border-radius:6px;background:#fff;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;pointer-events:none}
 :is(.yp-pay-row,.yp-week-bill-row)[aria-pressed="true"] .yp-pay-tick{background:#2e7d32;border-color:#2e7d32}
+#yp-feed-week-bills .yp-week-bill-row[aria-pressed="false"] .yp-pay-tick{background:#b8410a;border-color:#b8410a}
+#yp-notify-ask .yp-pay-ask-name{margin:0 0 10px;font:600 15px/1.35 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left}
+#yp-notify-ask .yp-pay-ask-money{display:flex;align-items:center;margin:0 0 22px;padding:0 14px;min-height:48px;border:1px solid #dfe5ef;border-radius:16px;background:#f4f7fb}
+#yp-notify-ask .yp-pay-ask-money .cur{margin-right:6px;flex:none;color:#5a6780;font:400 16px Inter,system-ui,sans-serif}
+#yp-notify-ask .yp-pay-ask-money input{flex:1;min-width:0;height:46px;margin:0;padding:0;border:0;background:transparent;color:#14213d;font:600 16px Inter,system-ui,sans-serif;outline:none}
+#yp-feed-week-bills .yp-week-bill-amtstack{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#yp-feed-week-bills .yp-week-bill-carry{margin:0;font:400 11px/1.3 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
 .yp-pay-name{min-width:0;margin:0;text-align:left;overflow-wrap:anywhere}
 .yp-pay-meta{display:contents}
 .yp-pay-when{font:500 13.5px/1.35 Inter,system-ui,sans-serif;color:#5a6780;white-space:nowrap}
@@ -1268,32 +1275,194 @@ function ypProcessMarkAllBtn(){
 }
 /* This Week bill row: the Home row (ypWeekBillRow) with a Paid tick at the end; tapping the row ticks it, same as the Process Bills sheet. */
 function ypFeedWeekTickRow(it,i){
-  const amt=typeof ypBillWeekAmountText==='function'?ypBillWeekAmountText(it):'';
+  const amt=typeof ypNotifyMoney==='function'?ypNotifyMoney(it.weekAmount):ypBillWeekAmountText(it);
   const row=ypWeekBillRow(it,amt);
   row.id='yp-process-week-'+i;
   row.dataset.id=it.id;
   row.dataset.date=it.occDate||it.showDate||'';
   const on=!!it.paid;
-  const name=String(it.name||'Bill').split(' · ')[0];
+  const name=String(it.name||'Bill').split(' \u00b7 ')[0];
   row.setAttribute('aria-pressed',on?'true':'false');
   row.setAttribute('aria-label',(on?'Paid, ':'Not paid, ')+name);
+  const carry=ypBillsCarryText(it);
+  if(carry){
+    const note=document.createElement('span');
+    note.className='yp-week-bill-carry';
+    note.textContent=carry;
+    const pill=row.querySelector('.yp-week-bill-amt');
+    const stack=document.createElement('span');
+    stack.className='yp-week-bill-amtstack';
+    pill.replaceWith(stack);
+    stack.append(pill,note);
+  }
   const box=document.createElement('span');
   box.className='yp-pay-tick';
   box.setAttribute('aria-hidden','true');
-  box.textContent=on?'\u2713':'';
+  box.textContent=on?'\u2713':'\u2715';
   row.appendChild(box);
   row.addEventListener('click',e=>{
     e.preventDefault();
-    if(on){ypBillsMarkPaid(it.id,it.occDate||it.showDate,false);return;}
-    ypProcessBillsAsk(ypProcessPaidQuestion([it]),()=>ypBillsMarkPaid(it.id,it.occDate||it.showDate,true));
+    if(on){ypBillsMarkWeek(it,false);return;}
+    ypBillsPayAsk(it);
   });
   return row;
+}
+/* Week bills with carry-over. Each bill keeps its paid history per occurrence in G.bills.paid (key id|date), as before.
+   A bill with no due date gets one entry per week, keyed by that week's Sunday, the same key its This Week tick already used.
+   A week counts from Monday to Sunday and rolls over at midnight Sunday night, Brisbane time. */
+function ypBillsWeekShift(iso,weeks){
+  const ms=Date.parse(iso+'T12:00:00+10:00');
+  return Number.isFinite(ms)?ypBrisbaneYmd(ms+weeks*7*86400000):'';
+}
+function ypBillsWeekStartOf(iso){
+  const ms=Date.parse(iso+'T12:00:00+10:00');
+  const b=Number.isFinite(ms)?ypBrisbaneWeekBounds(ms):null;
+  return b?b.start:'';
+}
+/* Every date this bill falls due, from its first tracked date up to the end of this week. */
+function ypBillsDueDates(it,from,to){
+  if(!it||ypBillsIsGame(it)||!ypBillParseDate(it.dueDate))return [];
+  const freq=YP_BILL_FREQ[it.freq]?it.freq:'month';
+  const dueDay=ypBillDueDay(it.dueDate,it.dueDay);
+  const since=ypBillParseDate(it.since)?it.since:'';
+  const out=[];const seen=new Set();
+  const add=iso=>{if(!ypBillParseDate(iso)||seen.has(iso))return;if(iso<from||(since&&iso<since)||iso>to)return;seen.add(iso);out.push(iso);};
+  [it.dueDate,it.lastDueDate].forEach(seed=>{
+    if(!ypBillParseDate(seed))return;
+    add(seed);
+    let iso=seed,guard=0;
+    while(iso&&guard++<400){const prev=ypBillShiftPeriod(iso,freq,dueDay,-1);if(!prev||prev>=iso||prev<from||(since&&prev<since))break;add(prev);iso=prev;}
+    iso=seed;guard=0;
+    while(iso&&guard++<400){const next=ypBillAddPeriod(iso,freq,dueDay);if(!next||next<=iso||next>to)break;add(next);iso=next;}
+  });
+  return out.sort();
+}
+/* One row per real-life bill for This Week: paid or not, plus any earlier weeks not paid.
+   row.paid is true only when nothing is owed. row.weekAmount is what is owed (or what was paid this week). */
+function ypBillsWeekRows(){
+  ypBillsEnsure();
+  const cur=ypBrisbaneWeekBounds(Date.now());
+  if(!cur)return [];
+  const track=ypBillsTrackFrom()||cur.start;
+  const rows=[];
+  ypBillsRealList().forEach(it=>{
+    const amt=Math.max(0,Math.round(+it.amount||0));
+    const since=ypBillParseDate(it.since)?it.since:track;
+    const from=since>track?since:track;
+    let slots=[];
+    if(ypBillParseDate(it.dueDate)){
+      slots=ypBillsDueDates(it,from,cur.end).map(iso=>({iso,week:ypBillsWeekStartOf(iso)}));
+    }else{
+      if(!(amt>0))return;
+      /* No due date: one entry per repeat. Weekly bills get one per week; fortnightly one per fortnight;
+         monthly, quarterly, six-monthly and yearly bills get one per calendar period. An entry is keyed by the
+         Sunday that ends it (the same key the This Week tick already used), and counts as paid if any week in it was ticked. */
+      const freq=YP_BILL_FREQ[it.freq]?it.freq:'week';
+      const sunOf=ws=>{const n=ypBillsWeekShift(ws,1);return n?ypBrisbaneYmd(Date.parse(n+'T12:00:00+10:00')-86400000):'';};
+      const periodOf=iso=>{
+        const y=iso.slice(0,4),m=+iso.slice(5,7);
+        if(freq==='month')return y+'-'+iso.slice(5,7);
+        if(freq==='quarter')return y+'-Q'+Math.floor((m-1)/3);
+        if(freq==='sixmonths')return y+'-H'+(m<=6?1:2);
+        if(freq==='year')return y;
+        return '';
+      };
+      const step=freq==='fortnight'?2:1;
+      let ws=ypBillsWeekStartOf(from)||cur.start,guard=0;
+      if(step===2){const back=Math.round((Date.parse(cur.start+'T12:00:00+10:00')-Date.parse(ws+'T12:00:00+10:00'))/(7*86400000));if(back%2)ws=ypBillsWeekShift(ws,-1);}
+      const weeks=[];
+      while(ws&&ws<=cur.start&&guard++<400){weeks.push(ws);const n=ypBillsWeekShift(ws,step);if(!n||n<=ws)break;ws=n;}
+      if(step===1&&freq!=='week'&&periodOf(cur.start)){
+        const groups=[];
+        weeks.forEach(w=>{const k=periodOf(w);const g=groups[groups.length-1];if(g&&g.k===k)g.ws.push(w);else groups.push({k,ws:[w]});});
+        groups.forEach(g=>{
+          const last=g.ws[g.ws.length-1];
+          const inThis=g.ws.indexOf(cur.start)>=0;
+          slots.push({iso:sunOf(last),week:inThis?cur.start:last,noDue:true,paidIsos:g.ws.map(sunOf),weeks:g.ws.length});
+        });
+      }else{
+        weeks.forEach(w=>{
+          const span=[];for(let i=0;i<step;i++)span.push(ypBillsWeekShift(w,i));
+          const inThis=span.indexOf(cur.start)>=0;
+          slots.push({iso:sunOf(span[span.length-1]),week:inThis?cur.start:w,noDue:true,paidIsos:span.map(sunOf),weeks:step});
+        });
+      }
+      slots=slots.filter(x=>x.iso);
+    }
+    if(!slots.length)return;
+    const thisWeek=slots.filter(x=>x.week===cur.start);
+    const earlier=slots.filter(x=>x.week&&x.week<cur.start);
+    /* Old ticked entries count as paid in full for their date. New payments are stored as amounts in G.bills.pays. */
+    const isPaid=x=>(x.paidIsos||[x.iso]).some(iso=>ypBillsIsPaid(it.id,iso));
+    const dueEarlier=amt*earlier.length,dueThis=amt*thisWeek.length;
+    const ticked=slots.filter(isPaid).length*amt;
+    const pays=ypBillsPaysFor(it.id);
+    const paidAll=ticked+pays.reduce((t,p)=>t+(+p.amount||0),0);
+    const left=dueEarlier+dueThis-paidAll;
+    const paid=left<=0;
+    if(!thisWeek.length&&paid)return;
+    const paidThisWeek=pays.filter(p=>p.paidDate&&p.paidDate>=cur.start).reduce((t,p)=>t+(+p.amount||0),0)
+      +slots.filter(x=>isPaid(x)&&(x.paidIsos||[x.iso]).some(iso=>{const info=ypBillsPaidInfo(it.id,iso);return !!(info&&info.paidDate&&info.paidDate>=cur.start);})).length*amt;
+    const last=thisWeek.length?thisWeek[thisWeek.length-1]:slots[slots.length-1];
+    const row=Object.assign({},it,{occDate:last.iso,showDate:last.iso,thisWeekDate:last.iso,paid:paid,overdue:false,
+      weekDates:slots.reduce((a,x)=>a.concat(x.paidIsos||[x.iso]),[]),owedDates:slots.filter(x=>!isPaid(x)).map(x=>x.iso),
+      weekAmount:paid?(paidThisWeek>0?paidThisWeek:dueThis):left,owedNow:Math.max(0,left),
+      overdueAmount:paid?0:Math.max(0,dueEarlier-paidAll)});
+    if(last.noDue)row.noDue=true;
+    rows.push(row);
+  });
+  rows.sort((a,b)=>String(a.occDate||'').localeCompare(String(b.occDate||''))||String(a.name||'').localeCompare(String(b.name||'')));
+  return rows;
+}
+/* Payments by amount, per bill: G.bills.pays[id] = [{paidDate, amount}]. Owed = everything due up to this week - ticked entries (paid in full) - payments. */
+function ypBillsPaysFor(id){
+  const st=ypBillsStore();if(!st||!id)return [];
+  const all=st.pays&&typeof st.pays==='object'?st.pays[id]:null;
+  return Array.isArray(all)?all.filter(p=>p&&+p.amount>0):[];
+}
+function ypBillsAddPay(row,amount){
+  const st=ypBillsStore();if(!st||!row||!row.id)return;
+  amount=Math.round((+amount||0)*100)/100;
+  if(!(amount>0))return;
+  if(!st.pays||typeof st.pays!=='object')st.pays={};
+  if(!Array.isArray(st.pays[row.id]))st.pays[row.id]=[];
+  st.pays[row.id].push({paidDate:ypBrisbaneYmd(Date.now()),amount});
+  const it=st.items[row.id];
+  if(it&&ypBillParseDate(it.dueDate)&&amount>=(+row.owedNow||0)&&(row.owedDates||[]).indexOf(it.dueDate)>=0){
+    const iso=it.dueDate;
+    const freq=YP_BILL_FREQ[it.freq]?it.freq:'month';
+    const next=ypBillAddPeriod(iso,freq,ypBillDueDay(iso,it.dueDay));
+    if(next&&next>iso){it.lastDueDate=iso;it.dueDate=next;}
+  }
+  ypBillsSave();
+}
+/* Untick takes back what was paid this week: this week's payments, this week's ticked dates and any earlier dates ticked this week. */
+function ypBillsMarkWeek(row,on){
+  const store=ypBillsStore();if(!store||!row||!row.id||on!==false)return;
+  const paid=ypBillsPaidMap();if(!paid)return;
+  const cur=ypBrisbaneWeekBounds(Date.now());
+  (row.weekDates||[]).forEach(iso=>{
+    const key=ypBillsPaidKey(row.id,iso);
+    const info=paid[key];
+    if(!info)return;
+    if(ypBillsWeekStartOf(iso)===cur.start||(info.paidDate&&info.paidDate>=cur.start))delete paid[key];
+  });
+  if(store.pays&&Array.isArray(store.pays[row.id])){
+    store.pays[row.id]=store.pays[row.id].filter(p=>!(p&&p.paidDate&&p.paidDate>=cur.start));
+    if(!store.pays[row.id].length)delete store.pays[row.id];
+  }
+  ypBillsSave();
+}
+function ypBillsCarryText(row){
+  const owed=row&&+row.overdueAmount||0;
+  if(!(owed>0))return '';
+  return 'Overdue '+(typeof ypNotifyMoney==='function'?ypNotifyMoney(owed):'$'+Math.round(owed).toLocaleString());
 }
 /* This Week bill list for the Money feed's This Week section: orange sub-title over the Home Your Week bill rows, each with a Paid tick (ypFeedWeekTickRow). */
 function ypBillsFeedWeekList(){
   ypBillsInjectCss();
   ypBillsEnsure();
-  const week=ypBillsThisWeekOccurrences();
+  const week=ypBillsWeekRows();
   const wrap=document.createElement('div');
   wrap.id='yp-feed-week-bills';
   const h=document.createElement('div');
@@ -1394,6 +1563,51 @@ function ypProcessBillsAsk(copy,onYes){
   card.append(q,foot);
   panel.appendChild(card);
   document.body.appendChild(panel);
+  return panel;
+}
+/* Pay popup: the Process Bills question sheet with a money field filled with the full amount owed. */
+function ypBillsPayAsk(row){
+  if(typeof ypBillsInjectCss==='function')ypBillsInjectCss();
+  const old=document.getElementById('yp-notify-ask');if(old)old.remove();
+  const panel=document.createElement('div');
+  panel.id='yp-notify-ask';
+  panel.dataset.kind='pay-amount';
+  panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-labelledby','yp-notify-ask-title');
+  const card=document.createElement('div');
+  card.className='card yp-listing';
+  const shut=()=>panel.remove();
+  if(typeof ypCardHeader==='function')card.appendChild(ypCardHeader({title:'Process Bills',titleId:'yp-notify-ask-title',id:'yp-notify-ask-x',onClose:shut}));
+  else{const h=document.createElement('h2');h.id='yp-notify-ask-title';h.textContent='Process Bills';card.appendChild(h);}
+  const q=document.createElement('p');
+  q.className='yp-approval';
+  q.id='yp-notify-ask-copy';
+  q.textContent='How Much Did You Pay?';
+  const name=document.createElement('p');
+  name.className='yp-pay-ask-name';
+  name.textContent=ypProcessPaidName(row);
+  const money=document.createElement('div');
+  money.className='yp-pay-ask-money';
+  const cur=document.createElement('span');cur.className='cur';cur.textContent='$';
+  const input=document.createElement('input');
+  input.type='text';input.inputMode='decimal';input.autocomplete='off';input.id='yp-pay-ask-amt';
+  input.setAttribute('aria-label','Amount Paid');
+  const owed=Math.max(0,+row.owedNow||0);
+  input.value=String(Math.round(owed*100)/100);
+  money.append(cur,input);
+  const foot=document.createElement('div');
+  foot.className='yp-step-foot';
+  const yes=document.createElement('button');
+  yes.type='button';yes.className='hwb';yes.id='yp-notify-ask-yes';yes.textContent='Pay';
+  yes.addEventListener('click',()=>{const v=parseFloat(String(input.value).replace(/[^0-9.]/g,''));shut();if(v>0)ypBillsAddPay(row,v);});
+  const no=document.createElement('button');
+  no.type='button';no.className='hwx';no.id='yp-notify-ask-no';no.textContent='Cancel';
+  no.addEventListener('click',shut);
+  foot.append(yes,no);
+  card.append(q,name,money,foot);
+  panel.appendChild(card);
+  document.body.appendChild(panel);
+  input.focus({preventScroll:true});input.select();
   return panel;
 }
 function ypProcessTickRow(it,kind,i){
@@ -1993,6 +2207,7 @@ function ypBillsClearPaid(id){
   if(!paid||!id)return;
   const prefix=String(id)+'|';
   Object.keys(paid).forEach(k=>{if(k===String(id)||k.indexOf(prefix)===0)delete paid[k];});
+  const st=ypBillsStore();if(st&&st.pays&&typeof st.pays==='object')delete st.pays[id];
 }
 function ypBillsClearNotify(it){
   if(!it||!it.id)return;

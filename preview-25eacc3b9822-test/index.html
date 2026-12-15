@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates300";
+window.YP_BUILD="dates301";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1559,26 +1559,18 @@ html.yp-home #yp-dot-sheet,html.yp-menu-open #yp-dot-sheet,body.sheetopen #yp-do
 .yp-listings-offer{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#0a3a8c;cursor:pointer;text-align:right}
 #yp-feed .yp-listings-offer{min-height:0}
 .yp-week-bills-list{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bills-lab{grid-column:1/-1;margin:12px 0 8px;color:#5a6780;font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-#yp-real-week #yp-real-bills,#yp-real-week #yp-real-incoming{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;color:#14213d}
-#yp-real-week #yp-real-bills .yp-week-pending-btn,#yp-real-week #yp-real-incoming .yp-week-pending-btn{align-self:flex-start;color:#5a6780;text-align:left;white-space:normal}
-#yp-real-week #yp-real-bills .yp-week-pending-btn{align-self:flex-end;text-align:right;font-weight:400}
-:is(#yp-real-week,#yp-feed-week-pay) .yp-week-bill-meta.yp-week-bill-in .yp-week-bill-amt{color:#0a3a8c}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bills-list{align-items:stretch;gap:10px;width:100%}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-row{appearance:none;-webkit-appearance:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:6px}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-name{grid-column:2;grid-row:1;min-width:0;margin:0;font:400 16px/1.3 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left;overflow-wrap:anywhere;word-break:break-word}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-meta{display:contents}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-row .yp-feed-ico{grid-column:1;grid-row:1/3}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-when{grid-column:2;grid-row:2;margin:0;font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
-:is(#yp-real-week,#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-amt{grid-column:3;grid-row:1/3;margin:0;padding:5px 11px;border-radius:999px;background:var(--card2);font:500 14px/1.2 Inter,system-ui,sans-serif;color:#3d4a63;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bills-lab{grid-column:1/-1;margin:12px 0 8px;color:#5a6780;font:500 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#yp-feed-week-pay .yp-week-bill-meta.yp-week-bill-in .yp-week-bill-amt{color:#0a3a8c}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bills-list{align-items:stretch;gap:10px;width:100%}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-row{appearance:none;-webkit-appearance:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-row:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:6px}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-name{grid-column:2;grid-row:1;min-width:0;margin:0;font:400 16px/1.3 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left;overflow-wrap:anywhere;word-break:break-word}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-meta{display:contents}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-row .yp-feed-ico{grid-column:1;grid-row:1/3}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-when{grid-column:2;grid-row:2;margin:0;font:400 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
+:is(#yp-feed-week-bills,#yp-feed-week-pay) .yp-week-bill-amt{grid-column:3;grid-row:1/3;margin:0;padding:5px 11px;border-radius:999px;background:var(--card2);font:500 14px/1.2 Inter,system-ui,sans-serif;color:#3d4a63;font-variant-numeric:tabular-nums;white-space:nowrap}
 :is(#yp-feed-week-bills,#yp-feed-week-pay)>.yp-week-bills-lab{margin:20px 0 16px}#yp-feed-week-bills .yp-week-bill-row{grid-template-columns:auto minmax(0,1fr) auto auto}#yp-feed-week-bills .yp-week-bill-row .yp-pay-tick{grid-column:4;grid-row:1/3}
-#yp-real-week .yp-week-bill-meta.yp-week-bill-overdue .yp-week-bill-when,
-#yp-real-week .yp-week-bill-meta.yp-week-bill-overdue .yp-week-bill-amt{color:#b8410a}
-#yp-real-week .yp-week-overdue-row .yp-week-bill-name{color:#b8410a}
-#yp-real-week .yp-week-bill-links{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0 0}#yp-real-week .yp-week-process{appearance:none;-webkit-appearance:none;display:inline-block;flex:0 1 auto;margin:0;padding:8px 0;border:0;background:transparent;color:#1a5fd6;font:700 14px/1.4 Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer;touch-action:manipulation;text-align:left;white-space:nowrap}#yp-real-week .yp-week-process#yp-real-edit-bills{text-align:right}
-#yp-real-week .yp-week-process:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:6px}
-#yp-game-week,#yp-real-week{box-sizing:border-box}
+#yp-game-week{box-sizing:border-box}
 
 .yp-week-pending-btn:focus-visible{outline:3px solid #0a3a8c;outline-offset:2px;border-radius:6px}
 .yp-offer-kind{font:500 11px/1.35 Inter,system-ui,sans-serif;color:#5a6780}
@@ -1817,9 +1809,9 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Game paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-config.js?v=dates300"></script>
-<script src="yp-budget.js?v=dates300"></script>
-<script src="yp-cloud.js?v=dates300"></script>
+<script src="yp-config.js?v=dates301"></script>
+<script src="yp-budget.js?v=dates301"></script>
+<script src="yp-cloud.js?v=dates301"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -2363,26 +2355,15 @@ function weekTick(){const ypApplyCash=!!(typeof G!=='undefined'&&G&&(G.homeChose
     if(p.loan>0){const intr=p.loan*(p.io?CFG.rateIO:CFG.rateIP)/52,rep=p.io?intr:Math.min(p.repay,p.loan+intr);p.loan=Math.max(0,p.loan+intr-rep);ypOperatingCash(-rep,'expense');G._rep=(G._rep||0)+rep;}
     ypOperatingCash(-holdWk(id),'expense');G._hold=(G._hold||0)+holdWk(id);if(p.prot)ypOperatingCash(-protFee(p.prot),'expense');
     if(lot(id).type!=='vacant'&&!(d&&d.stage!=='done')&&Math.random()<.025){const c=Math.round(v*.005*(.3+Math.random()*1.4)/10)*10,ev=['Hot water system replaced','Storm damage to gutters','Termite treatment','Plumbing call-out','Air-con service','Fence repair','Smoke alarm check'][Math.floor(Math.random()*7)];G.cash-=c;log('🔧 '+ev+' — '+pname(id),-c);toast('🔧 '+ev+': '+fmt(c));}
-    if(p.status==='leased'&&!(d&&d.stage!=='done')&&Math.random()<.03){const rv=RIVALS[Math.floor(Math.random()*3)],off=Math.round(v*(.85+Math.random()*.6)/1000)*1000;
-      if(off>=protOf(id)){const net=off-p.loan;G.cash+=net;rivalTake(cityOf(id),rv.id,id,0);log(`⚡ ${rv.name} paid your protection price ${fmt(off)} for ${pname(id)}`,net);notify('sold','⚡ '+rv.name+' met your protection price — sold '+pname(id)+' for '+fmt(off),id);delete cp[id];G.offers=G.offers.filter(o=>o.id!==id);redraw(id);continue;}
-      G.offers=G.offers.filter(o=>o.id!==id);G.offers.push({id,from:rv.id,amt:off,exp:w+2});notify('offer','📨 '+rv.name+' offered '+fmt(off)+' for '+pname(id)+' — see Profile',id);}
     if((p.status==='listed'||p.status==='auction')&&Math.random()<.22)notify('interest',`${1+Math.floor(Math.random()*4)} buyers inspected ${pname(id)}${p.status==='auction'?' ahead of the auction':''}`,id,true);
-    if(p.status==='listed'&&Math.random()<listChance(p.ask,v)){saleAgreed(id,p.ask,'private treaty, NPC buyer at your price');notify('sold','🏷️ An NPC buyer accepted your price for '+pname(id),id);}
     if(p.status==='auction'&&w>=p.aucWk)runAuction(id);
     if(p.status==='sold'&&w>=p.saleSettle){settleSale(id);continue;}
     if(p.postOffer&&w>p.postOffer.exp)delete p.postOffer;}
   G.offers=G.offers.filter(o=>o.exp>=w&&propOf(o.id));
-  for(const[cid,c]of Object.entries(CS))rivalWeek(cid,c);
   if(G.cash<-50000)forcedSale();else if(G.cash<0&&!G.warned){G.warned=1;toast('⚠️ Cash negative — open Portfolio to sell at market value');}if(G.cash>=0)G.warned=0;if(typeof window!=='undefined')window.__ypWeekBudgetCash=0;}
-/* SAMPLE AI rivals: same STARTING_CASH, same rules — 80% LVR loans at the investor rate, net rent after costs */
+/* Old computer rivals: kept only so offers already saved on a phone can still be answered. */
 function rivalTake(cid,rid,id,loan){const rs=CS[cid].rivals[rid];rs.plots.push(id);rs.loan[id]=loan;}
 function rivalDrop(cid,id){for(const r of RIVALS){const rs=CS[cid].rivals[r.id];if(rs.plots.includes(id)){rs.plots=rs.plots.filter(x=>x!==id);const L=rs.loan[id]||0;delete rs.loan[id];return{rs,L};}}return null;}
-function rivalWeek(cid,c){const g=GEN[cid];RIVALS.forEach(rv=>{const rs=c.rivals[rv.id];
-  for(const i of rs.plots){const L=rs.loan[i]||0,rep=repayWk(L);rs.cash+=weeklyRent(i)*(1-mgmt(i))-holdWk(i);if(L>0){rs.loan[i]=Math.max(0,L+L*CFG.rateIP/52-rep);rs.cash-=rep;}}
-  if(rs.cash<0&&rs.plots.length){const i=rs.plots[0],r=rivalDrop(cid,i);rs.cash+=value(i)*(1-CFG.commission)-r.L;redraw(i);}
-  if(Math.random()<.12&&rs.plots.length<30)for(let t=0;t<12;t++){const l=g.lots[Math.floor(Math.random()*g.lots.length)];
-    if(lotOpen(l.id)&&!ownerOf(l.id)&&l.type!=='vacant'&&(g.parcels||g.lots.filter(x=>lotOpen(x.id)&&!ownerOf(x.id)).length>5)){const q=quote(openPrice(l.id),.9);if(rs.cash>q.cash+5000&&weeklyRent(l.id)*(1-mgmt(l.id))-holdWk(l.id)-q.repay>-600){rs.cash-=q.cash;rivalTake(cid,rv.id,l.id,q.loan);if(G.tried[l.id]!=null||(G.counter||{})[l.id]||Object.keys(CS[cid].props).some(k=>segOf(lot(k))===segOf(l)))notify('outbid',`${rv.name} bought ${pname(l.id)}${G.tried[l.id]!=null||(G.counter||{})[l.id]?', a lot you made an offer on':' on your street'}`,l.id,true);redraw(l.id);break;}}}});}
-const rivalNW=r=>Object.values(CS).reduce((a,c)=>{const rs=c.rivals[r.id];return a+rs.cash+rs.plots.reduce((b,i)=>b+value(i)-(rs.loan[i]||0),0);},0)-(Object.keys(CS).length-1)*STARTING_CASH;
 /* ======================= DEVELOPMENT ======================= */
 function devOptions(id){const l=lot(id),P=P_(id),site=siteM2(l),n=Math.max(4,Math.min(8,Math.round(site/120))),fp=Math.min(Math.round(site*.6),700),R=BUILD;
   return{units:{kind:'units',n,gfa:Math.round(n*R.units.unitGFA*1.15),cost:Math.round(n*R.units.unitGFA*1.15*R.units.rate),da:P.da.units,weeks:R.units.weeks},
@@ -2578,8 +2559,8 @@ function runAuction(id){const p=propOf(id),v=value(id),n=3+Math.floor(Math.rando
 function saleAgreed(id,price,how){const p=propOf(id);p.status='sold';p.salePrice=price;p.saleHow=how;p.saleSettle=G.week+4;delete p.postOffer;log(`🤝 Sale agreed (${how}) ${pname(id)} @ ${fmt(price)} — settles in 4 weeks`,0);}
 function answerPost(id,yes){const p=propOf(id);if(yes&&p.postOffer)saleAgreed(id,p.postOffer.amt,'post-auction offer');else delete p.postOffer;save();UI.plot(id);}
 function settleSale(id){const p=propOf(id),com=Math.round(p.salePrice*CFG.commission),loan=Math.round(p.loan),net=p.salePrice-com-loan;G.cash+=net;
-  log(`🏁 Settled sale ${pname(id)}: ${fmt(p.salePrice)} − commission ${fmt(com)} − loan payout ${fmt(loan)}`,net);notify('sold','🏁 Sale settled: '+pname(id)+', '+fmt(net)+' to you',id);const rv=RIVALS[Math.floor(Math.random()*RIVALS.length)];
-  delete CS[cityOf(id)].props[id];rivalTake(cityOf(id),rv.id,id,0);G.offers=G.offers.filter(o=>o.id!==id);redraw(id);}
+  log(`🏁 Settled sale ${pname(id)}: ${fmt(p.salePrice)} − commission ${fmt(com)} − loan payout ${fmt(loan)}`,net);notify('sold','🏁 Sale settled: '+pname(id)+', '+fmt(net)+' to you',id);
+  delete CS[cityOf(id)].props[id];G.offers=G.offers.filter(o=>o.id!==id);redraw(id);}
 function aucReplay(id){const p=propOf(id),lg=(p&&p.aucLog)||[];let i=0;UI.open(`<h2>🔨 Auction: ${esc(pname(id))}</h2><ul class="list" id="aulog" style="font-size:13px"></ul><button class="btn sec" onclick="UI.plot('${id}')">‹ Back</button>`);
   const t=setInterval(()=>{const el=document.getElementById('aulog');if(!el||i>=lg.length)return clearInterval(t);el.insertAdjacentHTML('afterbegin','<li>'+esc(lg[i++])+'</li>');},350);}
 /* --- offers on never-sold lots (NPC vendor) --- GAME: odds by discount from opening price */
@@ -3131,7 +3112,7 @@ const UI={el:document.getElementById('sheet'),body:document.getElementById('shee
      <details><summary>Max price by lender (min deposit, your cash ${fmtK(G.cash)})</summary>${LENDERS.map(x=>`${x.name}: up to <b>${fmtK(maxPrice(x))}</b>`).join('<br>')}</details>
      ${costTable(id,q.repay)}Projected cash flow, year 1 (insurance prepaid at settlement): ${cfTxt(cf)}${cf<0?' <b style="color:#c0672b">⚠️ negative at this price/leverage</b>':''}${G.cash<q.cash?` <a href="#" onclick="UI.shop();return false">Use your inheritance</a>`:''}</div>`;},
   lead(){
-    const rows=typeof ypLeaderboardRows==='function'?ypLeaderboardRows():[{name:uname()+' (you)',color:'#f47b20',you:1,w:0},...RIVALS.map(r=>({name:r.name,color:r.color,you:0,w:0}))].sort((a,b)=>b.w-a.w);
+    const rows=typeof ypLeaderboardRows==='function'?ypLeaderboardRows():[{name:uname()+' (you)',color:'#f47b20',you:1,w:0}].sort((a,b)=>b.w-a.w);
     const money=v=>typeof fmt==='function'?fmt(v):('$'+Math.round(+v||0).toLocaleString('en-AU'));
     this.open(`<h2>Leaderboard</h2><div class="sub">Total property value. Highest at the top. Other players are AI on this device.</div><ul class="list">${rows.map((r,i)=>`<li class="${r.you?'you':''}"><span class="rank">${i+1}</span><span class="dot" style="background:${r.color}"></span><div class="n"><div>${esc(r.name)}${r.you?'':'<span class="tag">AI</span>'}</div></div><b>${money(r.w)}</b></li>`).join('')}</ul>`);},
   shop(){if(typeof ypOpenCoinShop==='function'){ypOpenCoinShop({from:'menu'});return;}
@@ -4338,20 +4319,21 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates300"></script>
-<script src="yp-income-form.js?v=dates300"></script>
-<script src="map-preview.js?v=dates300"></script>
-<script src="player-market.js?v=dates300"></script>
-<script src="car-yard.js?v=dates300"></script>
-<script src="yp-units.js?v=dates300"></script>
-<script src="yp-admin.js?v=dates300"></script>
-<script src="overture-layer.js?v=dates300"></script>
-<script src="yp-notify.js?v=dates300"></script>
-<script src="yp-career.js?v=dates300"></script>
-<script src="yp-skills.js?v=dates300"></script>
-<script src="yp-workexp.js?v=dates300"></script>
-<script src="yp-education.js?v=dates300"></script>
-<script src="yp-certs.js?v=dates300"></script>
-<script src="yp-refresh.js?v=dates300"></script>
+<script src="yp-paycalc.js?v=dates301"></script>
+<script src="yp-income-form.js?v=dates301"></script>
+<script src="map-preview.js?v=dates301"></script>
+<script src="player-market.js?v=dates301"></script>
+<script src="yp-market-cloud.js?v=dates301"></script>
+<script src="car-yard.js?v=dates301"></script>
+<script src="yp-units.js?v=dates301"></script>
+<script src="yp-admin.js?v=dates301"></script>
+<script src="overture-layer.js?v=dates301"></script>
+<script src="yp-notify.js?v=dates301"></script>
+<script src="yp-career.js?v=dates301"></script>
+<script src="yp-skills.js?v=dates301"></script>
+<script src="yp-workexp.js?v=dates301"></script>
+<script src="yp-education.js?v=dates301"></script>
+<script src="yp-certs.js?v=dates301"></script>
+<script src="yp-refresh.js?v=dates301"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>

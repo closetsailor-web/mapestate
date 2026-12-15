@@ -245,12 +245,16 @@ function ypTypeColourExpr(prop,map){map=map||YP_TYPE_COLOURS;const e=['match',['
 const YP_LAND_TONES=['other','trade'];
 /* The type name of one building, from its unit-block record (no record = House when it is a home, Land for the tones above, otherwise Commercial). */
 function ypuTypeKey(rec,tone,id){const ov=id&&typeof ypTypeOverride==='function'?ypTypeOverride(id):'';if(ov)return ov;if(!rec)return tone==='home'?'House':(!tone||YP_LAND_TONES.includes(tone))?'Land':'Commercial';if(rec.t==='U')return ypuKindLabel(rec);if(rec.t==='C')return 'Commercial';return ypuIsVilla(rec)?'Villa':'Townhouse';}
+/* Tiny Land parcels (under 200 m², the Footprint the cards show) are left off the map. Only Land, and not parcels an admin set to another type (yt already includes that). */
+function ypTinyLand(f){
+  const p=f&&f.properties;if(!p||p.yt!=='Land'||typeof ypOuterRings!=='function'||typeof ypRingAreaM2!=='function')return false;
+  const a=ypOuterRings(f.geometry).reduce((t,r)=>t+ypRingAreaM2(r),0);return a>0&&Math.round(a)<200;}
 function ypUnitsDecorate(features){
   if(!YPU.ready)return features;const out=[];
   for(const f of features){const p=f&&f.properties;if(!p||!p.adopted||!p.gameId){out.push(f);continue;}
     const k=String(p.gameId).slice(4,16);const parts=YPU.blocks.get(k+'#');
     if(parts&&parts.length){for(const r of parts)if(YPU.sp[r.key])out.push({type:'Feature',properties:Object.assign({},p,{ub:'U',ubKey:r.key,yt:ypuTypeKey(r,null,p.gameId)}),geometry:{type:'Polygon',coordinates:[YPU.sp[r.key]]}});continue;}
-    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key,yt:ypuTypeKey(r,null,p.gameId)});else{const q=Object.assign({},p,{yt:ypuTypeKey(null,p.tone,p.gameId)});delete q.ub;delete q.ubKey;f.properties=q;}out.push(f);}
+    const r=YPU.blocks.get(k);if(r)f.properties=Object.assign({},p,{ub:r.t,ubKey:r.key,yt:ypuTypeKey(r,null,p.gameId)});else{const q=Object.assign({},p,{yt:ypuTypeKey(null,p.tone,p.gameId)});delete q.ub;delete q.ubKey;f.properties=q;}if(ypTinyLand(f))continue;out.push(f);}
   return out;}
 /* After an admin type is published: work out each building's type again and redraw the buildings, so the colour changes straight away. */
 function ypRefreshBuildingTypes(){
@@ -347,7 +351,7 @@ function ypuUnitHtml(){
     else if(!sale)note='This unit is not listed. The owner may still take an offer.';}
   const body='<a href="#" class="yp-link yp-feed-open ub-tolevel" style="margin:0 0 6px">Back To List</a>'+
    '<h3 class="yp-own-head-label"><span class="yp-property-id"><span class="yp-pid-label">Property ID: </span><span>'+ypuCode(u)+'</span></span></h3><div class="yp-own-list">'+ypuBox(money)+
-   ypuBox([['Type',ypuTypeOf(u.rec,u.id)],['Status',ypuPill(u,s).replace('>Yours<','>'+ypuEsc(s.yours?s.status:'Yours')+'<')],['Bedrooms',String(u.beds)],['Bathrooms',String(u.beds>2?2:1)],['Level',u.level]])+'</div>'+seller+
+   ypuBox([['Type',ypuTypeOf(u.rec,u.id)],['Status',ypuPill(u,s).replace('>Yours<','>'+ypuEsc(s.yours?s.status:'Yours')+'<')],['Bedrooms',String(u.beds)],['Bathrooms',String(typeof ypHomeBaths==='function'?ypHomeBaths(u.id,u.beds):1)],['Level',u.level]])+'</div>'+seller+
    '<div class="ub-cta"><button type="button" class="hwb" id="yp-unit-offer"'+(dis?' disabled':'')+'>'+label+'</button>'+(note?'<p class="ub-note">'+note+'</p>':'')+'</div><div class="yp-step-foot"><button type="button" class="hwx ub-close">Close</button></div>';
   return ypuSection('Unit '+u.label,sum,body);}
 function ypuUnitFeature(u){return {type:'Feature',properties:{gameId:u.id,adopted:true,eligible:true,estimate:ypHomeSalePrice(u.id),tone:'unit'},geometry:ypuBlockGeometry(u.rec,u.block)};}
@@ -408,6 +412,15 @@ function ypBuildingPicId(x){
 function ypBuildingTone(x,id){
   if(x&&typeof x==='object'){const p=x.properties||x;if(p.tone)return String(p.tone);}
   const fs=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];const f=id&&fs.find(g=>g&&g.properties&&String(g.properties.gameId)===id);return f?String(f.properties.tone||''):'';}
+/* Land pictures follow the map around each Land parcel (data/land-variants.json, keyed by gameId):
+   inland = land, near the sea/river/bay = land-water or land-water-houses (houses on the far shore),
+   near a lake = land-lake (houses across) or land-lake-open. Unknown parcels use land. */
+const YP_LAND_VAR={};let ypLandVarLoaded=false;
+fetch('data/land-variants.json').then(r=>r.ok?r.json():{}).then(j=>{Object.assign(YP_LAND_VAR,j||{});ypLandVarLoaded=true;}).catch(()=>{});
+function ypLandPicFile(x,id){
+  const v=YP_LAND_VAR[String(id||'')];
+  if(!v||v==='land')return 'land';
+  return v;}
 /* The building picture and type tag. Plain houses return null, so the card and the feed rows use the varied house photos (ypFeedHouseSrc). */
 function ypBuildingPic(x){
   const rec=ypBuildingRecOf(x);const id=ypBuildingPicId(x);let file='',tag='';
@@ -419,7 +432,7 @@ function ypBuildingPic(x){
     else if(ov==='Villa')file='villa-row';
     else if(ov==='Townhouse')file=rec&&(rec.n|0)>2?'villa-row':'new-duplex-townhouse';
     else if(ov==='Commercial')file='walkup-3-level';
-    else if(ov==='Land')file='land';
+    else if(ov==='Land')file=ypLandPicFile(x,id);
     else return null;
     return {src:'images/buildings/'+file+'.webp',tag:ov,type:rec?rec.t:'H',name:file};}
   if(rec&&rec.t==='U'){file=ypuProfileFor(rec.lv,rec.n).pic;tag=ypuKindLabel(rec);}
@@ -427,7 +440,7 @@ function ypBuildingPic(x){
   else if(rec&&rec.t==='T'){file=(rec.n|0)<=2?'new-duplex-townhouse':'villa-row';tag='Townhouse';}
   else if(rec&&rec.t==='C'){file='walkup-3-level';tag='Commercial';}
   else if(rec){return null;}
-  else if(YP_LAND_TONES.includes(ypBuildingTone(x,id))&&ypuTypeKey(null,ypBuildingTone(x,id),id)==='Land'){file='land';tag='Land';}
+  else if(YP_LAND_TONES.includes(ypBuildingTone(x,id))&&ypuTypeKey(null,ypBuildingTone(x,id),id)==='Land'){file=ypLandPicFile(x,id);tag='Land';}
   else return null;
   return {src:'images/buildings/'+file+'.webp',tag,type:rec?rec.t:'H',name:file};}
 function ypBuildingHead(x){
