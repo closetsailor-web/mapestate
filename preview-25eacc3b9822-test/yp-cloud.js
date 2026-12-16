@@ -50,7 +50,10 @@ function hasStoredSession(){try{return !!localStorage.getItem(AUTH_KEY);}catch(e
 function touchProfile(){if(!C.sb||!C.user)return;C.sb.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('user_id',C.user.id).then(function(){},function(){});}
 function signedIn(user){C.user=user;touchProfile();try{if(typeof ypMcSyncNow==='function')ypMcSyncNow();}catch(e){}return Promise.resolve();}
 function afterBoot(fn){if(document.readyState==='complete')setTimeout(fn,1500);else window.addEventListener('load',function(){setTimeout(fn,1500);});}
-if(!IN_FRAME&&!FRESH&&hasStoredSession())afterBoot(function(){client().then(function(sb){return sb.auth.getSession();}).then(function(s){var u=s&&s.data&&s.data.session&&s.data.session.user;if(u)return signedIn(u);}).catch(function(){});});
+if(!IN_FRAME&&!FRESH&&hasStoredSession())afterBoot(function(){client().then(function(sb){return sb.auth.getSession();}).then(function(s){var u=s&&s.data&&s.data.session&&s.data.session.user;if(u)return signedIn(u);ypSignedOutGate(true);}).catch(function(){});});
+/* Signed out means signed out: on launch, or when the app comes back to the front, a player with no account session goes to the Welcome screen (Create Account / Log In). */
+function ypSignedOutGate(expired){if(IN_FRAME||FRESH||C.user||(!expired&&hasStoredSession())||document.getElementById('flow'))return;if(typeof window.ypOpenSignedOut==='function')window.ypOpenSignedOut();}
+if(!IN_FRAME&&!FRESH){afterBoot(function(){ypSignedOutGate(false);});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(function(){ypSignedOutGate(false);},600);});}
 
 
 /* ---------- Password rule: one shared check, the same as the test database enforces (8+ characters, a lower case letter,
@@ -107,4 +110,31 @@ window.ypCloudSignOut=function(){var done=function(){C.user=null;try{UI.close();
  C.sb.auth.signOut({scope:'local'}).then(done,done);};
 window.ypCloudDelete=function(){if(!confirm('Delete your account for good? The progress on this device stays.'))return;if(!confirm('Are you sure? This cannot be undone.'))return;msg('Deleting...');
  C.sb.rpc('delete_my_account').then(function(r){if(r.error)throw r.error;C.user=null;try{localStorage.removeItem(AUTH_KEY);}catch(e){}C.sb=null;}).then(function(){openAccount();msg('Your account is deleted.');}).catch(function(e){msg(nice(e));});};
+/* ---------- Test copy only: Choose From Backups on the Log In screen ----------
+   On only when all three hold: the test folder's index.html sets window.YP_TEST_BACKUPS, the page is served from the test folder, and this file points at the TEST project.
+   Backups are simulation saves (localStorage name -> value, never sign-in details) in the TEST project table test_save_backups, each tagged with the test player it belongs to. Anyone can list the names; reading a save needs a signed-in account (RLS).
+   Add one with /workspace/yp-admin-dash/test-backups/add-backup.py. */
+var TEST_REF='spngguzrgfvjorvszpui',TEST_DIR='/preview-25eacc3b9822-test/',BK_OWNER='yp.testBackupOwner.v1';
+function testBackupsOn(){return window.YP_TEST_BACKUPS===true&&location.pathname.indexOf(TEST_DIR)>=0&&SB_URL.indexOf('//'+TEST_REF+'.')>=0;}
+/* Other player's backup on this account: the shared market sync would otherwise copy the loaded save's homes and adverts onto the
+   logged-in account (and cancel that account's own adverts). While that is so, its market changes are not sent to the server.
+   The loaded save stays as it is on this device. Market changes the tester makes here stay on this device too. */
+var BK_BLOCK=/\/rest\/v1\/rpc\/market_(claim_parcel|release_parcel|cancel_listing|list|decide_application|make_offer|apply|owner_occupy|invite|answer_invite|decide_approval)(\?|$)/;
+function bkOtherPlayer(){var o=rj(BK_OWNER);if(!o||!o.user)return false;var uid=C.user&&C.user.id;if(!uid){var a=rj(AUTH_KEY);uid=a&&a.user&&a.user.id;}return !!uid&&uid!==o.user;}
+if(!IN_FRAME&&testBackupsOn()){
+ var realFetch=window.fetch.bind(window);
+ window.fetch=function(input,init){var url=typeof input==='string'?input:(input&&input.url)||'';
+  if(BK_BLOCK.test(url)&&bkOtherPlayer())return Promise.resolve(new Response(JSON.stringify({message:'Test backup of another player'}),{status:409,headers:{'Content-Type':'application/json'}}));
+  return realFetch(input,init);};
+ window.ypTestBackups={
+ list:function(){return rest('rpc/test_save_backup_list',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){if(!r.ok)throw new Error('Backups could not load. Try again.');return r.json();});},
+ hasSave:function(){try{return !!localStorage.getItem('fe.global');}catch(e){return false;}},
+ /* After a normal log in: swap this device's save for the backup (the sign-in and the admin settings caches stay), remember whose backup it is, then reload into the app on that save. */
+ load:function(id){return client().then(function(sb){return sb.from('test_save_backups').select('data,player_user_id,player_name').eq('id',id).single();}).then(function(r){if(r.error||!r.data||!r.data.data)throw new Error('That backup could not load. Try again.');
+  var d=r.data.data,keep={};[AUTH_KEY,SET_CACHE,FIX_CACHE].forEach(function(k){var v=localStorage.getItem(k);if(v!=null)keep[k]=v;});
+  window.NOSAVE=1;localStorage.clear();Object.keys(d).forEach(function(k){if(/auth|token|session|passw/i.test(k)||k===BK_OWNER)return;var v=d[k];localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));});
+  Object.keys(keep).forEach(function(k){localStorage.setItem(k,keep[k]);});
+  if(r.data.player_user_id)wj(BK_OWNER,{user:r.data.player_user_id,name:r.data.player_name||null,id:id});
+  location.reload();});}};
+}
 })();
