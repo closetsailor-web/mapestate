@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates312";
+window.YP_BUILD="dates313";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1853,10 +1853,10 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Simulation paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-config.js?v=dates312"></script>
-<script src="yp-budget.js?v=dates312"></script>
+<script src="yp-config.js?v=dates313"></script>
+<script src="yp-budget.js?v=dates313"></script>
 <script>window.YP_TEST_BACKUPS=true;/* Test copy only: turns on Choose From Backups on the Log In screen (yp-cloud.js also checks the folder and the TEST project). Remove before going live. */</script>
-<script src="yp-cloud.js?v=dates312"></script>
+<script src="yp-cloud.js?v=dates313"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3447,7 +3447,7 @@ function hwClose(){ypPromoStop();const o=document.getElementById('hwov');if(o)o.
 const YP_INTRO_PAGES=[
  {img:'images/houses/luxury-inland/day-li-5bed-01.webp',head:'Welcome to <span>Your Plot</span>',t:["Your Plot is a revolutionary platform designed for you to manage your finances and career… with a twist!", "The cool part, Your Plot places you in a real world living simulation."]},
  {img:'images/buildings/coastal-glass-apartments.webp',head:'Simulate <span>Your Future</span>',t:["We get it — times are tough for a lot of people, and the world is moving fast.", "Staying ahead means being smart about your money, so you can protect the life you want."]},
- {coll:['images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'],head:'Let’s <span>Go</span>',t:["With your career and finances in order, Your Plot is giving you 65 years of life… simulated into just 2.5 years.", "You can rent or board with family if they own a home while saving for your own.", "Your budget and income streams are used just like in real life when applying for a rental or buying a home."]}
+ {coll:['images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'],head:'Let’s <span>Go</span>',t:["Your Plot compresses 65 years of real life into just 2.5 years — so you can see exactly where your choices lead.", "Board with family, rent with friends, or buy and sell property with your partner. Every application and offer is based on the real finances and income you already manage.", "Good luck!"]}
 ];
 function ypIntroShow(i){i=Math.max(0,Math.min(YP_INTRO_PAGES.length-1,i||0));let o=document.getElementById('ypintro');if(!o){o=document.createElement('div');o.id='ypintro';o.setAttribute('role','dialog');document.body.appendChild(o);}const P=YP_INTRO_PAGES[i],last=i===YP_INTRO_PAGES.length-1;coachHide&&coachHide();
   let art;
@@ -4381,21 +4381,21 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates312"></script>
-<script src="yp-income-form.js?v=dates312"></script>
-<script src="map-preview.js?v=dates312"></script>
-<script src="player-market.js?v=dates312"></script>
-<script src="yp-market-cloud.js?v=dates312"></script>
-<script src="car-yard.js?v=dates312"></script>
-<script src="yp-units.js?v=dates312"></script>
-<script src="yp-admin.js?v=dates312"></script>
-<script src="overture-layer.js?v=dates312"></script>
-<script src="yp-notify.js?v=dates312"></script>
-<script src="yp-career.js?v=dates312"></script>
-<script src="yp-skills.js?v=dates312"></script>
-<script src="yp-workexp.js?v=dates312"></script>
-<script src="yp-education.js?v=dates312"></script>
-<script src="yp-certs.js?v=dates312"></script>
-<script src="yp-refresh.js?v=dates312"></script>
+<script src="yp-paycalc.js?v=dates313"></script>
+<script src="yp-income-form.js?v=dates313"></script>
+<script src="map-preview.js?v=dates313"></script>
+<script src="player-market.js?v=dates313"></script>
+<script src="yp-market-cloud.js?v=dates313"></script>
+<script src="car-yard.js?v=dates313"></script>
+<script src="yp-units.js?v=dates313"></script>
+<script src="yp-admin.js?v=dates313"></script>
+<script src="overture-layer.js?v=dates313"></script>
+<script src="yp-notify.js?v=dates313"></script>
+<script src="yp-career.js?v=dates313"></script>
+<script src="yp-skills.js?v=dates313"></script>
+<script src="yp-workexp.js?v=dates313"></script>
+<script src="yp-education.js?v=dates313"></script>
+<script src="yp-certs.js?v=dates313"></script>
+<script src="yp-refresh.js?v=dates313"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
