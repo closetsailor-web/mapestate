@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates313";
+window.YP_BUILD="dates314";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -887,7 +887,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 /* First-time intro pages (v9 design): white page, blue app header, bright picture, script heading, text on white, dots and button at the bottom. */
 @font-face{font-family:'Caveat Brush';src:url('assets/fonts/CaveatBrush-Regular.ttf') format('truetype');font-display:swap}
-#ypintro{position:fixed;inset:0;z-index:10050;overflow:auto;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#0b2545;background:linear-gradient(#f4f8ff 0,#ffffff 45%);-webkit-font-smoothing:antialiased}
+#ypintro{position:fixed;inset:0;z-index:10050;overflow:auto;overflow-x:hidden;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#0b2545;background:linear-gradient(#f4f8ff 0,#ffffff 45%);-webkit-font-smoothing:antialiased}
+#ypintro.ypi-wait .ypi-page{visibility:hidden}
 #ypintro .ypi-page{flex:1 1 932px;min-height:0;display:flex;flex-direction:column;width:100%;max-width:430px;margin:0 auto;padding-bottom:calc(var(--sab,0px) + 26px)}
 #ypintro .ypi-hdr{flex:none;height:calc(var(--sat,0px) + 72px);display:flex;align-items:center;gap:6px;padding:calc(var(--sat,0px) + 6px) 8px 6px 12px;background-color:#0a3fb0;background-image:radial-gradient(120% 160% at 85% 0%,#1a6fff 0%,#0a3fb0 55%,#0b2545 100%)}
 #ypintro .ypi-hdr .ypico{margin-left:4px}
@@ -906,7 +907,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 #ypintro .ypi-txt h1{position:relative;display:inline-block;font-family:'Caveat Brush',cursive;font-size:44px;font-weight:400;letter-spacing:.3px;line-height:1.1;color:#0b2545;padding:2px 6px 12px;margin:0 0 12px;white-space:nowrap}
 #ypintro .ypi-txt.p3 h1{margin-bottom:6px}
 #ypintro .ypi-txt h1 span{color:#b8410a}
-#ypintro .ypi-txt h1:after{content:'';position:absolute;left:4%;right:4%;bottom:2px;height:9px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'><path d='M4 7 C60 2 140 9 210 4 C250 2 275 6 296 3 L294 8 C260 10 200 7 150 9 C90 11 40 8 6 10 Z' fill='%23e8742a'/></svg>") center/100% 100% no-repeat;transform:rotate(-1.2deg);opacity:.9}
+#ypintro .ypi-txt h1 .ypi-ul{display:block;position:absolute;left:4%;right:4%;bottom:2px;height:9px;width:92%;overflow:visible;transform:rotate(-1.2deg);opacity:.9}
 #ypintro .ypi-txt h1:before{content:'\2726';position:absolute;right:-4px;top:-2px;font-family:Inter,sans-serif;font-size:12px;color:#f08a3c;line-height:1}
 #ypintro .ypi-txt p{margin:0 0 12px;font-size:17px;line-height:1.5;font-weight:400;color:#14213d}
 #ypintro .ypi-ctl{flex:none;margin:auto 32px 0}
@@ -1853,10 +1854,10 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Simulation paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-config.js?v=dates313"></script>
-<script src="yp-budget.js?v=dates313"></script>
+<script src="yp-config.js?v=dates314"></script>
+<script src="yp-budget.js?v=dates314"></script>
 <script>window.YP_TEST_BACKUPS=true;/* Test copy only: turns on Choose From Backups on the Log In screen (yp-cloud.js also checks the folder and the TEST project). Remove before going live. */</script>
-<script src="yp-cloud.js?v=dates313"></script>
+<script src="yp-cloud.js?v=dates314"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3449,11 +3450,30 @@ const YP_INTRO_PAGES=[
  {img:'images/buildings/coastal-glass-apartments.webp',head:'Simulate <span>Your Future</span>',t:["We get it — times are tough for a lot of people, and the world is moving fast.", "Staying ahead means being smart about your money, so you can protect the life you want."]},
  {coll:['images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'],head:'Let’s <span>Go</span>',t:["Your Plot compresses 65 years of real life into just 2.5 years — so you can see exactly where your choices lead.", "Board with family, rent with friends, or buy and sell property with your partner. Every application and offer is based on the real finances and income you already manage.", "Good luck!"]}
 ];
+const YP_INTRO_IMGS=[];
+function ypIntroWarm(){try{document.fonts&&document.fonts.load("44px 'Caveat Brush'")}catch(_){}
+ ['images/houses/luxury-inland/day-li-5bed-01.webp','images/buildings/coastal-glass-apartments.webp','images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'].forEach(src=>{const im=new Image();im.decoding='sync';im.src=src;YP_INTRO_IMGS.push(im);if(im.decode)im.decode().catch(()=>{});});}
+ypIntroWarm();
+let YP_INTRO_PIC=null;
+function ypIntroPicMake(){try{const im=YP_INTRO_IMGS[0];if(YP_INTRO_PIC||!im||!im.complete||!im.naturalWidth)return;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);YP_INTRO_PIC=c;}catch(_){}}
+ypIntroPicMake();if(!YP_INTRO_PIC&&YP_INTRO_IMGS[0])YP_INTRO_IMGS[0].addEventListener('load',ypIntroPicMake);
+function ypIntroReadyNow(){try{if(document.fonts&&!document.fonts.check("44px 'Caveat Brush'"))return false;}catch(_){return false}
+ return YP_INTRO_IMGS.length===6&&YP_INTRO_IMGS.every(im=>im.complete&&im.naturalWidth>0);}
+function ypIntroReady(){const font=(!document.fonts||document.fonts.check("44px 'Caveat Brush'"))?Promise.resolve():document.fonts.load("44px 'Caveat Brush'").catch(()=>{});
+ const srcs=['images/houses/luxury-inland/day-li-5bed-01.webp','images/buildings/coastal-glass-apartments.webp','images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'];
+ const imgs=srcs.map(src=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src=src;if(im.complete)res();}));
+ return Promise.all([font].concat(imgs));}
 function ypIntroShow(i){i=Math.max(0,Math.min(YP_INTRO_PAGES.length-1,i||0));let o=document.getElementById('ypintro');if(!o){o=document.createElement('div');o.id='ypintro';o.setAttribute('role','dialog');document.body.appendChild(o);}const P=YP_INTRO_PAGES[i],last=i===YP_INTRO_PAGES.length-1;coachHide&&coachHide();
   let art;
-  if(P.coll){const xs=['8px','132px','256px'];art=`<div class="ypi-coll"><img class="big" src="${P.coll[0]}" alt="">`+P.coll.slice(1).map((s,k)=>`<img class="sm" style="left:${xs[k]}${k===1?';top:60.753%':''}" src="${s}" alt="">`).join('')+`</div>`;}
-  else art=`<img class="main" src="${P.img}" alt="">`;
-  o.innerHTML=`<div class="ypi-page"><div class="ypi-hdr"><i class="ypico" aria-hidden="true"></i><div class="logo">Your <b>Plot</b></div></div><div class="ypi-art${i<2?' tall':''}">${art}</div><div class="ypi-txt p${i+1}"><h1>${P.head}</h1>${P.t.map(x=>`<p>${x}</p>`).join('')}</div><div class="ypi-ctl"><div class="ypi-dots">${YP_INTRO_PAGES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="ypi-btn" id="ypi_next" onclick="${last?'ypIntroDone()':`ypIntroShow(${i+1})`}">${last?'Got it':'Next'}</button>${i>0?`<button class="ypi-back" id="ypi_back" onclick="ypIntroShow(${i-1})">Back</button>`:''}</div></div>`;o.scrollTop=0;}
+  if(P.coll){const xs=['8px','132px','256px'];art=`<div class="ypi-coll"><img class="big" decoding="sync" src="${P.coll[0]}" alt="">`+P.coll.slice(1).map((s,k)=>`<img class="sm" decoding="sync" style="left:${xs[k]}${k===1?';top:60.753%':''}" src="${s}" alt="">`).join('')+`</div>`;}
+  else art=(i===0&&YP_INTRO_PIC)?`<canvas class="main" aria-hidden="true"></canvas>`:`<img class="main" decoding="sync" src="${P.img}" alt="">`;
+  o.innerHTML=`<div class="ypi-page"><div class="ypi-hdr"><i class="ypico" aria-hidden="true"></i><div class="logo">Your <b>Plot</b></div></div><div class="ypi-art${i<2?' tall':''}">${art}</div><div class="ypi-txt p${i+1}"><h1>${P.head}<svg class="ypi-ul" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path d="M4 7 C60 2 140 9 210 4 C250 2 275 6 296 3 L294 8 C260 10 200 7 150 9 C90 11 40 8 6 10 Z" fill="#e8742a"/></svg></h1>${P.t.map(x=>`<p>${x}</p>`).join('')}</div><div class="ypi-ctl"><div class="ypi-dots">${YP_INTRO_PAGES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="ypi-btn" id="ypi_next" onclick="${last?'ypIntroDone()':`ypIntroShow(${i+1})`}">${last?'Got it':'Next'}</button>${i>0?`<button class="ypi-back" id="ypi_back" onclick="ypIntroShow(${i-1})">Back</button>`:''}</div></div>`;o.scrollTop=0;o.scrollLeft=0;
+  {const cv=o.querySelector('canvas.main');if(cv&&YP_INTRO_PIC){cv.width=YP_INTRO_PIC.width;cv.height=YP_INTRO_PIC.height;cv.getContext('2d').drawImage(YP_INTRO_PIC,0,0);}}
+  if(!o.dataset.ready){
+    const show=()=>{o.dataset.ready='1';o.classList.remove('ypi-wait');o.scrollLeft=0;};
+    if(ypIntroReadyNow()){show();}
+    else{o.classList.add('ypi-wait');const t=setTimeout(show,2500);ypIntroReady().then(()=>{clearTimeout(t);show();});}
+  }}
 function ypIntroAfterSignup(){if(G.ypIntroNew==null){G.ypIntroNew='pending';save();}if(G.ypIntroNew==='pending')ypIntroShow(0);}
 function ypIntroDone(){const o=document.getElementById('ypintro');if(o)o.remove();G.ypIntroNew=1;save();if(!G.hwSeen&&document.getElementById('status')&&!document.getElementById('hwov'))hwShow(0);}
 function statusPick(k){if(k==='room'||k==='buy'||!ST_OPTS.some(o=>o[0]===k))return;G.statusPend=k;statusDone(k);}
@@ -4381,21 +4401,21 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates313"></script>
-<script src="yp-income-form.js?v=dates313"></script>
-<script src="map-preview.js?v=dates313"></script>
-<script src="player-market.js?v=dates313"></script>
-<script src="yp-market-cloud.js?v=dates313"></script>
-<script src="car-yard.js?v=dates313"></script>
-<script src="yp-units.js?v=dates313"></script>
-<script src="yp-admin.js?v=dates313"></script>
-<script src="overture-layer.js?v=dates313"></script>
-<script src="yp-notify.js?v=dates313"></script>
-<script src="yp-career.js?v=dates313"></script>
-<script src="yp-skills.js?v=dates313"></script>
-<script src="yp-workexp.js?v=dates313"></script>
-<script src="yp-education.js?v=dates313"></script>
-<script src="yp-certs.js?v=dates313"></script>
-<script src="yp-refresh.js?v=dates313"></script>
+<script src="yp-paycalc.js?v=dates314"></script>
+<script src="yp-income-form.js?v=dates314"></script>
+<script src="map-preview.js?v=dates314"></script>
+<script src="player-market.js?v=dates314"></script>
+<script src="yp-market-cloud.js?v=dates314"></script>
+<script src="car-yard.js?v=dates314"></script>
+<script src="yp-units.js?v=dates314"></script>
+<script src="yp-admin.js?v=dates314"></script>
+<script src="overture-layer.js?v=dates314"></script>
+<script src="yp-notify.js?v=dates314"></script>
+<script src="yp-career.js?v=dates314"></script>
+<script src="yp-skills.js?v=dates314"></script>
+<script src="yp-workexp.js?v=dates314"></script>
+<script src="yp-education.js?v=dates314"></script>
+<script src="yp-certs.js?v=dates314"></script>
+<script src="yp-refresh.js?v=dates314"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
