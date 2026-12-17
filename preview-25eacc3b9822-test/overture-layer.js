@@ -74,6 +74,7 @@
       }
     }
     if (typeof ypRaiseNameLabels === 'function') ypRaiseNameLabels(m);
+    if (typeof ypSyncSearchFade === 'function') { ypSearchFadeIds = null; ypSyncSearchFade(); }
     syncSelMarker();
     return !!m.getLayer('ypb-fill');
   }
