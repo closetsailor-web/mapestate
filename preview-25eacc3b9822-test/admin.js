@@ -171,8 +171,8 @@ function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();const
   if(!all){const ring=w.ypOuterRings(f.geometry)[0];const pt=ring&&w.ypFootprintPoint(ring);if(!place||!pt||w.ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;}seen.add(key);
   const r=Array.isArray(rec)?null:rec;out.push({gid,key,feature:f,split:key.includes('#'),rec:r,type:U.typeOf(r,gid),code:w.ypPublicCode(gid),area:w.ypOfficialSuburb(gid)||''});}
  return out.sort((a,b)=>a.area.localeCompare(b.area)||String(a.code).localeCompare(String(b.code)));}
-function ydPic(b){try{const p=YD.source.win().ypUnits.pic(b.feature||b.gid);return p&&p.src||'';}catch(e){return '';}}
-function ydImg(src){if(!src)return ydEl('span','ph');const i=ydEl('img');i.alt='';i.src=src;i.addEventListener('error',()=>i.replaceWith(ydEl('span','ph')),{once:true});return i;}
+function ydPic(b){try{const w=YD.source.win();const p=w.ypUnits.pic(b.feature||b.gid);if(p&&p.src)return p.src;return typeof w.ypFeedHouseSrc==='function'?w.ypFeedHouseSrc({id:b.gid,footprintId:b.gid,feature:b.feature,geometry:b.feature&&b.feature.geometry})||'':'';}catch(e){return '';}}
+function ydImg(src){if(!src)return ydEl('span','ph');const i=ydEl('img');i.alt='';i.loading='lazy';i.decoding='async';i.src=src;i.addEventListener('error',()=>i.replaceWith(ydEl('span','ph')),{once:true});return i;}
 function ydProperties(main){const S=YD.source;const w=S.win();const st=YD.prop;const U=w.ypUnits;
  const dl=ydBtn('Download Backup','btn-2','yd-fix-download');dl.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(Object.assign({v:1},U.fixes()),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='property-fixes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
  main.appendChild(ydHead('Properties','Change a property\'s type, levels, units and bedrooms. Saved changes show on the map and cards for every player.',[dl]));

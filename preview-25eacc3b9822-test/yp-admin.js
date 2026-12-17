@@ -50,12 +50,15 @@ function ypMktFeatures(){return window.__ygParts&&window.__ygParts.adopted&&wind
 /* Admin dashboard: every property on the map, read straight from the building chunk files the map uses (data/chunks), with the same unit-block decoration,
    property codes and suburbs. Loaded once; the map in the hidden frame is not needed. */
 const ypAdminAll={p:null,features:null,byGid:new Map()};
+async function ypAdminPool(items,limit,fn){const out=new Array(items.length);let i=0;const work=async()=>{while(i<items.length){const idx=i++;out[idx]=await fn(items[idx]);}};await Promise.all(Array.from({length:Math.min(limit,items.length)},work));return out;}
+async function ypAdminFetchJson(url,tries=2){for(let a=0;;a++){try{const r=await fetch(url);if(!r.ok)throw new Error(r.status);return await r.json();}catch(e){if(a>=tries)throw e;await new Promise(r=>setTimeout(r,250*(a+1)));}}}
 function ypAdminLoadAll(){if(ypAdminAll.p)return ypAdminAll.p;
  ypAdminAll.p=(async()=>{
   const hex=[];for(let i=0;i<256;i++)hex.push(i.toString(16).padStart(2,'0'));
-  const codes=typeof ypCodeShard==='function'?Promise.all([ypCodeShard('localities'),...hex.map(h=>ypCodeShard(h))]):Promise.resolve();
-  const man=await (await fetch('data/chunk-manifest.json')).json();
-  const cols=await Promise.all(man.chunks.map(c=>fetch('data/chunks/'+c.id+'.json?v=prices1').then(r=>r.json())));
+  const codeNames=['localities',...hex];
+  const codes=typeof ypCodeShard==='function'?ypAdminPool(codeNames,16,h=>ypCodeShard(h)):Promise.resolve();
+  const man=await ypAdminFetchJson('data/chunk-manifest.json');
+  const cols=await ypAdminPool(man.chunks,16,c=>ypAdminFetchJson('data/chunks/'+c.id+'.json?v=prices1'));
   if(window.ypUnits&&window.ypUnits.ready){try{await window.ypUnits.ready;}catch(e){}}
   let feats=cols.flatMap(c=>c.features||[]).filter(f=>f.properties&&f.properties.adopted);
   if(window.ypUnits&&typeof window.ypUnits.decorate==='function')feats=window.ypUnits.decorate(feats);
