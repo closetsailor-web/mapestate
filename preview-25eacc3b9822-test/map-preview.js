@@ -735,11 +735,11 @@ function ypSearchFilterOn(){return ypSearchActive();}
 function ypSearchDotBuildings(){if(window.__ypSearchDotSrc===window.__ypDots&&window.__ypSearchDotSet)return window.__ypSearchDotSet;const set=new Set();(window.__ypDots||[]).forEach(d=>{[d.id,d.raw&&d.raw.footprintId,d.raw&&d.raw.id].forEach(v=>{if(v)set.add(String(v).replace(/-u\d+$/,''));});});window.__ypSearchDotSrc=window.__ypDots;window.__ypSearchDotSet=set;return set;}
 function ypSearchFeatureMisses(props){if(!ypSearchFilterOn()||!props)return false;return !ypSearchDotBuildings().has(String(props.gameId||''));}
 function ypSearchIdMisses(id){if(!ypSearchFilterOn())return false;id=String(id||'');if(window.__ypDotMap&&window.__ypDotMap.has(id))return false;if(/-u\d+$/.test(id))return true;return !ypSearchDotBuildings().has(id);}
-let ypSearchFadeIds=null,ypSearchFadeOn=false,ypSearchFadeSrc=null;
+let ypSearchFadeOn=false,ypSearchFadeSrc=null;
 function ypSyncSearchFade(){const m=typeof ypMap!=='undefined'?ypMap:null;if(!m||!m.getLayer||!m.getLayer('ypb-fill'))return;
  const fs=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];if(!fs.length)return;
  try{const src=m.getSource('ypb-buildings');
-  if(ypSearchFadeIds!==fs||fs[0].id==null){fs.forEach((f,i)=>{f.id=i+1;});src.setData(window.__ygParts.adopted);ypSearchFadeIds=fs;ypSearchFadeOn=false;}
+  if(fs[0].id==null){fs.forEach((f,i)=>{f.id=i+1;});src.setData(window.__ygParts.adopted);ypSearchFadeOn=false;}
   const on=ypSearchFilterOn()&&!window.__ypSearchPending;if(!on&&!ypSearchFadeOn)return;
   m.removeFeatureState({source:'ypb-buildings'});
   if(on)fs.forEach(f=>{if(f.properties&&ypSearchFeatureMisses(f.properties))m.setFeatureState({source:'ypb-buildings',id:f.id},{ypDim:true});});

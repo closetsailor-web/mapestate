@@ -74,7 +74,7 @@
       }
     }
     if (typeof ypRaiseNameLabels === 'function') ypRaiseNameLabels(m);
-    if (typeof ypSyncSearchFade === 'function') { ypSearchFadeIds = null; ypSyncSearchFade(); }
+    if (typeof ypSyncSearchFade === 'function') ypSyncSearchFade();
     syncSelMarker();
     return !!m.getLayer('ypb-fill');
   }
@@ -112,6 +112,7 @@
       adopted: {type: 'FeatureCollection', features: features.filter(feature => feature.properties && feature.properties.adopted)},
       held: {type: 'FeatureCollection', features: features.filter(feature => !(feature.properties && feature.properties.adopted))}
     };
+    parts.adopted.features.forEach((feature, i) => { feature.id = i + 1; });
     loadedKey = key;
     window.__ygParts = parts;
     install();
