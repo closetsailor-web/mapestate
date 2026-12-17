@@ -1654,7 +1654,8 @@ function ypMountRecordCard(panel, opts){
  h.textContent=opts.title||'History';
  if(opts.kicker) head.append(kicker,h); else head.append(h);
  card.appendChild(head);
- if(opts.copy){const copy=document.createElement('p');if(opts.copyId)copy.id=opts.copyId;copy.textContent=opts.copy;card.appendChild(copy);}
+ if(opts.art){const art=document.createElement('div');art.className='yp-card-art';const pic=document.createElement('img');pic.src=opts.art;pic.alt='';pic.decoding='async';art.appendChild(pic);card.appendChild(art);}
+ if(opts.copy){[].concat(opts.copy).forEach((txt,k)=>{const copy=document.createElement('p');if(opts.copyId)copy.id=k?opts.copyId+'-'+(k+1):opts.copyId;copy.textContent=txt;card.appendChild(copy);});}
  if(!opts.skipBody&&(!opts.copy||(opts.rows&&opts.rows.length)))card.appendChild(ypFlow(opts.rows||[]));
  const shut=event=>{if(event){event.preventDefault();event.stopPropagation();}panel.remove();if(opts.onClose)opts.onClose();};
  ypHeaderDismiss(head,shut,opts.closeId);
@@ -1677,7 +1678,10 @@ function ypOpenClockStartCard(){
  panel.id='yp-clock-start';
  panel.setAttribute('role','dialog');
  panel.setAttribute('aria-labelledby','yp-clock-start-title');
- ypMountRecordCard(panel,{title:'Simulation Clock',titleId:'yp-clock-start-title',closeId:'yp-clock-start-x',closeBtnId:'yp-clock-start-close',copy:'Once you find a place to live, the simulation clock will start and you will return to work.',copyId:'yp-clock-start-copy'});
+ ypMountRecordCard(panel,{title:'Simulation Clock',titleId:'yp-clock-start-title',closeId:'yp-clock-start-x',closeBtnId:'yp-clock-start-close',copy:['Once you find a place to live, the simulation clock will start.','It’s important that you set up your budget and income as accurate as possible. Your Plot will then allow you to live life at a faster pace so you can make changes on the fly to better manage your future.'],copyId:'yp-clock-start-copy',art:'assets/sim-clock.webp'});
+ const p2=panel.querySelector('#yp-clock-start-copy-2');
+ if(p2){const go=(word,focus)=>{const a=document.createElement('a');a.href='#';a.className='yp-link';a.textContent=word;a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();panel.remove();ypShowFeed('money',focus);});return a;};
+  p2.textContent='';p2.append('It’s important that you set up your ',go('budget','budget-bills'),' and ',go('income','real-income'),' as accurate as possible. Your Plot will then allow you to live life at a faster pace so you can make changes on the fly to better manage your future.');}
  document.body.appendChild(panel);
  return true;
 }
