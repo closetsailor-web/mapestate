@@ -10,7 +10,7 @@ const YD_NS='yppreview-25eacc3b9822-test.';
 const YD_DAY=86400000;
 const YD_ISSUES=['Negative Balance','Stuck Offer','Overdue Bills','Inactive 14+ Days'];
 const YD_AGES=[['any','Any Time'],['d1','Under 1 Day'],['w1','1 To 7 Days'],['w2','Over 7 Days']];
-const YD={view:'overview',playerId:'',flt:{issue:'all',age:'any'},prop:{q:'',key:'',msg:'',bad:false,pick:false,sel:new Set(),bulkMsg:'',bulkBad:false},source:null,syncMsg:'',syncBad:false};
+const YD={view:'overview',playerId:'',flt:{issue:'all',age:'any'},prop:{q:'',key:'',msg:'',bad:false,sel:new Set(),bulkMsg:'',bulkBad:false,type:'all',loc:'',living:'',page:1,bulk:'',bulkPanel:false,pend:null},source:null,syncMsg:'',syncBad:false};
 
 /* ---------- small shared helpers ---------- */
 function ydEl(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
@@ -173,79 +173,220 @@ function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();const
  return out.sort((a,b)=>a.area.localeCompare(b.area)||String(a.code).localeCompare(String(b.code)));}
 function ydPic(b){try{const w=YD.source.win();const p=w.ypUnits.pic(b.feature||b.gid);if(p&&p.src)return p.src;return typeof w.ypFeedHouseSrc==='function'?w.ypFeedHouseSrc({id:b.gid,footprintId:b.gid,feature:b.feature,geometry:b.feature&&b.feature.geometry})||'':'';}catch(e){return '';}}
 function ydImg(src){if(!src)return ydEl('span','ph');const i=ydEl('img');i.alt='';i.loading='lazy';i.decoding='async';i.src=src;i.addEventListener('error',()=>i.replaceWith(ydEl('span','ph')),{once:true});return i;}
-function ydProperties(main){const S=YD.source;const w=S.win();const st=YD.prop;const U=w.ypUnits;
- const dl=ydBtn('Download Backup','btn-2','yd-fix-download');dl.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(Object.assign({v:1},U.fixes()),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='property-fixes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
- main.appendChild(ydHead('Properties','Change a property\'s type, levels, units and bedrooms. Saved changes show on the map and cards for every player.',[dl]));
- const list=ydBuildings();const lc=ydCard('Properties',list.length.toLocaleString('en-AU')+' Total');const lb=ydBody(lc);
- const q=ydInput('yd-prop-search','search',st.q);q.placeholder='Search Property ID, Area Or Type';lb.appendChild(q);
- const chipRow=ydEl('div');chipRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';st.type=st.type||'all';
- [['all','All'],...U.types.map(t=>[t,t])].forEach(([v,t])=>{const n=v==='all'?list.length:list.filter(b=>b.type===v).length;const c=ydEl('button','chip'+(st.type===v?' on':''),t);c.type='button';c.appendChild(ydEl('i','',String(n)));c.addEventListener('click',()=>{st.type=v;ydRender();});chipRow.appendChild(c);});lb.appendChild(chipRow);
- const box=ydEl('div','yd-list-scroll');lc.appendChild(box);
- const match=()=>{const qq=st.q.trim().toLowerCase();return list.filter(b=>(st.type==='all'||b.type===st.type)&&(!qq||[b.code,b.area,b.type].some(v=>String(v).toLowerCase().includes(qq))));};
- const bulk=ydBulkPanel(list,st);lb.append(ydBulkBar(st,match,()=>{draw();bulk.paint();}),bulk.node);
- const draw=()=>{const rows=match().slice(0,150);box.replaceChildren();
-  if(!rows.length){box.appendChild(ydEl('p','sub',!S.propsReady&&!list.length?'Loading properties in the background...':(list.length?'No property matches':'No properties loaded. Open the map in the player app once to save a search area.'))).style.padding='14px 20px';return;}
-  rows.forEach(b=>{const it=ydEl('div','plist'+(b.key===st.key&&!st.pick?' on':'')+(st.sel.has(b.key)?' sel':''));it.dataset.key=b.key;it.tabIndex=0;it.setAttribute('role',st.pick?'checkbox':'button');let cb=null;if(st.pick){cb=ydEl('input','yd-pick');cb.type='checkbox';cb.checked=st.sel.has(b.key);cb.disabled=b.split;cb.tabIndex=-1;cb.setAttribute('aria-label','Select Property ID '+b.code);it.setAttribute('aria-checked',String(cb.checked));it.appendChild(cb);}it.appendChild(ydImg(ydPic(b)));const t=ydEl('div');t.append(ydEl('b','',b.code),ydEl('span','',b.type+(b.rec?' · '+b.rec.n+(b.rec.n===1?' Unit':' Units')+' · '+b.rec.lv+(b.rec.lv===1?' Level':' Levels'):'')));it.appendChild(t);const r=ydEl('div','pr');r.appendChild(ydEl('span','',b.area));if(U.fixes().b[b.key])r.appendChild(ydPill('Fixed','orange'));it.appendChild(r);
-   const pick=()=>{if(st.pick){if(b.split)return;st.sel.has(b.key)?st.sel.delete(b.key):st.sel.add(b.key);st.bulkMsg='';cb.checked=st.sel.has(b.key);it.classList.toggle('sel',cb.checked);it.setAttribute('aria-checked',String(cb.checked));bulk.paint();return;}st.key=b.key;st.msg='';st.bad=false;ydRender();};it.addEventListener('click',pick);it.addEventListener('keydown',e=>{if(e.key==='Enter'||(st.pick&&e.key===' ')){e.preventDefault();pick();}});box.appendChild(it);});};
- q.addEventListener('input',()=>{st.q=q.value;draw();});draw();bulk.paint();
- const b=list.find(x=>x.key===st.key);const ec=ydCard('Edit Property',b?'Property ID '+b.code+' · '+b.area:'');if(!b){const p=ydBody(ec).appendChild(ydEl('p','sub','Pick a property from the list.'));}else ydEditor(ec,b);
- const split=ydEl('div','yd-split');split.append(lc,ec);main.appendChild(split);}
-/* ---------- bulk select: pick many properties, change them in one save ---------- */
-/* The Select button, Select All Matching, Clear. Properties split into blocks cannot be changed here, so they are never selected. */
-function ydBulkBar(st,match,redraw){const bar=ydEl('div','yd-selbar');const on=ydBtn(st.pick?'Done':'Select','btn-2 btn-s','yd-pick-toggle');on.setAttribute('aria-pressed',String(st.pick));
- on.addEventListener('click',()=>{st.pick=!st.pick;if(!st.pick){st.sel.clear();st.bulkMsg='';}ydRender();});bar.appendChild(on);
- if(st.pick){const all=ydBtn('Select All Matching','btn-2 btn-s','yd-pick-all');all.addEventListener('click',()=>{match().forEach(b=>{if(!b.split)st.sel.add(b.key);});redraw();});
-  const none=ydBtn('Clear','btn-2 btn-s','yd-pick-clear');none.addEventListener('click',()=>{st.sel.clear();st.bulkMsg='';redraw();});bar.append(all,none);}
- return bar;}
-/* The bar that changes every selected property together. It shows only while something is selected. */
-function ydBulkPanel(list,st){const w=YD.source.win();const U=w.ypUnits;const node=ydEl('div','yd-bulk');node.id='yd-bulk';
- const count=ydEl('b','yd-bulk-n');count.id='yd-bulk-count';
- const type=ydEl('select','inp');type.id='yd-bulk-type';[['','Keep Current Type'],...U.types.map(t=>[t,t])].forEach(([v,t])=>{const o=ydEl('option','',t);o.value=v;type.appendChild(o);});
- const n=ydInput('yd-bulk-units','number','');n.min='1';n.placeholder='Keep';const lv=ydInput('yd-bulk-levels','number','');lv.min='1';lv.placeholder='Keep';
- const g=ydEl('div','ed-grid');g.append(ydField('Type',type),ydField('Total Units',n),ydField('Levels',lv));
- const msg=ydEl('span','yd-ok');msg.id='yd-bulk-msg';const reset=ydBtn('Remove Fixes','btn-d','yd-bulk-reset');const apply=ydBtn('Apply','btn-p','yd-bulk-apply');
- const foot=ydEl('div','ed-foot');foot.append(msg,reset,apply);node.append(count,ydEl('p','sub','Applies to every selected property in one save, for all players.'),g,foot);
- const chosen=()=>list.filter(b=>st.sel.has(b.key)&&!b.split);
- const say=(text,bad)=>{st.bulkMsg=text;st.bulkBad=!!bad;msg.className=bad?'yd-msg':'yd-ok';msg.textContent=text;};
- const busy=on=>{apply.disabled=on;reset.disabled=on;};
+/* ---------- properties: WordPress-style list with inline Quick Edit (Plot Design properties-v1) ---------- */
+const YDP_PAGE=50;
+const YDP_TYPES=['House','Townhouse','Unit','Villa','Apartment','Commercial'];
+const YDP_LIVING=['Owner-Occupier','Rented','Has Boarders','Vacant'];
+const YDP_MKT=[['sale','For Sale'],['rent','For Rent'],['share','Room Share'],['off','Off Market']];
+const YDP_SINGLE=['House','Townhouse','Villa','Commercial'];
+const YDP_TONE={'Owner-Occupier':'p-navy','Rented':'p-blue','Has Boarders':'p-amber','Vacant':'p-grey'};
+function ydpMkt(w){const m=w.ypMkt();if(!m.board||typeof m.board!=='object')m.board={};if(!m.living||typeof m.living!=='object')m.living={};return m;}
+function ydpLiving(w,b){const v=ydpMkt(w).living[b.gid];return YDP_LIVING.includes(v)?v:'Vacant';}
+function ydpStatus(w,b){return w.ypMktStatus(b.gid)||w.ypMktDefaultFor(b.gid)||'off';}
+function ydpBoard(w,b){const v=+ydpMkt(w).board[b.gid]||0;if(v>0)return v;try{const L=typeof w.ypBoardListing==='function'?w.ypBoardListing(b.gid):null;return L&&+L.boardWk>0?+L.boardWk:0;}catch(e){return 0;}}
+function ydpBeds(w,b){try{return w.ypHomeBeds(b.gid)|0;}catch(e){return 0;}}
+function ydpSpecs(w,b){const beds=ydpBeds(w,b),lv=b.rec?b.rec.lv||1:1,n=b.rec?b.rec.n||1:1;let s=(beds?beds+' Bed · ':'')+lv+' Lvl';if(b.type!=='House'&&(b.rec||n>1))s+=' · '+n+(n===1?' Unit':' Units');return s;}
+/* Valuation / Price: the asking price, with the weekly rent or board under it when the property is rented, shared or has boarders. */
+function ydpValue(w,b){const st=ydpStatus(w,b),lv=ydpLiving(w,b);let price=0,rent=0;try{price=Math.round(w.ypHomeSalePrice(b.gid)||0);}catch(e){}
+ let sub='';
+ if(lv==='Has Boarders'||st==='share'){const bd=ydpBoard(w,b);if(bd>0)sub=ydMoney(bd)+'/wk Board';}
+ if(!sub&&(st==='rent'||lv==='Rented')){try{rent=Math.round(w.ypHomeWeeklyRent(b.gid)||0);}catch(e){}if(rent>0)sub=ydMoney(rent)+'/wk';}
+ return {price,sub};}
+function ydpSelect(id,opts,val,cls){const s=ydEl('select','inp'+(cls?' '+cls:''));if(id)s.id=id;opts.forEach(([v,t])=>{const o=ydEl('option','',t);o.value=v;s.appendChild(o);});s.value=val;return s;}
+function ydpCheck(label,checked,on){const c=ydEl('input','ypp-cb');c.type='checkbox';c.checked=!!checked;c.setAttribute('aria-label',label);c.addEventListener('change',()=>on(c.checked));return c;}
+function ydpMoneyIn(id,val){const wrap=ydEl('div','inp ypp-money');wrap.appendChild(ydEl('i','','$'));const i=ydEl('input');i.type='text';i.inputMode='numeric';i.id=id;i.value=val>0?Math.round(val).toLocaleString('en-AU'):'';wrap.appendChild(i);return {wrap,input:i};}
+function ydpNum(v){const s=String(v==null?'':v).replace(/[^0-9.]/g,'');return s===''?0:Math.round(+s||0);}
+function ydpPager(st,pages,go){const p=ydEl('span','ypp-pg');const mk=(t,to,dis,lab)=>{const b=ydEl('button','',t);b.type='button';b.disabled=dis;b.setAttribute('aria-label',lab);b.addEventListener('click',()=>go(to));return b;};
+ p.append(mk('‹',st.page-1,st.page<=1,'Previous Page'),ydEl('i','',st.page.toLocaleString('en-AU')+' of '+pages.toLocaleString('en-AU')),mk('›',st.page+1,st.page>=pages,'Next Page'));return p;}
+
+function ydProperties(main){
+ const S=YD.source;const w=S.win();const st=YD.prop;const U=w.ypUnits;
+ st.type=st.type||'all';st.loc=st.loc||'';st.living=st.living||'';st.page=st.page||1;st.pend=st.pend||{type:st.type,loc:st.loc,living:st.living};st.bulk=st.bulk||'';st.sel=st.sel||new Set();
+ const dl=ydBtn('Download Backup','btn-2','yd-fix-download');
+ dl.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(Object.assign({v:1},U.fixes()),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='property-fixes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+ main.appendChild(ydHead('Properties','Filter, review and edit property types, details, living status and pricing for every player.',[dl]));
+ const list=ydBuildings();
+ /* type strip */
+ const views=ydEl('div','ypp-views');views.id='ypp-views';
+ [['all','All'],...YDP_TYPES.map(t=>[t,t])].forEach(([v,t],i)=>{if(i)views.appendChild(document.createTextNode(' | '));
+  const n=v==='all'?list.length:list.filter(b=>b.type===v).length;const a=ydEl('button',st.type===v?'cur':'');a.type='button';a.dataset.type=v;a.append(t+' (',ydEl('b','',n.toLocaleString('en-AU')),')');
+  a.addEventListener('click',()=>{st.type=v;st.pend.type=v;st.page=1;ydRender();});views.appendChild(a);});
+ main.appendChild(views);
+ const card=ydEl('section','card ypp-card');main.appendChild(card);
+ /* filter bar */
+ const bar=ydEl('div','ypp-bar');
+ const bulkSel=ydpSelect('ypp-bulk',[['','Bulk Actions'],['sale','For Sale'],['rent','For Rent'],['share','Room Share'],['off','Off Market'],...YDP_LIVING.map(l=>['living:'+l,'Living Status: '+l]),['details','Change Type / Details'],['unfix','Remove Fixes']],st.bulk,'ypp-bulk');
+ bulkSel.setAttribute('aria-label','Bulk Actions');
+ const apply=ydBtn('Apply','btn-2','ypp-apply');
+ const gap=ydEl('span','ypp-gap');
+ const fType=ydpSelect('ypp-f-type',[['all','All Types'],...YDP_TYPES.map(t=>[t,t])],st.pend.type);
+ const areas=[...new Set(list.map(b=>b.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const fLoc=ydpSelect('ypp-f-loc',[['','All Locations'],...areas.map(a=>[a,a])],st.pend.loc);
+ const fLiv=ydpSelect('ypp-f-living',[['','All Living Statuses'],...YDP_LIVING.map(l=>[l,l])],st.pend.living);
+ fType.setAttribute('aria-label','Property Type');fLoc.setAttribute('aria-label','Location');fLiv.setAttribute('aria-label','Living Status');
+ const filt=ydBtn('Filter','btn-2','ypp-filter');
+ const sw=ydEl('label','ypp-search');sw.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+ const q=ydEl('input');q.type='search';q.id='yd-prop-search';q.placeholder='Search Property ID, Area Or Type';q.value=st.q;q.setAttribute('aria-label','Search Property ID, Area Or Type');sw.appendChild(q);
+ const right=ydEl('div','right');
+ const sr=ydEl('div','ypp-sr');sr.append(sw,right);bar.append(bulkSel,apply,gap,fType,fLoc,fLiv,filt,sr);card.appendChild(bar);
+ fType.addEventListener('change',()=>{st.pend.type=fType.value;});fLoc.addEventListener('change',()=>{st.pend.loc=fLoc.value;});fLiv.addEventListener('change',()=>{st.pend.living=fLiv.value;});
+ bulkSel.addEventListener('change',()=>{st.bulk=bulkSel.value;});
+ const bulkBox=ydEl('div','ypp-bulkbox');bulkBox.id='ypp-bulkbox';card.appendChild(bulkBox);
+ const msgLine=ydEl('p','ypp-msg');msgLine.id='ypp-bulk-msg';card.appendChild(msgLine);
+ const tblWrap=ydEl('div','ypp-tbl');card.appendChild(tblWrap);
+ const foot=ydEl('div','ypp-tfoot');card.appendChild(foot);
+
+ const match=()=>{const qq=st.q.trim().toLowerCase();return list.filter(b=>(st.type==='all'||b.type===st.type)&&(!st.loc||b.area===st.loc)&&(!st.living||ydpLiving(w,b)===st.living)&&(!qq||[b.code,b.area,b.type].some(v=>String(v).toLowerCase().includes(qq))));};
+ const chosen=()=>list.filter(b=>st.sel.has(b.key));
+ const say=(text,bad)=>{st.bulkMsg=text;st.bulkBad=!!bad;msgLine.className=bad?'ypp-msg bad':'ypp-msg';msgLine.textContent=text;msgLine.hidden=!text;};
  const props=k=>k.toLocaleString('en-AU')+(k===1?' Property':' Properties');
- const paint=()=>{const k=chosen().length;node.hidden=!st.pick||(!k&&!st.bulkMsg);count.textContent=k.toLocaleString('en-AU')+' Selected';apply.textContent='Apply To '+props(k);busy(!k);msg.className=st.bulkBad?'yd-msg':'yd-ok';msg.textContent=st.bulkMsg;};
- const run=async(items,done)=>{busy(true);say('Saving...');const err=await ydSaveFixList(items);if(err){say('Not Saved: '+err,true);busy(false);return;}say(done);ydReloadApp();};
- apply.addEventListener('click',()=>{const t=type.value,nn=+n.value|0,ll=+lv.value|0;if(!t&&!nn&&!ll)return say('Choose A Type, Units Or Levels First',true);
-  const items=chosen().map(b=>{const rec=b.rec;const fix={type:t||b.type,n:nn||(rec?rec.n:1),lv:ll||(rec?rec.lv:1)};
-   const same=fix.type===U.typeOf(rec)&&(fix.type==='House'||(rec&&fix.n===rec.n&&fix.lv===rec.lv));return [b.key,same&&!U.fixes().b[b.key]?null:fix];});const k=items.filter(i=>i[1]).length;if(!k)return say('Nothing To Change: They Already Match',true);
-  run(items,'Saved '+props(k)+' For All Players');});
- reset.addEventListener('click',()=>{const items=chosen().filter(b=>U.fixes().b[b.key]).map(b=>[b.key,null]);if(!items.length)return say('None Of The Selected Properties Have A Fix',true);run(items,'Removed Fixes From '+props(items.length));});
- return {node,paint};}
-function ydEditor(card,b){const S=YD.source;const w=S.win();const U=w.ypUnits;const st=YD.prop;
- if(b.split){ydBody(card).appendChild(ydEl('p','yd-note','This building is split into blocks in the data, so its type cannot be changed here yet.'));return;}
- const rec=b.rec;const single=t=>['House','Townhouse','Villa','Commercial'].includes(t);
- const top=ydEl('div','ed-top');top.appendChild(ydImg(ydPic(b)));const right=ydEl('div');
- const type=ydSeg(U.types.map(t=>[t,t]),b.type,()=>sync(),'yd-fix-type');const idIn=ydInput('yd-fix-id','text',b.code);idIn.disabled=true;const tf=ydEl('div','field');tf.append(ydEl('label','','Type'),type);right.append(ydField('Property ID',idIn),tf);top.appendChild(right);card.appendChild(top);
- card.appendChild(ydEl('div','ed-sec','Details'));const g1=ydEl('div','ed-grid');
- const beds=ydInput('yd-fix-beds','number',w.ypHomeBeds(b.gid));beds.min='1';const n=ydInput('yd-fix-units','number',rec?rec.n:1);n.min='1';const lv=ydInput('yd-fix-levels','number',rec?rec.lv:1);lv.min='1';
- const bedsF=ydField('Bedrooms',beds),unitsF=ydField('Total Units',n),levelsF=ydField('Levels',lv);g1.append(bedsF,unitsF,levelsF);card.appendChild(g1);
- card.appendChild(ydEl('p','sub','A Unit has 1 or 2 levels; 3 or more levels makes it an Apartment. The map shows this as: '+U.typeOf(rec)+(U.fixes().b[b.key]?' (fixed here).':'.'))).style.padding='0 20px';
- const psec=ydEl('div','ed-sec','Price And Status (This Browser Only)');const g2=ydEl('div','ed-grid');g2.style.gridTemplateColumns='1fr 2fr';
- const cur=w.ypMktStatus(b.gid)||w.ypMktDefaultFor(b.gid);const price=ydInput('yd-fix-price','number',0);price.min='0';const priceF=ydField('Asking Price',price);
- const status=ydSeg([['sale','For Sale'],['rent','For Rent'],['off','Off Market']],cur,()=>syncPrice(),'yd-fix-status');const statusF=ydField('Status',status);g2.append(priceF,statusF);card.append(psec,g2);
- const syncPrice=()=>{const s=status.dataset.v;priceF.querySelector('label').textContent=s==='sale'?'Asking Price':'Weekly Rent';price.value=String(Math.round(s==='sale'?w.ypHomeSalePrice(b.gid):w.ypHomeWeeklyRent(b.gid)));priceF.style.visibility=s==='off'?'hidden':'visible';};
- const sync=()=>{const t=type.dataset.v;unitsF.hidden=t==='House';levelsF.hidden=t==='House';bedsF.hidden=!single(t);psec.hidden=!single(t);g2.hidden=!single(t);if(single(t))syncPrice();};sync();
- const foot=ydEl('div','ed-foot');const msg=ydEl('span',st.bad?'yd-msg':'yd-ok',st.msg||'');msg.id='yd-fix-msg';const reset=ydBtn('Remove Fix','btn-d','yd-fix-reset');const save=ydBtn('Save Changes','btn-p','yd-fix-save');foot.append(msg,reset,save);card.appendChild(foot);
- const fail=err=>{st.msg='Not Saved: '+err;st.bad=true;msg.className='yd-msg';msg.textContent=st.msg;save.disabled=false;reset.disabled=false;};
- const saved=()=>{st.msg='Saved For All Players';st.bad=false;msg.className='yd-ok';msg.textContent='Saved For All Players';ydReloadApp();};
- save.addEventListener('click',async()=>{const t=type.dataset.v;const fix={type:t,n:Math.max(1,+n.value|0),lv:Math.max(1,+lv.value|0)};const same=t===U.typeOf(rec)&&(t==='House'||(rec&&fix.n===rec.n&&fix.lv===rec.lv));
-  const bedMap={};if(single(t)&&(+beds.value|0)!==w.ypHomeBeds(b.gid))bedMap[b.gid]=+beds.value|0;
-  msg.className='yd-ok';msg.textContent='Saving...';save.disabled=true;reset.disabled=true;
-  const err=await ydSaveFixes(b.key,same&&!U.fixes().b[b.key]?null:fix,bedMap);if(err)return fail(err);
-  if(single(t)){const s=status.dataset.v;if(s!==(w.ypMktStatus(b.gid)||w.ypMktDefaultFor(b.gid)))w.ypMktSetLive(b.gid,s);if(s!=='off'){const key=s==='sale'?'price':'rent';const curV=Math.round(key==='price'?w.ypHomeSalePrice(b.gid):w.ypHomeWeeklyRent(b.gid));const v=Math.round(+price.value||0);if(v>0&&v!==curV)w.ypMktSetLiveValue(key,b.gid,v);}}
-  saved();});
- reset.addEventListener('click',async()=>{msg.className='yd-ok';msg.textContent='Removing...';save.disabled=true;reset.disabled=true;const err=await ydSaveFixes(b.key,null,{[b.gid]:0});if(err)return fail(err);saved();});
- if(rec&&rec.t==='U'){card.appendChild(ydEl('div','ed-sec','Units'));const units=w.ypuUnitsOf(rec,b.gid);
-  card.appendChild(ydTable(['Unit','Level','Bedrooms','Status',['Price','r']],units.map(u=>{const bi=ydInput('','number',u.beds);bi.min='1';bi.addEventListener('change',async()=>{msg.className='yd-ok';msg.textContent='Saving...';const err=await ydSaveFixes(b.key,U.fixes().b[b.key]||null,{[u.id]:+bi.value|0});if(err)return fail(err);saved();});
-   const ss=ydEl('select','inp');[['sale','For Sale'],['rent','For Rent'],['off','Off Market']].forEach(([v,t])=>{const o=ydEl('option','',t);o.value=v;ss.appendChild(o);});ss.value=w.ypMktStatus(u.id)||w.ypMktDefaultFor(u.id);ss.addEventListener('change',()=>{w.ypMktSetLive(u.id,ss.value);st.msg='Unit '+u.label+' is now '+ss.options[ss.selectedIndex].text+'.';ydRender();});
-   const pr=ss.value==='off'?'':ss.value==='sale'?S.money(w.ypHomeSalePrice(u.id)):S.money(w.ypHomeWeeklyRent(u.id))+' A Week';
-   return {cells:[u.label,u.level,bi,ss,{text:pr,num:1}]};}),null,'',"yd-units"));}}
+
+ const draw=()=>{
+  const rows=match();const pages=Math.max(1,Math.ceil(rows.length/YDP_PAGE));if(st.page>pages)st.page=pages;if(st.page<1)st.page=1;
+  const pageRows=rows.slice((st.page-1)*YDP_PAGE,st.page*YDP_PAGE);
+  const go=to=>{st.page=to;draw();const c=card.getBoundingClientRect();if(c.top<0)card.scrollIntoView({block:'start'});};
+  right.replaceChildren(ydpPager(st,pages,go));
+  const t=ydEl('table','ypp-table');const hr=ydEl('tr');
+  const allCb=ydpCheck('Select All On This Page',pageRows.length&&pageRows.every(b=>st.sel.has(b.key)),on=>{pageRows.forEach(b=>{if(on)st.sel.add(b.key);else st.sel.delete(b.key);});draw();});
+  allCb.id='ypp-all';
+  [[allCb,''],'Property','Type','Location','Specs','Living Status',['Valuation / Price','r'],['Action','act']].forEach(c=>{const th=ydEl('th',Array.isArray(c)&&typeof c[0]==='string'?c[1]:'');if(Array.isArray(c)){if(c[0] instanceof Node)th.appendChild(c[0]);else th.textContent=c[0];}else th.textContent=c;hr.appendChild(th);});
+  t.appendChild(ydEl('thead')).appendChild(hr);const tb=t.appendChild(ydEl('tbody'));
+  if(!pageRows.length){const r=ydEl('tr');const td=ydEl('td','yd-empty',!S.propsReady&&!list.length?'Loading properties in the background...':list.length?'No property matches':'No properties loaded.');td.colSpan=8;r.appendChild(td);tb.appendChild(r);}
+  pageRows.forEach(b=>{
+   const open=st.key===b.key;const r=ydEl('tr','ypp-row'+(open?' open':''));r.dataset.key=b.key;
+   const c0=ydEl('td');c0.appendChild(ydpCheck('Select Property ID '+b.code,st.sel.has(b.key),on=>{if(on)st.sel.add(b.key);else st.sel.delete(b.key);draw();}));r.appendChild(c0);
+   const c1=ydEl('td');const prop=ydEl('div','ypp-prop');prop.appendChild(ydImg(ydPic(b)));const pt=ydEl('div');pt.appendChild(ydEl('b','',b.code));
+   const qa=ydEl('span','ypp-qa');const e1=ydEl('button','lnk',open?'Close':'Edit');e1.type='button';e1.addEventListener('click',()=>toggle(b));
+   const map=ydEl('a','','View On Map');map.href='./';map.target='_blank';map.rel='noopener';map.title='Open The Player App Map';
+   qa.append(e1,document.createTextNode(' | '),map);pt.appendChild(qa);prop.appendChild(pt);c1.appendChild(prop);r.appendChild(c1);
+   r.append(ydEl('td','',b.type),ydEl('td','',b.area),ydEl('td','',ydpSpecs(w,b)));
+   const lv=ydpLiving(w,b);const c5=ydEl('td');c5.appendChild(ydEl('span','pill '+(YDP_TONE[lv]||'p-grey'),lv));r.appendChild(c5);
+   const v=ydpValue(w,b);const c6=ydEl('td','r');c6.appendChild(ydEl('span','ypp-val',v.price>0?ydMoney(v.price):'—'));if(v.sub)c6.appendChild(ydEl('span','s2',v.sub));r.appendChild(c6);
+   const c7=ydEl('td','act');const eb=ydBtn(open?'Close':'Edit','btn-2 ypp-e');eb.type='button';eb.dataset.act=open?'close':'edit';eb.addEventListener('click',()=>toggle(b));c7.appendChild(eb);r.appendChild(c7);
+   tb.appendChild(r);
+   if(open){const d=ydEl('tr','ypp-drawer');const td=ydEl('td');td.colSpan=8;td.appendChild(ydpQuickEdit(b,list));d.appendChild(td);tb.appendChild(d);}
+  });
+  tblWrap.replaceChildren(t);
+  const k=chosen().length;foot.replaceChildren(ydEl('span','',k.toLocaleString('en-AU')+' Selected'));
+  const fr=ydEl('span','ypp-footr');fr.append(ydEl('span','',rows.length.toLocaleString('en-AU')+(rows.length===1?' item':' items')),ydpPager(st,pages,go));foot.appendChild(fr);
+ };
+ const toggle=b=>{st.key=st.key===b.key?'':b.key;st.msg='';st.bad=false;draw();};
+ filt.addEventListener('click',()=>{st.type=st.pend.type;st.loc=st.pend.loc;st.living=st.pend.living;st.page=1;ydRender();});
+ q.addEventListener('input',()=>{st.q=q.value;st.page=1;draw();});
+ apply.addEventListener('click',()=>ydpBulkApply(st,chosen,say,bulkBox,list,draw));
+ say(st.bulkMsg,st.bulkBad);
+ if(st.bulkPanel)ydpBulkDetails(bulkBox,st,chosen,say);
+ else bulkBox.hidden=true;
+ draw();
+}
+/* Bulk Actions: market status and living status save in this browser's market (G.mkt); type / details and fixes save on the server. */
+async function ydpBulkApply(st,chosen,say,bulkBox,list,draw){
+ const act=st.bulk;const sel=chosen();
+ if(!act)return say('Choose A Bulk Action First',true);
+ if(!sel.length)return say('Tick One Or More Properties First',true);
+ const w=YD.source.win();
+ if(act==='details'){st.bulkPanel=true;ydpBulkDetails(bulkBox,st,chosen,say);return;}
+ if(['sale','rent','share','off'].includes(act)){const m=ydpMkt(w);sel.forEach(b=>{m.st[b.gid]=act;if(m.draft&&m.draft.st)delete m.draft.st[b.gid];});w.ypMktSave();say('Set '+props2(sel.length)+' To '+Object.fromEntries(YDP_MKT)[act]);st.sel.clear();draw();return;}
+ if(act.startsWith('living:')){const m=ydpMkt(w);const l=act.slice(7);sel.forEach(b=>{m.living[b.gid]=l;});w.ypMktSave();say('Set '+props2(sel.length)+' To '+l);st.sel.clear();draw();return;}
+ if(act==='unfix'){const U=w.ypUnits;const items=sel.filter(b=>!b.split&&U.fixes().b[b.key]).map(b=>[b.key,null]);if(!items.length)return say('None Of The Selected Properties Have A Fix',true);
+  say('Saving...');const err=await ydSaveFixList(items);if(err)return say('Not Saved: '+err,true);st.sel.clear();st.bulkMsg='Removed Fixes From '+props2(items.length)+' For All Players';st.bulkBad=false;ydReloadApp();}
+}
+function props2(k){return k.toLocaleString('en-AU')+(k===1?' Property':' Properties');}
+function ydpBulkDetails(box,st,chosen,say){
+ const w=YD.source.win();const U=w.ypUnits;box.hidden=false;box.replaceChildren();
+ const k=chosen().length;box.appendChild(ydEl('b','ypp-bulk-n',props2(k)+' Selected'));
+ box.appendChild(ydEl('p','sub','Change the type, units or levels of every selected property in one save, for all players. Leave a field on Keep to leave it as it is.'));
+ const g=ydEl('div','ypp-grid ypp-grid3');
+ const type=ydpSelect('yd-bulk-type',[['','Keep Current Type'],...U.types.map(t=>[t,t])],'');
+ const n=ydInput('yd-bulk-units','number','');n.min='1';n.placeholder='Keep';
+ const lv=ydInput('yd-bulk-levels','number','');lv.min='1';lv.placeholder='Keep';
+ g.append(ydField('Property Type',type),ydField('Total Units',n),ydField('Levels',lv));box.appendChild(g);
+ const f=ydEl('div','ypp-qfoot');const go=ydBtn('Apply To Selected','btn-p','yd-bulk-apply');const cancel=ydBtn('Cancel','btn-2');
+ f.append(go,cancel,ydEl('span','sp'));box.appendChild(f);
+ cancel.addEventListener('click',()=>{st.bulkPanel=false;box.hidden=true;box.replaceChildren();});
+ go.addEventListener('click',async()=>{
+  const sel=chosen().filter(b=>!b.split);const t=type.value,nn=+n.value|0,ll=+lv.value|0;
+  if(!sel.length)return say('Tick One Or More Properties First',true);
+  if(!t&&!nn&&!ll)return say('Choose A Type, Units Or Levels First',true);
+  const items=sel.map(b=>{const rec=b.rec;const fix={type:t||b.type,n:nn||(rec?rec.n:1),lv:ll||(rec?rec.lv:1)};
+   const same=fix.type===U.typeOf(rec)&&(fix.type==='House'||(rec&&fix.n===rec.n&&fix.lv===rec.lv));return [b.key,same&&!U.fixes().b[b.key]?null:fix];});
+  const c=items.filter(i=>i[1]).length;if(!c)return say('Nothing To Change: They Already Match',true);
+  go.disabled=true;say('Saving...');const err=await ydSaveFixList(items);if(err){go.disabled=false;return say('Not Saved: '+err,true);}
+  st.sel.clear();st.bulkPanel=false;st.bulkMsg='Saved '+props2(c)+' For All Players';st.bulkBad=false;ydReloadApp();});
+}
+/* Inline Quick Edit under the active row. */
+function ydpQuickEdit(b,list){
+ const S=YD.source;const w=S.win();const U=w.ypUnits;const st=YD.prop;const rec=b.rec;const m=ydpMkt(w);
+ const qe=ydEl('div','ypp-qe');qe.id='ypp-qe';
+ qe.appendChild(ydEl('h3','','Quick Edit · '+(b.code||'')+' · '+(b.area||'')));
+ if(b.split){qe.appendChild(ydEl('p','yd-note','This building is split into blocks in the data, so its type cannot be changed here yet.'));}
+ const g=ydEl('div','ypp-grid');
+ const idIn=ydInput('yd-fix-id','text',b.code);idIn.readOnly=true;idIn.classList.add('dis');
+ const type=ydpSelect('yd-fix-type',U.types.map(t=>[t,t]),b.type);type.disabled=b.split;
+ const beds=ydInput('yd-fix-beds','number',ydpBeds(w,b));beds.min='1';
+ const lv=ydInput('yd-fix-levels','number',rec?rec.lv:1);lv.min='1';lv.disabled=b.split;
+ const n=ydInput('yd-fix-units','number',rec?rec.n:1);n.min='1';n.disabled=b.split;
+ const liv=ydpSelect('yd-fix-living',YDP_LIVING.map(l=>[l,l]),ydpLiving(w,b));
+ const cur=ydpStatus(w,b);const seg=ydEl('div','ypp-seg');seg.id='yd-fix-status';seg.setAttribute('role','group');seg.setAttribute('aria-label','Market Status');seg.dataset.v=cur;
+ YDP_MKT.forEach(([v,t])=>{const s=ydEl('button','',t);s.type='button';s.dataset.v=v;s.setAttribute('aria-pressed',String(v===cur));s.addEventListener('click',()=>{seg.dataset.v=v;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===s)));});seg.appendChild(s);});
+ let ask=0,rent=0;try{ask=Math.round(w.ypHomeSalePrice(b.gid)||0);}catch(e){}try{rent=Math.round(w.ypHomeWeeklyRent(b.gid)||0);}catch(e){}
+ const price=ydpMoneyIn('yd-fix-price',ask),wk=ydpMoneyIn('yd-fix-rent',rent),bd=ydpMoneyIn('yd-fix-board',+m.board[b.gid]||ydpBoard(w,b));
+ const bdF=ydField('Weekly Board',bd.wrap);const hint=ydEl('div','ypp-hint');
+ try{const L=typeof w.ypBoardListing==='function'?w.ypBoardListing(b.gid):null;if(L&&+L.rooms>0)hint.textContent='Rooms Free: '+(L.advertFree!=null?L.advertFree|0:+L.rooms)+' of '+(+L.rooms);}catch(e){}
+ if(hint.textContent)bdF.appendChild(hint);
+ const segF=ydField('Market Status',seg);
+ g.append(ydField('Property ID',idIn),ydField('Property Type',type),ydField('Bedrooms',beds),ydField('Levels',lv),ydField('Total Units',n));
+ const g2=ydEl('div','ypp-grid ypp-grid-b');g2.append(ydField('Living Status',liv),segF,ydField('Asking Price',price.wrap),ydField('Weekly Rent',wk.wrap),bdF);
+ qe.append(g,g2);
+ /* units inside a unit block: bedrooms and status for each unit, as before */
+ let unitRows=[];
+ if(rec&&rec.t==='U'&&typeof w.ypuUnitsOf==='function'){
+  let units=[];try{units=w.ypuUnitsOf(rec,b.gid)||[];}catch(e){}
+  if(units.length){const d=ydEl('details','ypp-units');d.appendChild(ydEl('summary','',units.length+' Units In This Building'));
+   const t=ydEl('table','yd-units');const hr=ydEl('tr');['Unit','Level','Bedrooms','Status',['Price','r']].forEach(c=>{const th=ydEl('th',Array.isArray(c)?c[1]:'');th.textContent=Array.isArray(c)?c[0]:c;hr.appendChild(th);});t.appendChild(ydEl('thead')).appendChild(hr);const tb=t.appendChild(ydEl('tbody'));
+   units.forEach(u=>{const r=ydEl('tr');const bi=ydInput('','number',u.beds);bi.min='1';
+    const ss=ydpSelect('',YDP_MKT,w.ypMktStatus(u.id)||w.ypMktDefaultFor(u.id));
+    const sv=ss.value;const pr=sv==='off'?'':sv==='sale'?S.money(w.ypHomeSalePrice(u.id)):S.money(w.ypHomeWeeklyRent(u.id))+' A Week';
+    [u.label,u.level,bi,ss,{text:pr}].forEach((c,i)=>{const td=ydEl('td',i===4?'r':'');if(c instanceof Node)td.appendChild(c);else td.textContent=c&&typeof c==='object'?c.text:String(c);r.appendChild(td);});
+    tb.appendChild(r);unitRows.push({u,bi,ss,beds0:u.beds|0,st0:sv});});
+   d.appendChild(t);qe.appendChild(d);}
+ }
+ const foot=ydEl('div','ypp-qfoot');
+ const save=ydBtn('Save Changes','btn-p','yd-fix-save');const cancel=ydBtn('Cancel','btn-2','yd-fix-cancel');
+ const msg=ydEl('span',st.bad?'ypp-msg bad':'ypp-msg',st.msg||'Changes update map and cards for every player.');msg.id='yd-fix-msg';
+ const reset=ydBtn('Remove Fix','btn-d','yd-fix-reset');reset.disabled=b.split;
+ foot.append(save,cancel,msg,ydEl('span','sp'),reset);qe.appendChild(foot);
+ const fail=err=>{st.msg='Not Saved: '+err;st.bad=true;msg.className='ypp-msg bad';msg.textContent=st.msg;save.disabled=false;reset.disabled=false;};
+ cancel.addEventListener('click',()=>{st.key='';st.msg='';st.bad=false;ydRender();});
+ save.addEventListener('click',async()=>{
+  const t=type.value;const fix={type:t,n:Math.max(1,+n.value|0),lv:Math.max(1,+lv.value|0)};
+  const bd0=ydpBeds(w,b);const nb=+beds.value|0;
+  if(nb<1)return fail('Bedrooms must be 1 or more');
+  const bedMap={};if(nb!==bd0)bedMap[b.gid]=nb;
+  unitRows.forEach(x=>{const v=+x.bi.value|0;if(v>0&&v!==x.beds0)bedMap[x.u.id]=v;});
+  const changedType=!b.split&&(t!==b.type||(rec&&t!=='House'&&(fix.n!==rec.n||fix.lv!==rec.lv)));
+  const needFix=changedType||Object.keys(bedMap).length>0;
+  msg.className='ypp-msg';msg.textContent='Saving...';save.disabled=true;reset.disabled=true;
+  if(needFix){const same=t===U.typeOf(rec)&&(t==='House'||(rec&&fix.n===rec.n&&fix.lv===rec.lv));
+   const err=await ydSaveFixes(b.key,b.split?U.fixes().b[b.key]||null:(changedType?(same&&!U.fixes().b[b.key]?null:fix):U.fixes().b[b.key]||null),bedMap);if(err)return fail(err);}
+  /* market: status, asking price, weekly rent, weekly board, living status */
+  const mm=ydpMkt(w);const s=seg.dataset.v;
+  if(s!==cur){mm.st[b.gid]=s;if(mm.draft&&mm.draft.st)delete mm.draft.st[b.gid];}
+  const pv=ydpNum(price.input.value);if(pv>0&&pv!==ask){mm.price[b.gid]=pv;if(mm.draft&&mm.draft.price)delete mm.draft.price[b.gid];}
+  const rv=ydpNum(wk.input.value);if(rv>0&&rv!==rent){mm.rent[b.gid]=rv;if(mm.draft&&mm.draft.rent)delete mm.draft.rent[b.gid];}
+  const bv=ydpNum(bd.input.value);if(bv!==(+mm.board[b.gid]||0)&&bv>0)mm.board[b.gid]=bv;else if(bv===0&&bd.input.value.trim()!=='')delete mm.board[b.gid];
+  if(liv.value!==ydpLiving(w,b))mm.living[b.gid]=liv.value;
+  unitRows.forEach(x=>{if(x.ss.value!==x.st0){mm.st[x.u.id]=x.ss.value;if(mm.draft&&mm.draft.st)delete mm.draft.st[x.u.id];}});
+  w.ypMktSave();
+  st.msg='Saved For All Players';st.bad=false;
+  if(needFix)ydReloadApp();else ydRender();
+ });
+ reset.addEventListener('click',async()=>{
+  msg.className='ypp-msg';msg.textContent='Removing...';save.disabled=true;reset.disabled=true;
+  const err=await ydSaveFixes(b.key,null,{[b.gid]:0});if(err)return fail(err);
+  st.msg='Fix Removed';st.bad=false;ydReloadApp();});
+ return qe;
+}
 async function ydReloadApp(){const main=document.getElementById('yd-main');main.setAttribute('aria-busy','true');await YD.source.reload();main.removeAttribute('aria-busy');ydRender();}
 
 /* ---------- market tools: the Market Report from yp-admin.js, shown here ---------- */
