@@ -602,7 +602,7 @@ function ypRentMode(){return ypRentChoiceLock()||!window.__ypListKind||window.__
 function ypSyncListingHomes(items){if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-listing-homes'))return;const features=[];for(const rental of items||[]){if(!rental.footprintId||!rental.geometry)continue;features.push({type:'Feature',properties:{id:rental.id,footprintId:rental.footprintId,type:rental.type},geometry:rental.geometry});}ypMap.getSource('yp-listing-homes').setData({type:'FeatureCollection',features});const anchor=ypMap.getLayer('ypb-selected-fill')?'ypb-selected-fill':null;const stack=['yp-listing-fill','yp-rental-shadow','yp-rental-point'];try{stack.forEach(id=>{if(!ypMap.getLayer(id))return;if(anchor)ypMap.moveLayer(id,anchor);else ypMap.moveLayer(id);});}catch(e){}if(typeof ypRaiseNameLabels==='function')ypRaiseNameLabels(ypMap);}
 let ypListingTapAt=0;
 function ypListingHit(event){const m=typeof ypMap!=='undefined'?ypMap:null;if(!m||!event)return '';const layers=['yp-listing-fill','yp-rental-point','yp-rental-shadow'].filter(id=>m.getLayer(id));if(event.point&&layers.length){try{const hits=m.queryRenderedFeatures(event.point,{layers})||[];const hit=hits.find(f=>f.properties&&f.properties.id);if(hit)return String(hit.properties.id);}catch(e){}}const lng=event.lngLat&&+event.lngLat.lng,lat=event.lngLat&&+event.lngLat.lat;if(!Number.isFinite(lng)||!Number.isFinite(lat))return '';const zoom=typeof m.getZoom==='function'?m.getZoom():0;if(zoom<14)return '';for(const d of window.__ypDots||[]){if(d.geometry&&ypOuterRings(d.geometry).some(ring=>ypPointInRing(lng,lat,ring)))return d.id;}return '';}
-function ypOpenListingTap(event){const id=ypListingHit(event);if(!id)return false;const now=performance.now();if(now-ypListingTapAt>450){ypListingTapAt=now;const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(id);else if(mine&&(mine.id===id||mine.footprintId===id)&&typeof ypOpenProperty==='function')ypOpenProperty(mine.footprintId||id);else{const dot=window.__ypDotMap&&window.__ypDotMap.get(id);if(dot)ypOpenDotSheet(dot);else ypOpenRentalDetail(id);}}return true;}
+function ypOpenListingTap(event){const id=ypListingHit(event);if(!id)return false;if(ypSearchIdMisses(id))return true;const now=performance.now();if(now-ypListingTapAt>450){ypListingTapAt=now;const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(id);else if(mine&&(mine.id===id||mine.footprintId===id)&&typeof ypOpenProperty==='function')ypOpenProperty(mine.footprintId||id);else{const dot=window.__ypDotMap&&window.__ypDotMap.get(id);if(dot)ypOpenDotSheet(dot);else ypOpenRentalDetail(id);}}return true;}
 function ypSyncRentalMarkers(){if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-rentals'))return;const dots=[...(window.__ypDotGroups||new Map()).values()].map(g=>g[0]);ypMap.getSource('yp-rentals').setData({type:'FeatureCollection',features:dots.map(d=>({type:'Feature',properties:{id:d.id,type:d.type},geometry:{type:'Point',coordinates:[d.lon,d.lat]}}))});ypSyncListingHomes(dots.filter(d=>d.geometry).map(d=>({id:d.id,footprintId:d.id,type:d.type,geometry:d.geometry})));}
 function ypOpenSelectedList(){ypCloseWhere();window.__ypListPage=1;ypShowResultList(null);}
 function ypSyncRadius(){const c=window.__ypListCentre;if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-search-radius'))return;if(!c){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}const ring=ypRadiusRing(c.lon,c.lat,2000);ypMap.getSource('yp-search-radius').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:{type:'Polygon',coordinates:[ring]}}]});}
@@ -719,6 +719,7 @@ function ypRunSearch(){
  if(res.items.length)document.getElementById('yp-chosen-note')?.remove();else ypShowAreaNote('No homes matched inside this 2 km circle.');
  if(typeof ypMountSearchArea==='function')ypMountSearchArea();
  if(document.getElementById('yp-rent-list'))ypShowResultList();
+ ypSyncSearchFade();
 }
 function ypIsUnitDot(d){return !!d&&(d.type==='Apartment'||d.type==='Unit');}
 function ypDotDeal(d){const deal=ypListingDealItem(ypIsUnitDot(d)?'sale':d.kind,d.raw,d.open);if(ypIsUnitDot(d)&&d.kind==='rent'){deal.tag='For Rent';deal.kind='rental';deal.priceText=ypMoneyText(d.price)+' a week';}return deal;}
@@ -727,6 +728,25 @@ function ypResultCard(d){const card=ypActivityCard(ypDotDeal(d));card.dataset.id
 function ypDotKey(d){return d.lon.toFixed(6)+','+d.lat.toFixed(6);}
 function ypDotGroupOf(d){return (window.__ypDotGroups&&window.__ypDotGroups.get(ypDotKey(d)))||[d];}
 function ypGroupDots(items){const groups=new Map();items.forEach(d=>{if(!Number.isFinite(d.lon)||!Number.isFinite(d.lat))return;const k=ypDotKey(d);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d);});return groups;}
+/* Listings map: only available listings that match the search (the results in window.__ypDots) stay bright and tappable; every other property is faded (same colours, lower opacity) and ignores taps. */
+/* On while the Listings map (For Sale or For Rent) is showing its search results. */
+function ypSearchFilterOn(){return ypSearchActive();}
+/* The search results (window.__ypDots) are exactly the available listings that match the type and price filters, so a property is bright and tappable only if it is one of them. */
+function ypSearchDotBuildings(){if(window.__ypSearchDotSrc===window.__ypDots&&window.__ypSearchDotSet)return window.__ypSearchDotSet;const set=new Set();(window.__ypDots||[]).forEach(d=>{[d.id,d.raw&&d.raw.footprintId,d.raw&&d.raw.id].forEach(v=>{if(v)set.add(String(v).replace(/-u\d+$/,''));});});window.__ypSearchDotSrc=window.__ypDots;window.__ypSearchDotSet=set;return set;}
+function ypSearchFeatureMisses(props){if(!ypSearchFilterOn()||!props)return false;return !ypSearchDotBuildings().has(String(props.gameId||''));}
+function ypSearchIdMisses(id){if(!ypSearchFilterOn())return false;id=String(id||'');if(window.__ypDotMap&&window.__ypDotMap.has(id))return false;if(/-u\d+$/.test(id))return true;return !ypSearchDotBuildings().has(id);}
+let ypSearchFadeIds=null,ypSearchFadeOn=false,ypSearchFadeSrc=null;
+function ypSyncSearchFade(){const m=typeof ypMap!=='undefined'?ypMap:null;if(!m||!m.getLayer||!m.getLayer('ypb-fill'))return;
+ const fs=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];if(!fs.length)return;
+ try{const src=m.getSource('ypb-buildings');
+  if(ypSearchFadeIds!==fs||fs[0].id==null){fs.forEach((f,i)=>{f.id=i+1;});src.setData(window.__ygParts.adopted);ypSearchFadeIds=fs;ypSearchFadeOn=false;}
+  const on=ypSearchFilterOn()&&!window.__ypSearchPending;if(!on&&!ypSearchFadeOn)return;
+  m.removeFeatureState({source:'ypb-buildings'});
+  if(on)fs.forEach(f=>{if(f.properties&&ypSearchFeatureMisses(f.properties))m.setFeatureState({source:'ypb-buildings',id:f.id},{ypDim:true});});
+  const dim=['boolean',['feature-state','ypDim'],false];
+  m.setPaintProperty('ypb-fill','fill-opacity',on?['case',dim,0.234,0.78]:0.78);
+  if(m.getLayer('ypb-line'))m.setPaintProperty('ypb-line','line-opacity',on?['case',dim,0.3,1]:1);
+  ypSearchFadeOn=on;}catch(e){}}
 function ypSearchActive(){return !document.documentElement.classList.contains('yp-home')&&!!window.__ypListCentre&&(window.__ypListKind==='sale'||window.__ypListKind==='rent')&&Array.isArray(window.__ypDots);}
 function ypCloseDotSheet(){const s=document.getElementById('yp-dot-sheet');if(s)s.remove();ypDotSheetLayout(false);}
 /* Map preview card (Option A): a full-width strip docked on the bottom menu. Photo on the left third, then the status, price and area, a thin divider, and beds and footprint with line icons. The chevron and the whole strip open the detail. */
@@ -1890,7 +1910,7 @@ function ypWatchSheetHome(){if(window.__ypSheetHome)return;window.__ypSheetHome=
 let ypTilesHold=false;
 function ypRememberMap(){if(!ypMap||typeof ypMap.getCenter!=='function')return;try{const c=ypMap.getCenter();if(!Number.isFinite(+c.lng)||!Number.isFinite(+c.lat))return;window.__ypMapView={lon:+Number(c.lng).toFixed(6),lat:+Number(c.lat).toFixed(6),zoom:+Number(ypMap.getZoom()).toFixed(2)};if(typeof ypSaveCentre==='function')ypSaveCentre();}catch(e){}}
 function ypAbortMapRequests(){const map=ypMap;if(!map)return;try{if(typeof map.stop==='function')map.stop();}catch(e){}const mgr=map._requestManager;const bags=mgr?[mgr._requests,mgr.requests]:[];bags.forEach(bag=>{if(!bag)return;const list=Array.isArray(bag)?bag:(bag instanceof Map?[...bag.values()]:Object.values(bag));list.forEach(req=>{try{if(!req)return;if(typeof req.cancel==='function')req.cancel();if(typeof req.abort==='function')req.abort();if(req.controller&&typeof req.controller.abort==='function')req.controller.abort();}catch(e){}});});const caches=map.style&&map.style.sourceCaches;if(!caches)return;Object.values(caches).forEach(cache=>{try{if(ypTilesHold){if(typeof cache.pause==='function')cache.pause();}else if(typeof cache.resume==='function')cache.resume();}catch(e){}});}
-function ypUseHome(){if(typeof ypHideRegionOverview==='function')ypHideRegionOverview();ypClearSelectedPin();ypRememberMap();ypTilesHold=true;ypAbortMapRequests();document.documentElement.classList.add('yp-home');document.documentElement.classList.remove('yp-map-on');}
+function ypUseHome(){if(typeof ypHideRegionOverview==='function')ypHideRegionOverview();ypClearSelectedPin();ypRememberMap();ypTilesHold=true;ypAbortMapRequests();document.documentElement.classList.add('yp-home');document.documentElement.classList.remove('yp-map-on');if(typeof ypSyncSearchFade==='function')ypSyncSearchFade();}
 /* dates116: iPhone Safari can drop the map's graphics context while the buying videos play. The map then stays grey (no tiles, no boundaries) until a reload. Watch for that, rebuild the map's graphics when it comes back, and reload once if it never does. */
 let ypGlStale=false;
 function ypGlCtx(){try{const cv=ypMap&&ypMap.getCanvas&&ypMap.getCanvas();return cv?(cv.getContext('webgl2')||cv.getContext('webgl')):null;}catch(e){return null;}}

@@ -378,7 +378,7 @@ function ypuWire(sec){
     if(t.classList.contains('ub-close')){e.preventDefault();const back=typeof ypPropTakeReturn==='function'?ypPropTakeReturn():null;if(back){ypuClose();ypPropGoBack(back);return;}ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});return;}
     if(t.classList.contains('ub-tolevel')){e.preventDefault();ypuOpenList(V.rec,V.gid,true);return;}
     if(t.dataset.blk){const r=YPU.blocks.get(t.dataset.blk);if(r)ypuOpenList(r,ypuFullGid(r,r.gid12===V.rec.gid12?V.gid:''),false,V.listKind||'sale');return;}
-    if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u){if(u.code==='L'&&ypuListRent()&&typeof ypOpenUnitRent==='function'){ypuClose();ypOpenUnitRent(u);}else ypuOpenUnit(u);}return;}
+    if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u&&typeof ypSearchIdMisses==='function'&&ypSearchIdMisses(u.id))return;if(u){if(u.code==='L'&&ypuListRent()&&typeof ypOpenUnitRent==='function'){ypuClose();ypOpenUnitRent(u);}else ypuOpenUnit(u);}return;}
     if(t.id==='yp-unit-offer'){ypuOffer(V.unit);}});
   sec.addEventListener('keydown',e=>{const t=e.target.closest('.ub-row');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();}});}
 /* Keep the unit view on top when the feed re-renders; any other feed or map navigation closes it. */
