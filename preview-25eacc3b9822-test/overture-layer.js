@@ -46,6 +46,7 @@
     const m = map();
     if (!m || !m.isStyleLoaded() || !parts) return false;
     hideVendor(m);
+    if (typeof ypMarkSearchFade === 'function') ypMarkSearchFade(parts.adopted.features);
     if (!m.getSource('ypb-buildings')) m.addSource('ypb-buildings', {type: 'geojson', data: parts.adopted});
     else m.getSource('ypb-buildings').setData(parts.adopted);
     if (!m.getSource('ypb-quarantine')) m.addSource('ypb-quarantine', {type: 'geojson', data: parts.held});
@@ -112,7 +113,6 @@
       adopted: {type: 'FeatureCollection', features: features.filter(feature => feature.properties && feature.properties.adopted)},
       held: {type: 'FeatureCollection', features: features.filter(feature => !(feature.properties && feature.properties.adopted))}
     };
-    parts.adopted.features.forEach((feature, i) => { feature.id = i + 1; });
     loadedKey = key;
     window.__ygParts = parts;
     install();

@@ -735,18 +735,14 @@ function ypSearchFilterOn(){return ypSearchActive();}
 function ypSearchDotBuildings(){if(window.__ypSearchDotSrc===window.__ypDots&&window.__ypSearchDotSet)return window.__ypSearchDotSet;const set=new Set();(window.__ypDots||[]).forEach(d=>{[d.id,d.raw&&d.raw.footprintId,d.raw&&d.raw.id].forEach(v=>{if(v)set.add(String(v).replace(/-u\d+$/,''));});});window.__ypSearchDotSrc=window.__ypDots;window.__ypSearchDotSet=set;return set;}
 function ypSearchFeatureMisses(props){if(!ypSearchFilterOn()||!props)return false;return !ypSearchDotBuildings().has(String(props.gameId||''));}
 function ypSearchIdMisses(id){if(!ypSearchFilterOn())return false;id=String(id||'');if(window.__ypDotMap&&window.__ypDotMap.has(id))return false;if(/-u\d+$/.test(id))return true;return !ypSearchDotBuildings().has(id);}
-let ypSearchFadeOn=false,ypSearchFadeSrc=null;
+/* Each building carries its own faded flag (properties.ypDim), so newly loaded buildings are drawn faded straight away. Returns true if any flag changed. */
+function ypMarkSearchFade(fs){const on=ypSearchFilterOn()&&!window.__ypSearchPending;let changed=false;(fs||[]).forEach(f=>{if(!f.properties)return;const d=!!(on&&ypSearchFeatureMisses(f.properties));if(!!f.properties.ypDim!==d){f.properties.ypDim=d;changed=true;}});return changed;}
 function ypSyncSearchFade(){const m=typeof ypMap!=='undefined'?ypMap:null;if(!m||!m.getLayer||!m.getLayer('ypb-fill'))return;
- const fs=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];if(!fs.length)return;
- try{const src=m.getSource('ypb-buildings');
-  if(fs[0].id==null){fs.forEach((f,i)=>{f.id=i+1;});src.setData(window.__ygParts.adopted);ypSearchFadeOn=false;}
-  const on=ypSearchFilterOn()&&!window.__ypSearchPending;if(!on&&!ypSearchFadeOn)return;
-  m.removeFeatureState({source:'ypb-buildings'});
-  if(on)fs.forEach(f=>{if(f.properties&&ypSearchFeatureMisses(f.properties))m.setFeatureState({source:'ypb-buildings',id:f.id},{ypDim:true});});
-  const dim=['boolean',['feature-state','ypDim'],false];
-  m.setPaintProperty('ypb-fill','fill-opacity',on?['case',dim,0.234,0.78]:0.78);
-  if(m.getLayer('ypb-line'))m.setPaintProperty('ypb-line','line-opacity',on?['case',dim,0.3,1]:1);
-  ypSearchFadeOn=on;}catch(e){}}
+ const adopted=window.__ygParts&&window.__ygParts.adopted;if(!adopted||!adopted.features)return;
+ try{const dim=['==',['get','ypDim'],true];
+  m.setPaintProperty('ypb-fill','fill-opacity',['case',dim,0.234,0.78]);
+  if(m.getLayer('ypb-line'))m.setPaintProperty('ypb-line','line-opacity',['case',dim,0.3,1]);
+  if(ypMarkSearchFade(adopted.features))m.getSource('ypb-buildings').setData(adopted);}catch(e){}}
 function ypSearchActive(){return !document.documentElement.classList.contains('yp-home')&&!!window.__ypListCentre&&(window.__ypListKind==='sale'||window.__ypListKind==='rent')&&Array.isArray(window.__ypDots);}
 function ypCloseDotSheet(){const s=document.getElementById('yp-dot-sheet');if(s)s.remove();ypDotSheetLayout(false);}
 /* Map preview card (Option A): a full-width strip docked on the bottom menu. Photo on the left third, then the status, price and area, a thin divider, and beds and footprint with line icons. The chevron and the whole strip open the detail. */
