@@ -302,9 +302,10 @@ function ypuOpenPopup(rec,gid){
 /* ---------- Feed: unit list and unit card (Option B) ---------- */
 const V=YPU.view;
 function ypuOpenList(rec,gid,keep,kind){
+  if(!V.on&&typeof ypPropRememberFrom==='function')ypPropRememberFrom(++ypOpenPropertySeq);
   if(kind)V.listKind=kind;else if(!keep)V.listKind='sale';
   Object.assign(V,{on:true,rec,gid,unit:null,mode:'list'});ypuShowFeed();}
-function ypuOpenUnit(u){Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});ypuShowFeed();}
+function ypuOpenUnit(u){if(!V.on&&typeof ypPropRememberFrom==='function')ypPropRememberFrom(++ypOpenPropertySeq);Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});ypuShowFeed();}
 function ypuShowFeed(){ypuCss();V.internal=true;try{if(typeof ypExclusive==='function')ypExclusive(null);}catch(e){}try{ypShowFeed(typeof ypFeedSectionName==='function'?ypFeedSectionName():'home');}finally{V.internal=false;}ypuMount();const f=document.getElementById('yp-feed');if(f)f.scrollTop=0;}
 function ypuClose(){V.on=false;document.getElementById('ub-b-card')?.remove();document.querySelectorAll('#yp-feed > [data-ub-hid]').forEach(s=>{s.style.display='';s.removeAttribute('data-ub-hid');});}
 function ypuSection(title,sum,body,list){return '<section class="yp-week-card yp-feed-sec yp-open ub'+(list?' ub-list':'')+'" id="ub-b-card" aria-label="'+ypuEsc(title)+'"><h2 class="yp-week-title yp-feed-head"><button type="button" class="yp-money-toggle ub-close" aria-label="Back To Map"><span class="yp-money-lab"><span class="yp-week-title">'+ypuEsc(title)+'</span></span><span class="yp-money-chev" aria-hidden="true">▴</span></button></h2><div class="yp-feed-sum">'+sum+'</div><div class="yp-money-body yp-feed-fold">'+body+'</div></section>';}
@@ -374,7 +375,7 @@ function ypuBackToMap(then){const rec=V.rec,gid=V.gid;ypuClose();const go=()=>{t
   try{const r=typeof ypUseMap==='function'?ypUseMap():null;if(r&&typeof r.then==='function')r.then(go,go);else go();}catch(e){go();}}
 function ypuWire(sec){
   sec.addEventListener('click',e=>{const t=e.target.closest('button,a,.ub-row');if(!t)return;
-    if(t.classList.contains('ub-close')){e.preventDefault();ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});return;}
+    if(t.classList.contains('ub-close')){e.preventDefault();const back=typeof ypPropTakeReturn==='function'?ypPropTakeReturn():null;if(back){ypuClose();ypPropGoBack(back);return;}ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});return;}
     if(t.classList.contains('ub-tolevel')){e.preventDefault();ypuOpenList(V.rec,V.gid,true);return;}
     if(t.dataset.blk){const r=YPU.blocks.get(t.dataset.blk);if(r)ypuOpenList(r,ypuFullGid(r,r.gid12===V.rec.gid12?V.gid:''),false,V.listKind||'sale');return;}
     if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u){if(u.code==='L'&&ypuListRent()&&typeof ypOpenUnitRent==='function'){ypuClose();ypOpenUnitRent(u);}else ypuOpenUnit(u);}return;}
