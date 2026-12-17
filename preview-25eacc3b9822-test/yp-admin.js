@@ -39,6 +39,48 @@ function ypTypeOverride(id,live){
  const ix=ypTypeIndex(t);const q=p[2]?ix.split.get(p[1]+'~'+p[2]):ix.units.get(p[1]);
  return q?ok(t[q]):'';
 }
+/* ---------- admin market on the server (test server, admin_market) ----------
+   Market Status, Asking Price, Weekly Rent, Weekly Board and Living Status set in Admin are saved on the server for every player.
+   The server copy is the source of truth: once it has loaded, it replaces st, price, rent, board and living in this device's market,
+   so a change saved in Admin on any device shows on every player's map and listings. Type changes and drafts stay on this device.
+   Only Admin writes it, through admin_save_market with the admin session token. Players only read it. */
+const YP_MKT_CLOUD_KEYS=['st','price','rent','board','living'];
+const YP_MKT_SB_URL='https://spngguzrgfvjorvszpui.supabase.co';
+const YP_MKT_SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
+const YP_MKT_CACHE='yp.cloudMarket.v1';
+let ypMktCloud=null,ypMktCloudLoading=null,ypMktCloudAt=0;
+function ypMktCloudNorm(d){const o={v:1};YP_MKT_CLOUD_KEYS.forEach(k=>{o[k]=d&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?Object.assign({},d[k]):{};});return o;}
+function ypMktApplyCloud(){if(!ypMktCloud)return;if(typeof G==='undefined'||!G)return;const m=ypMkt();YP_MKT_CLOUD_KEYS.forEach(k=>{m[k]=Object.assign({},ypMktCloud[k]);});}
+function ypMktSetCloudCache(d){ypMktCloud=ypMktCloudNorm(d);ypMktCloudAt=Date.now();try{localStorage.setItem(YP_MKT_CACHE,JSON.stringify(ypMktCloud));}catch(e){}ypMktApplyCloud();}
+try{const c=JSON.parse(localStorage.getItem(YP_MKT_CACHE)||'null');if(c&&typeof c==='object')ypMktCloud=ypMktCloudNorm(c);}catch(e){}
+function ypMktAfterCloud(){
+ try{if(typeof ypRefreshBuildingTypes==='function')ypRefreshBuildingTypes();}catch(e){}
+ try{if(typeof ypRunSearch==='function'&&window.__ypListCentre)ypRunSearch();}catch(e){}
+ try{const r=typeof ypMktView!=='undefined'&&ypMktView.root;if(r&&r.isConnected)ypMktRender();}catch(e){}
+ try{if(window.parent!==window&&typeof window.parent.ydMarketCloudArrived==='function')window.parent.ydMarketCloudArrived();}catch(e){}
+}
+function ypMktLoadCloud(){
+ if(ypMktCloudLoading)return ypMktCloudLoading;
+ const before=ypMktCloud?JSON.stringify(ypMktCloud):'';
+ ypMktCloudLoading=fetch(YP_MKT_SB_URL+'/rest/v1/admin_market?id=eq.1&select=data',{headers:{apikey:YP_MKT_SB_KEY,Authorization:'Bearer '+YP_MKT_SB_KEY},cache:'no-store'})
+  .then(r=>r.ok?r.json():null).then(j=>{if(j&&j[0]){ypMktSetCloudCache(j[0].data||{});if(JSON.stringify(ypMktCloud)!==before)ypMktAfterCloud();else ypMktApplyCloud();}},()=>{})
+  .then(()=>{ypMktCloudLoading=null;return ypMktCloud;});
+ return ypMktCloudLoading;
+}
+window.ypMktSetCloudCache=ypMktSetCloudCache;
+window.ypMktRefreshCloud=function(){return ypMktLoadCloud();};
+window.ypMktCloudData=function(){return ypMktCloud?ypMktCloudNorm(ypMktCloud):null;};
+/* Admin only: save the whole market on the server. Resolves with the saved market, rejects with the reason. */
+window.ypMktSaveCloud=function(token,data){
+ return fetch(YP_MKT_SB_URL+'/rest/v1/rpc/admin_save_market',{method:'POST',headers:{apikey:YP_MKT_SB_KEY,Authorization:'Bearer '+YP_MKT_SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token||'',p_data:ypMktCloudNorm(data)})})
+  .then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||'The server did not answer ('+r.status+')');ypMktSetCloudCache(j||data);return ypMktCloud;});
+};
+window.ypMktReady=ypMktLoadCloud();
+(function(){let n=0;const t=setInterval(()=>{ypMktApplyCloud();if(++n>60||(typeof G!=='undefined'&&G&&ypMktCloudAt))clearInterval(t);},250);})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-ypMktCloudAt>15000)ypMktLoadCloud();});
+window.addEventListener('pageshow',e=>{if(e.persisted)ypMktLoadCloud();});
+(function(){const base=window.ypSearchItems;if(typeof base!=='function')return;window.ypSearchItems=function(){if(Date.now()-ypMktCloudAt>20000)ypMktLoadCloud();return base.apply(this,arguments);};})();
+
 function ypMktStatus(id){return ypMkt().st[id]||'';}
 function ypMktBlocks(id,kind){const s=ypMktStatus(id);return !!s&&s!==kind;}
 function ypMktOverride(kind,id){const m=ypMkt();const v=kind==='price'?m.price[id]:m.rent[id];return +v>0?+v:0;}
@@ -237,7 +279,8 @@ function ypMktTypeField(r){
 /* Publish: draft statuses, asking prices and rents go live in the game market. */
 function ypMktPublish(){const m=ypMkt();const d=m.draft;let n=0;
  Object.keys(d.st).forEach(id=>{m.st[id]=d.st[id];n++;});Object.keys(d.type).forEach(id=>{m.type[id]=d.type[id];n++;});['price','rent'].forEach(key=>Object.keys(d[key]).forEach(id=>{m[key][id]=d[key][id];n++;}));
- m.draft={st:{},price:{},rent:{},type:{}};m.pub=Date.now();ypMktView.sel.clear();ypMktView.bmsg='';ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
+ m.draft={st:{},price:{},rent:{},type:{}};m.pub=Date.now();
+ if(window.parent!==window){let tok='';try{tok=sessionStorage.getItem('yd.token')||'';}catch(e){}if(tok){const m2=ypMkt();window.ypMktSaveCloud(tok,{st:m2.st,price:m2.price,rent:m2.rent,board:m2.board||{},living:m2.living||{}}).then(()=>{ypMktView.msg+=' And Saved For Every Player.';ypMktRender();},e=>{ypMktView.msg='Saved On This Device Only. Not Saved For Every Player: '+(e.message||'Try again');ypMktRender();});}}ypMktView.sel.clear();ypMktView.bmsg='';ypMktSave();ypMktView.msg='Published '+n+(n===1?' Change':' Changes')+' To The Live Market';
  if(typeof ypRefreshBuildingTypes==='function')ypRefreshBuildingTypes();if(typeof ypRunSearch==='function')ypRunSearch();ypMktRender();}
 document.addEventListener('yp-codes',()=>{const r=ypMktView.root;if(r&&r.isConnected&&!window.__ypMktBusy){window.__ypMktBusy=1;setTimeout(()=>{window.__ypMktBusy=0;const act=r.ownerDocument.activeElement;if(r.isConnected&&!act?.classList?.contains('yp-mkt-input'))ypMktRender();},400);}});
 /* ---- Admin dashboard data (admin.html) ----

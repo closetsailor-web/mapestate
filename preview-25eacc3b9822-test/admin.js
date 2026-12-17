@@ -164,6 +164,16 @@ async function ydUploadLocalFixes(){const U=YD.source.win().ypUnits;const l=U.lo
  try{const s=await ydFixesFresh();await ydWriteFixes({v:1,b:Object.assign({},s.b,l.b),beds:Object.assign({},s.beds,l.beds)});U.clearLocalFixes();YD.syncMsg='Uploaded '+n+(n===1?' Fix':' Fixes')+' From This Device';YD.syncBad=false;return true;}
  catch(e){YD.syncMsg='Could Not Upload The Fixes From This Device: '+(e.message||'Try again')+'. They are still on this device.';YD.syncBad=true;return false;}}
 
+/* ---------- admin market: Market Status, prices, board and Living Status, saved on the server for every player ---------- */
+const YD_MKT_KEYS=['st','price','rent','board','living'];
+function ydMktNorm(d){const o={v:1};YD_MKT_KEYS.forEach(k=>{o[k]=d&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?Object.assign({},d[k]):{};});return o;}
+async function ydMarketFresh(){const r=await fetch(YD_SB_URL+'/rest/v1/admin_market?id=eq.1&select=data',{headers:{apikey:YD_SB_KEY,Authorization:'Bearer '+YD_SB_KEY},cache:'no-store'});if(!r.ok)throw new Error('Could not read the saved market ('+r.status+')');const j=await r.json();const d=ydMktNorm((j[0]&&j[0].data)||{});try{YD.source.win().ypMktSetCloudCache(d);}catch(e){}return d;}
+async function ydWriteMarket(next){try{const d=await ydRpc('admin_save_market',{p_token:ydToken(),p_data:ydMktNorm(next)});YD.source.win().ypMktSetCloudCache(d||next);}catch(e){if(/session ended/i.test(e.message)){try{sessionStorage.removeItem(YD_TOKEN);}catch(x){}}throw e;}}
+/* change(serverMarket) edits the fresh server copy in place. Returns '' when saved, otherwise the reason it was not. */
+async function ydSaveMarket(change){try{const next=await ydMarketFresh();change(next);await ydWriteMarket(next);return '';}catch(e){return e.message||'Try again';}}
+let ydMktArrivedT=0;
+window.ydMarketCloudArrived=function(){clearTimeout(ydMktArrivedT);ydMktArrivedT=setTimeout(()=>{const a=document.activeElement;if(YD.source&&YD.source.live&&['properties','market','overview'].includes(YD.view)&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();},300);};
+
 /* ---------- properties: fix type and details ---------- */
 function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();const all=typeof w.ypAdminAllFeatures==='function'?w.ypAdminAllFeatures():null;if(!place&&!all)return [];const U=w.ypUnits;const out=[];const seen=new Set();
  for(const f of all||(w.__ygParts&&w.__ygParts.adopted.features)||[]){const p=f.properties||{};const gid=String(p.gameId||'');if(!gid||!w.ypCardEligible(p))continue;
@@ -171,6 +181,7 @@ function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();const
   if(!all){const ring=w.ypOuterRings(f.geometry)[0];const pt=ring&&w.ypFootprintPoint(ring);if(!place||!pt||w.ypDistanceM(+place.lon,+place.lat,pt.lon,pt.lat)>2000)continue;}seen.add(key);
   const r=Array.isArray(rec)?null:rec;out.push({gid,key,feature:f,split:key.includes('#'),rec:r,type:U.typeOf(r,gid),code:w.ypPublicCode(gid),area:w.ypOfficialSuburb(gid)||''});}
  return out.sort((a,b)=>a.area.localeCompare(b.area)||String(a.code).localeCompare(String(b.code)));}
+function ydMapHref(b){let h='./?adminmap='+encodeURIComponent(b.code||b.gid)+'&gid='+encodeURIComponent(b.gid);try{const w=YD.source.win();const ring=b.feature&&w.ypOuterRings(b.feature.geometry)[0];const pt=ring&&w.ypFootprintPoint(ring);if(pt&&Number.isFinite(+pt.lon)&&Number.isFinite(+pt.lat))h+='&lon='+(+pt.lon).toFixed(6)+'&lat='+(+pt.lat).toFixed(6);}catch(e){}return h;}
 function ydPic(b){try{const w=YD.source.win();const p=w.ypUnits.pic(b.feature||b.gid);if(p&&p.src)return p.src;return typeof w.ypFeedHouseSrc==='function'?w.ypFeedHouseSrc({id:b.gid,footprintId:b.gid,feature:b.feature,geometry:b.feature&&b.feature.geometry})||'':'';}catch(e){return '';}}
 function ydImg(src){if(!src)return ydEl('span','ph');const i=ydEl('img');i.alt='';i.loading='lazy';i.decoding='async';i.src=src;i.addEventListener('error',()=>i.replaceWith(ydEl('span','ph')),{once:true});return i;}
 /* ---------- properties: WordPress-style list with inline Quick Edit (Plot Design properties-v1) ---------- */
@@ -257,7 +268,7 @@ function ydProperties(main){
    const c0=ydEl('td');c0.appendChild(ydpCheck('Select Property ID '+b.code,st.sel.has(b.key),on=>{if(on)st.sel.add(b.key);else st.sel.delete(b.key);draw();}));r.appendChild(c0);
    const c1=ydEl('td');const prop=ydEl('div','ypp-prop');prop.appendChild(ydImg(ydPic(b)));const pt=ydEl('div');pt.appendChild(ydEl('b','',b.code));
    const qa=ydEl('span','ypp-qa');const e1=ydEl('button','lnk',open?'Close':'Edit');e1.type='button';e1.addEventListener('click',()=>toggle(b));
-   const map=ydEl('a','','View On Map');map.href='./';map.target='_blank';map.rel='noopener';map.title='Open The Player App Map';
+   const map=ydEl('a','','View On Map');map.href=ydMapHref(b);map.target='_blank';map.rel='noopener';map.title='Open The Map At This Property';
    qa.append(e1,document.createTextNode(' | '),map);pt.appendChild(qa);prop.appendChild(pt);c1.appendChild(prop);r.appendChild(c1);
    r.append(ydEl('td','',b.type),ydEl('td','',b.area),ydEl('td','',ydpSpecs(w,b)));
    const lv=ydpLiving(w,b);const c5=ydEl('td');c5.appendChild(ydEl('span','pill '+(YDP_TONE[lv]||'p-grey'),lv));r.appendChild(c5);
@@ -286,8 +297,8 @@ async function ydpBulkApply(st,chosen,say,bulkBox,list,draw){
  if(!sel.length)return say('Tick One Or More Properties First',true);
  const w=YD.source.win();
  if(act==='details'){st.bulkPanel=true;ydpBulkDetails(bulkBox,st,chosen,say);return;}
- if(['sale','rent','share','off'].includes(act)){const m=ydpMkt(w);sel.forEach(b=>{m.st[b.gid]=act;if(m.draft&&m.draft.st)delete m.draft.st[b.gid];});w.ypMktSave();say('Set '+props2(sel.length)+' To '+Object.fromEntries(YDP_MKT)[act]);st.sel.clear();draw();return;}
- if(act.startsWith('living:')){const m=ydpMkt(w);const l=act.slice(7);sel.forEach(b=>{m.living[b.gid]=l;});w.ypMktSave();say('Set '+props2(sel.length)+' To '+l);st.sel.clear();draw();return;}
+ if(['sale','rent','share','off'].includes(act)){say('Saving...');const ids=sel.map(b=>b.gid);const err=await ydSaveMarket(n=>{ids.forEach(id=>{n.st[id]=act;});});if(err)return say('Not Saved: '+err,true);const m=ydpMkt(w);ids.forEach(id=>{if(m.draft&&m.draft.st)delete m.draft.st[id];});st.bulkMsg='Set '+props2(sel.length)+' To '+Object.fromEntries(YDP_MKT)[act]+' For All Players';st.bulkBad=false;st.sel.clear();ydRender();return;}
+ if(act.startsWith('living:')){const l=act.slice(7);say('Saving...');const ids=sel.map(b=>b.gid);const err=await ydSaveMarket(n=>{ids.forEach(id=>{n.living[id]=l;});});if(err)return say('Not Saved: '+err,true);st.bulkMsg='Set '+props2(sel.length)+' To '+l+' For All Players';st.bulkBad=false;st.sel.clear();ydRender();return;}
  if(act==='unfix'){const U=w.ypUnits;const items=sel.filter(b=>!b.split&&U.fixes().b[b.key]).map(b=>[b.key,null]);if(!items.length)return say('None Of The Selected Properties Have A Fix',true);
   say('Saving...');const err=await ydSaveFixList(items);if(err)return say('Not Saved: '+err,true);st.sel.clear();st.bulkMsg='Removed Fixes From '+props2(items.length)+' For All Players';st.bulkBad=false;ydReloadApp();}
 }
@@ -369,15 +380,24 @@ function ydpQuickEdit(b,list){
   msg.className='ypp-msg';msg.textContent='Saving...';save.disabled=true;reset.disabled=true;
   if(needFix){const same=t===U.typeOf(rec)&&(t==='House'||(rec&&fix.n===rec.n&&fix.lv===rec.lv));
    const err=await ydSaveFixes(b.key,b.split?U.fixes().b[b.key]||null:(changedType?(same&&!U.fixes().b[b.key]?null:fix):U.fixes().b[b.key]||null),bedMap);if(err)return fail(err);}
-  /* market: status, asking price, weekly rent, weekly board, living status */
-  const mm=ydpMkt(w);const s=seg.dataset.v;
+  /* market: status, asking price, weekly rent, weekly board, living status (saved on the server for every player) */
+  const mm=ydpMkt(w);const s=seg.dataset.v;const board0=+mm.board[b.gid]||0;const living0=ydpLiving(w,b);
   if(s!==cur){mm.st[b.gid]=s;if(mm.draft&&mm.draft.st)delete mm.draft.st[b.gid];}
   const pv=ydpNum(price.input.value);if(pv>0&&pv!==ask){mm.price[b.gid]=pv;if(mm.draft&&mm.draft.price)delete mm.draft.price[b.gid];}
   const rv=ydpNum(wk.input.value);if(rv>0&&rv!==rent){mm.rent[b.gid]=rv;if(mm.draft&&mm.draft.rent)delete mm.draft.rent[b.gid];}
-  const bv=ydpNum(bd.input.value);if(bv!==(+mm.board[b.gid]||0)&&bv>0)mm.board[b.gid]=bv;else if(bv===0&&bd.input.value.trim()!=='')delete mm.board[b.gid];
-  if(liv.value!==ydpLiving(w,b))mm.living[b.gid]=liv.value;
-  unitRows.forEach(x=>{if(x.ss.value!==x.st0){mm.st[x.u.id]=x.ss.value;if(mm.draft&&mm.draft.st)delete mm.draft.st[x.u.id];}});
-  w.ypMktSave();
+  const bv=ydpNum(bd.input.value);
+  const ch={st:{},price:{},rent:{},board:{},living:{}};
+  if(s!==cur)ch.st[b.gid]=s;
+  if(pv>0&&pv!==ask)ch.price[b.gid]=pv;
+  if(rv>0&&rv!==rent)ch.rent[b.gid]=rv;
+  if(bv!==board0&&bv>0)ch.board[b.gid]=bv;else if(bv===0&&bd.input.value.trim()!==''&&board0>0)ch.board[b.gid]=0;
+  if(liv.value!==living0)ch.living[b.gid]=liv.value;
+  unitRows.forEach(x=>{if(x.ss.value!==x.st0)ch.st[x.u.id]=x.ss.value;});
+  if(YD_MKT_KEYS.some(k=>Object.keys(ch[k]).length)){
+   const err=await ydSaveMarket(n=>{Object.keys(ch.st).forEach(id=>{n.st[id]=ch.st[id];});['price','rent'].forEach(k=>Object.keys(ch[k]).forEach(id=>{n[k][id]=ch[k][id];}));Object.keys(ch.board).forEach(id=>{if(ch.board[id]>0)n.board[id]=ch.board[id];else delete n.board[id];});Object.keys(ch.living).forEach(id=>{n.living[id]=ch.living[id];});});
+   if(err)return fail(err);
+   Object.keys(ch.st).forEach(id=>{if(mm.draft&&mm.draft.st)delete mm.draft.st[id];});['price','rent'].forEach(k=>Object.keys(ch[k]).forEach(id=>{if(mm.draft&&mm.draft[k])delete mm.draft[k][id];}));
+  }
   st.msg='Saved For All Players';st.bad=false;
   if(needFix)ydReloadApp();else ydRender();
  });
@@ -417,5 +437,5 @@ function ydSettings(main){const w=YD.source.win();const list=w.ypCfgList();const
 /* ---------- start ---------- */
 async function ydStart(){document.getElementById('yd-login').hidden=true;document.getElementById('yd-app').hidden=false;const main=document.getElementById('yd-main');
  if(!YD.source){YD.source=ydDeviceSource();}ydSourceLabels();
- main.replaceChildren(ydEl('p','sub','Loading data...'));await YD.source.connect();if(await ydUploadLocalFixes())await YD.source.reload();ydRender();}
+ main.replaceChildren(ydEl('p','sub','Loading data...'));await YD.source.connect();try{await ydMarketFresh();}catch(e){}if(await ydUploadLocalFixes())await YD.source.reload();ydRender();}
 if(ydSignedIn())ydStart();else ydShowLogin();
