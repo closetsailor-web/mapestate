@@ -61,12 +61,15 @@ function ydDeviceSource(){
   name:'This Browser',
   note:'Shows the save and market stored in this browser only. Players\' data stays on their own devices and is never sent to the server.',
   live:false,
-  connect(){if(ready)return ready;src.live=false;ready=new Promise(res=>{frame.onload=async()=>{
+  propsReady:false,
+  connect(){if(ready)return ready;src.live=false;src.propsReady=false;ready=new Promise(res=>{frame.onload=async()=>{
     await waitFor(()=>typeof win().ypAdminPlayerData==='function'&&typeof win().ypMktCollect==='function'&&win().ypUnits,30000);
     try{await win().ypUnits.ready;}catch(e){}
     const w=win();if(w.ypMktCentre&&!w.ypMktCentre()&&w.ypLoadCentre)w.ypLoadCentre();
-    /* Every property on the map comes from the building data files, so the map itself is not opened. */
-    if(typeof w.ypAdminLoadAll==='function')await w.ypAdminLoadAll();
+    /* Load all map property files in the background so Overview opens straight away. */
+    if(typeof w.ypAdminLoadAll==='function'){
+      w.ypAdminLoadAll().then(()=>{src.propsReady=true;if(src.live&&win()===w&&['overview','properties','market'].includes(YD.view))ydRender();});
+    }else{src.propsReady=true;}
     let t=0;w.document.addEventListener('yp-codes',()=>{clearTimeout(t);t=setTimeout(()=>{const a=document.activeElement;if(src.live&&win()===w&&YD.view!=='market'&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();},400);});
     src.live=true;res(src);};frame.src='index.html';});return ready;},
   reload(){ready=null;return src.connect();},
@@ -101,13 +104,14 @@ document.querySelectorAll('.side .nav').forEach(b=>b.addEventListener('click',()
 
 function ydStatusBar(parts,total){const box=ydEl('div','statbar');const bar=ydEl('div','bar');parts.forEach(p=>{const s=ydEl('span');s.style.width=(total?p.n/total*100:0)+'%';s.style.background=p.c;bar.appendChild(s);});box.appendChild(bar);
  parts.forEach(p=>{const r=ydEl('div','row');const d=ydEl('span','dot');d.style.background=p.c;r.append(d,p.label,ydEl('b','',p.n.toLocaleString('en-AU')),ydEl('i','',total?Math.round(p.n/total*100)+'%':'0%'));box.appendChild(r);});return box;}
-function ydOverview(main){const S=YD.source;const players=S.players();const mk=S.market();const rows=mk.rows;const admin=rows.filter(r=>!r.player);
+function ydOverview(main){const S=YD.source;const players=S.players();const mk=S.market();const rows=mk.rows;const admin=rows.filter(r=>!r.player);const loading=!S.propsReady&&!rows.length;
  const flagged=players.filter(p=>ydIssues(p).length);const areas=new Set(rows.map(r=>r.area));
  main.appendChild(ydHead('Overview',new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+S.name));
- main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Players',players.length,'With a save in this browser'),ydStat('Properties',rows.length.toLocaleString('en-AU'),mk.place?'Across '+areas.size+(areas.size===1?' Area':' Areas'):'No search area saved yet'),ydStat('Open Offers',mk.offers.length,'Waiting for the administrator'),ydStat('Flagged Players',flagged.length,flagged.length?'Need a look':'Nothing flagged',true)));
+ main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Players',players.length,'With a save in this browser'),ydStat('Properties',loading?'Loading...':rows.length.toLocaleString('en-AU'),loading?'Loading map properties in the background':(mk.place?'Across '+areas.size+(areas.size===1?' Area':' Areas'):'Across all areas')),ydStat('Open Offers',mk.offers.length,'Waiting for the administrator'),ydStat('Flagged Players',flagged.length,flagged.length?'Need a look':'Nothing flagged',true)));
  const ps=ydCard('Properties By Status');const btn=ydLink('Open Editor');btn.addEventListener('click',()=>ydGo('properties'));ps.querySelector('.ch').appendChild(btn);const pb=ydBody(ps);
- const big=ydEl('div');big.style.cssText='display:flex;align-items:baseline;gap:8px;margin-bottom:10px';const v=ydEl('span','',rows.length.toLocaleString('en-AU'));v.style.font='500 22px Inter';v.style.color='var(--navy)';big.append(v,ydEl('span','sub','Total Properties'));pb.appendChild(big);
- pb.appendChild(ydStatusBar([{label:'For Sale',n:admin.filter(r=>r.status==='sale').length,c:'#1e40af'},{label:'For Rent',n:admin.filter(r=>r.status==='rent').length,c:'#f47b20'},{label:'Off Market',n:admin.filter(r=>r.status==='off').length,c:'#cbd5e1'},{label:'Owned By Players',n:rows.length-admin.length,c:'#0b2545'}],rows.length));
+ if(loading){pb.appendChild(ydEl('p','sub','Loading properties in the background...'));}else{
+  const big=ydEl('div');big.style.cssText='display:flex;align-items:baseline;gap:8px;margin-bottom:10px';const v=ydEl('span','',rows.length.toLocaleString('en-AU'));v.style.font='500 22px Inter';v.style.color='var(--navy)';big.append(v,ydEl('span','sub','Total Properties'));pb.appendChild(big);
+  pb.appendChild(ydStatusBar([{label:'For Sale',n:admin.filter(r=>r.status==='sale').length,c:'#1e40af'},{label:'For Rent',n:admin.filter(r=>r.status==='rent').length,c:'#f47b20'},{label:'Off Market',n:admin.filter(r=>r.status==='off').length,c:'#cbd5e1'},{label:'Owned By Players',n:rows.length-admin.length,c:'#0b2545'}],rows.length));}
  const fi=ydCard('Flagged Issues');const all=ydLink('View All');all.addEventListener('click',()=>ydGo('flagged'));fi.querySelector('.ch').appendChild(all);const fb=ydBody(fi);
  const counts=YD_ISSUES.map(t=>({t,n:players.reduce((a,p)=>a+ydIssues(p).filter(i=>i.type===t).length,0)}));const mx=Math.max(1,...counts.map(c=>c.n));
  counts.forEach(c=>{const r=ydEl('div');r.style.cssText='display:grid;grid-template-columns:150px 1fr 30px;align-items:center;gap:12px;height:30px';const bar=ydEl('div','bar');bar.style.height='8px';const f=ydEl('span');f.style.cssText='display:block;height:100%;width:'+(c.n/mx*100)+'%;background:'+(c.t==='Negative Balance'?'var(--orange)':'var(--blue)');bar.appendChild(f);r.append(ydEl('span','',c.t),bar,ydEl('b','',String(c.n)));fb.appendChild(r);});
@@ -180,7 +184,7 @@ function ydProperties(main){const S=YD.source;const w=S.win();const st=YD.prop;c
  const match=()=>{const qq=st.q.trim().toLowerCase();return list.filter(b=>(st.type==='all'||b.type===st.type)&&(!qq||[b.code,b.area,b.type].some(v=>String(v).toLowerCase().includes(qq))));};
  const bulk=ydBulkPanel(list,st);lb.append(ydBulkBar(st,match,()=>{draw();bulk.paint();}),bulk.node);
  const draw=()=>{const rows=match().slice(0,150);box.replaceChildren();
-  if(!rows.length){box.appendChild(ydEl('p','sub',list.length?'No property matches':'No properties loaded. Open the map in the player app once to save a search area.')).style.padding='14px 20px';return;}
+  if(!rows.length){box.appendChild(ydEl('p','sub',!S.propsReady&&!list.length?'Loading properties in the background...':(list.length?'No property matches':'No properties loaded. Open the map in the player app once to save a search area.'))).style.padding='14px 20px';return;}
   rows.forEach(b=>{const it=ydEl('div','plist'+(b.key===st.key&&!st.pick?' on':'')+(st.sel.has(b.key)?' sel':''));it.dataset.key=b.key;it.tabIndex=0;it.setAttribute('role',st.pick?'checkbox':'button');let cb=null;if(st.pick){cb=ydEl('input','yd-pick');cb.type='checkbox';cb.checked=st.sel.has(b.key);cb.disabled=b.split;cb.tabIndex=-1;cb.setAttribute('aria-label','Select Property ID '+b.code);it.setAttribute('aria-checked',String(cb.checked));it.appendChild(cb);}it.appendChild(ydImg(ydPic(b)));const t=ydEl('div');t.append(ydEl('b','',b.code),ydEl('span','',b.type+(b.rec?' · '+b.rec.n+(b.rec.n===1?' Unit':' Units')+' · '+b.rec.lv+(b.rec.lv===1?' Level':' Levels'):'')));it.appendChild(t);const r=ydEl('div','pr');r.appendChild(ydEl('span','',b.area));if(U.fixes().b[b.key])r.appendChild(ydPill('Fixed','orange'));it.appendChild(r);
    const pick=()=>{if(st.pick){if(b.split)return;st.sel.has(b.key)?st.sel.delete(b.key):st.sel.add(b.key);st.bulkMsg='';cb.checked=st.sel.has(b.key);it.classList.toggle('sel',cb.checked);it.setAttribute('aria-checked',String(cb.checked));bulk.paint();return;}st.key=b.key;st.msg='';st.bad=false;ydRender();};it.addEventListener('click',pick);it.addEventListener('keydown',e=>{if(e.key==='Enter'||(st.pick&&e.key===' ')){e.preventDefault();pick();}});box.appendChild(it);});};
  q.addEventListener('input',()=>{st.q=q.value;draw();});draw();bulk.paint();
@@ -245,7 +249,7 @@ function ydEditor(card,b){const S=YD.source;const w=S.win();const U=w.ypUnits;co
 async function ydReloadApp(){const main=document.getElementById('yd-main');main.setAttribute('aria-busy','true');await YD.source.reload();main.removeAttribute('aria-busy');ydRender();}
 
 /* ---------- market tools: the Market Report from yp-admin.js, shown here ---------- */
-function ydMarket(main){const host=ydEl('div','yd-market');host.id='yd-market';main.appendChild(host);YD.source.win().ypMktOpenReport(host);}
+function ydMarket(main){if(!YD.source.propsReady){main.appendChild(ydHead('Market Tools','Loading properties in the background...'));main.appendChild(ydEl('p','sub','Properties are still loading. Market Tools will open automatically as soon as they finish.'));return;}const host=ydEl('div','yd-market');host.id='yd-market';main.appendChild(host);YD.source.win().ypMktOpenReport(host);}
 
 /* ---------- settings: every value in yp-config.js ---------- */
 const YD_UNIT={rate:'Rate (0.05 = 5%)',$:'Dollars','$ a week':'Dollars A Week',weeks:'Weeks',years:'Years',days:'Days',rounds:'Rounds',times:'Times',ms:'Milliseconds','times income':'Times Income','weeks of rent':'Weeks Of Rent'};
