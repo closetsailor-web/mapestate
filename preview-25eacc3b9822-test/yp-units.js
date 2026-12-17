@@ -94,7 +94,7 @@ function ypuPlan(rec){
 function ypuUnitLabel(li,k,num,multi){return !multi&&!li?'G'+String(k+1).padStart(2,'0'):num;}
 function ypuMakeUnit(rec,gid,id,num,label,li){
   const rb=ypuRnd(id+'|b');const u={id,num,label,li,level:ypuLevelName(li),beds:ypuFixBeds(id)||(rb<0.2?1:rb<0.75?2:3),block:gid,rec};
-  const rs=ypuRnd(id+'|s');u.code=rs<0.14?'S':rs<0.23?'L':rs<0.27?'M':rs<0.30?'V':rs<0.62?'R':'O';return u;}
+  u.code='V';return u;}
 function ypuNumOf(rec,it,i,off,multi){return multi?String(off+i+1):String(it.li?it.li*100+it.k+1:it.k+1);}
 function ypuUnitsOf(rec,gid){
   const ck=rec.key+'|'+gid;if(YPU.units.has(ck))return YPU.units.get(ck);
