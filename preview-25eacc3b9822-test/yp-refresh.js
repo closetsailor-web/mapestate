@@ -43,7 +43,7 @@ function redraw(){
 function refresh(){
   busy=true;place(PULL,true);
   var keys=fixKeys(), t0=Date.now();
-  var load=typeof window.ypCloudRefresh==='function'?window.ypCloudRefresh():Promise.resolve();
+  var load=Promise.all([typeof window.ypCloudRefresh==='function'?window.ypCloudRefresh():Promise.resolve(),typeof window.ypMktRefreshCloud==='function'?window.ypMktRefreshCloud():Promise.resolve()]);
   Promise.resolve(load).catch(function(){}).then(function(){
     /* put back every building that had a fix or has one now, so removed fixes drop away too */
     try{if(typeof ypuApplyFix==='function')fixKeys().concat(keys).filter(function(k,i,a){return a.indexOf(k)===i;}).forEach(ypuApplyFix);}catch(e){console.warn('refresh fixes',e);}
