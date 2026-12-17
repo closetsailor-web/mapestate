@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates315";
+window.YP_BUILD="dates316";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1838,10 +1838,10 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 <div id="drawer"><div class="scrim" onclick="UI.menu(false)"></div><div class="pane"></div></div>
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Simulation paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
-<script src="yp-config.js?v=dates315"></script>
-<script src="yp-budget.js?v=dates315"></script>
+<script src="yp-config.js?v=dates316"></script>
+<script src="yp-budget.js?v=dates316"></script>
 <script>window.YP_TEST_BACKUPS=true;/* Test copy only: turns on Choose From Backups on the Log In screen (yp-cloud.js also checks the folder and the TEST project). Remove before going live. */</script>
-<script src="yp-cloud.js?v=dates315"></script>
+<script src="yp-cloud.js?v=dates316"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
 const TEST_BUILD_ID='3d-20261103-081221';
 const TEST_ALWAYS_FRESH=false;let TEST_SID='';
@@ -3428,7 +3428,7 @@ function ypIntroReady(){const font=(!document.fonts||document.fonts.check("44px 
 function ypIntroShow(i){i=Math.max(0,Math.min(YP_INTRO_PAGES.length-1,i||0));let o=document.getElementById('ypintro');if(!o){o=document.createElement('div');o.id='ypintro';o.setAttribute('role','dialog');document.body.appendChild(o);}const P=YP_INTRO_PAGES[i],last=i===YP_INTRO_PAGES.length-1;coachHide&&coachHide();
   let art;
   if(P.coll){const xs=['8px','132px','256px'];art=`<div class="ypi-coll"><img class="big" decoding="sync" src="${P.coll[0]}" alt="">`+P.coll.slice(1).map((s,k)=>`<img class="sm" decoding="sync" style="left:${xs[k]}${k===1?';top:60.753%':''}" src="${s}" alt="">`).join('')+`</div>`;}
-  else art=(i===0&&YP_INTRO_PIC)?`<canvas class="main" aria-hidden="true"></canvas>`:`<img class="main" decoding="sync" src="${P.img}" alt="">`;
+  else art=`<img class="main" decoding="sync" src="${P.img}" alt="">`+((i===0&&YP_INTRO_PIC)?`<canvas class="main" aria-hidden="true"></canvas>`:'');
   o.innerHTML=`<div class="ypi-page"><div class="ypi-hdr"><i class="ypico" aria-hidden="true"></i><div class="logo">Your <b>Plot</b></div></div><div class="ypi-art${i<2?' tall':''}">${art}</div><div class="ypi-txt p${i+1}"><h1>${P.head}<svg class="ypi-ul" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path d="M4 7 C60 2 140 9 210 4 C250 2 275 6 296 3 L294 8 C260 10 200 7 150 9 C90 11 40 8 6 10 Z" fill="#e8742a"/></svg></h1>${P.t.map(x=>`<p>${x}</p>`).join('')}</div><div class="ypi-ctl"><div class="ypi-dots">${YP_INTRO_PAGES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="ypi-btn" id="ypi_next" onclick="${last?'ypIntroDone()':`ypIntroShow(${i+1})`}">${last?'Got it':'Next'}</button>${i>0?`<button class="ypi-back" id="ypi_back" onclick="ypIntroShow(${i-1})">Back</button>`:''}</div></div>`;o.scrollTop=0;o.scrollLeft=0;
   {const cv=o.querySelector('canvas.main');if(cv&&YP_INTRO_PIC){cv.width=YP_INTRO_PIC.width;cv.height=YP_INTRO_PIC.height;cv.getContext('2d').drawImage(YP_INTRO_PIC,0,0);}}
   if(!o.dataset.ready){
@@ -4363,21 +4363,21 @@ W3D.thumb = (i, w) => { w = thumbTier(w || 320); const key = i + '@' + w; return
 W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 
 </script>
-<script src="yp-paycalc.js?v=dates315"></script>
-<script src="yp-income-form.js?v=dates315"></script>
-<script src="map-preview.js?v=dates315"></script>
-<script src="player-market.js?v=dates315"></script>
-<script src="yp-market-cloud.js?v=dates315"></script>
-<script src="car-yard.js?v=dates315"></script>
-<script src="yp-units.js?v=dates315"></script>
-<script src="yp-admin.js?v=dates315"></script>
-<script src="overture-layer.js?v=dates315"></script>
-<script src="yp-notify.js?v=dates315"></script>
-<script src="yp-career.js?v=dates315"></script>
-<script src="yp-skills.js?v=dates315"></script>
-<script src="yp-workexp.js?v=dates315"></script>
-<script src="yp-education.js?v=dates315"></script>
-<script src="yp-certs.js?v=dates315"></script>
-<script src="yp-refresh.js?v=dates315"></script>
+<script src="yp-paycalc.js?v=dates316"></script>
+<script src="yp-income-form.js?v=dates316"></script>
+<script src="map-preview.js?v=dates316"></script>
+<script src="player-market.js?v=dates316"></script>
+<script src="yp-market-cloud.js?v=dates316"></script>
+<script src="car-yard.js?v=dates316"></script>
+<script src="yp-units.js?v=dates316"></script>
+<script src="yp-admin.js?v=dates316"></script>
+<script src="overture-layer.js?v=dates316"></script>
+<script src="yp-notify.js?v=dates316"></script>
+<script src="yp-career.js?v=dates316"></script>
+<script src="yp-skills.js?v=dates316"></script>
+<script src="yp-workexp.js?v=dates316"></script>
+<script src="yp-education.js?v=dates316"></script>
+<script src="yp-certs.js?v=dates316"></script>
+<script src="yp-refresh.js?v=dates316"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 </body></html>
