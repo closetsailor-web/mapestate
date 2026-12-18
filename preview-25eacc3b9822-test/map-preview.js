@@ -605,20 +605,20 @@ function ypListingHit(event){const m=typeof ypMap!=='undefined'?ypMap:null;if(!m
 function ypOpenListingTap(event){const id=ypListingHit(event);if(!id)return false;if(ypSearchIdMisses(id))return true;const now=performance.now();if(now-ypListingTapAt>450){ypListingTapAt=now;const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(id);else if(mine&&(mine.id===id||mine.footprintId===id)&&typeof ypOpenProperty==='function')ypOpenProperty(mine.footprintId||id);else{const dot=window.__ypDotMap&&window.__ypDotMap.get(id);if(dot)ypOpenDotSheet(dot);else ypOpenRentalDetail(id);}}return true;}
 function ypSyncRentalMarkers(){if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-rentals'))return;const dots=[...(window.__ypDotGroups||new Map()).values()].map(g=>g[0]);ypMap.getSource('yp-rentals').setData({type:'FeatureCollection',features:dots.map(d=>({type:'Feature',properties:{id:d.id,type:d.type},geometry:{type:'Point',coordinates:[d.lon,d.lat]}}))});ypSyncListingHomes(dots.filter(d=>d.geometry).map(d=>({id:d.id,footprintId:d.id,type:d.type,geometry:d.geometry})));}
 function ypOpenSelectedList(){ypCloseWhere();window.__ypListPage=1;ypShowResultList(null);}
-function ypSyncRadius(){const c=window.__ypListCentre;if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-search-radius'))return;if(!c){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}const sub=!ypAreaSearch(c)?ypSearchedSuburb(c):'';const areaFeat=sub?ypSuburbAreaFeature(sub):null;if(areaFeat&&areaFeat.geometry){ypMap.getSource('yp-search-radius').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:areaFeat.geometry}]});return;}if(Array.isArray(c.bounds)&&c.bounds.length===4){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}const ring=ypRadiusRing(c.lon,c.lat,2000);ypMap.getSource('yp-search-radius').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:{type:'Polygon',coordinates:[ring]}}]});}
+function ypSyncRadius(){const c=window.__ypListCentre;if(!ypMap||!ypMap.getSource||!ypMap.getSource('yp-search-radius'))return;if(c&&c.ypAll&&!(typeof ypAllSuburbOn==='function'&&ypAllSuburbOn())){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}if(c&&c.ypAll){const af=ypSuburbAreaFeature(window.__ypAllResults.suburb);ypMap.getSource('yp-search-radius').setData(af&&af.geometry?{type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:af.geometry}]}:ypEmpty());return;}if(!c){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}const sub=!ypAreaSearch(c)?ypSearchedSuburb(c):'';const areaFeat=sub?ypSuburbAreaFeature(sub):null;if(areaFeat&&areaFeat.geometry){ypMap.getSource('yp-search-radius').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:areaFeat.geometry}]});return;}if(Array.isArray(c.bounds)&&c.bounds.length===4){ypMap.getSource('yp-search-radius').setData(ypEmpty());return;}const ring=ypRadiusRing(c.lon,c.lat,2000);ypMap.getSource('yp-search-radius').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'search-area'},geometry:{type:'Polygon',coordinates:[ring]}}]});}
 function ypShowAreaNote(text){const host=document.getElementById('map');if(!host)return;let note=document.getElementById('yp-chosen-note');if(!note){note=document.createElement('p');note.id='yp-chosen-note';note.setAttribute('role','status');host.appendChild(note);}note.textContent=text;}
 function ypSyncHeader(){if(typeof G==='undefined'||!G||G.homeChosen)return;const p=window.__ypListCentre;if(p&&p.label)G.placeName=p.label;}
 let ypFootHold={key:'',sig:''};
 function ypFootprintPoint(ring){const inside=ypInteriorPoint(ring);if(inside)return inside;const open=ypRingOpen(ring);if(!open.length)return null;let lon=0,lat=0;open.forEach(p=>{lon+=p[0];lat+=p[1];});lon/=open.length;lat/=open.length;let best=open[0],bestD=Infinity;for(const p of open){const d=(p[0]-lon)*(p[0]-lon)+(p[1]-lat)*(p[1]-lat);if(d<bestD){bestD=d;best=p;}}return {lon:best[0],lat:best[1]};}
 function ypCardEligible(props){return !!(props&&props.adopted&&props.eligible===true&&Number.isInteger(props.estimate));}
-function ypSearchedSuburb(place){if(!place)return '';return ypSuburbText(ypVerifiedLocality(place)||place.locality||place.label||'')||ypSuburbText(place.label)||'';}
+function ypSearchedSuburb(place){if(place&&place.ypAll)return '';if(!place)return '';return ypSuburbText(ypVerifiedLocality(place)||place.locality||place.label||'')||ypSuburbText(place.label)||'';}
 function ypOwnedFootprints(){const ids=new Set();const add=v=>{const id=String(v||'');if(id.startsWith('ypb-'))ids.add(id);};try{(ypReadStock().rentals||[]).forEach(r=>{if(r&&r.owner==='player')add(r.footprintId);});}catch(e){}try{if(typeof allProps==='function')allProps().forEach(([id,p])=>{add(id);if(p){add(p.footprintId);add(p.gameId);}});}catch(e){}try{if(typeof myHome==='function')add(myHome());}catch(e){}ypBuyHeld().forEach(b=>add(b.id));return ids;}
 function ypIsLinkedHome(id){id=String(id||'');if(!id)return false;try{const rec=typeof ypBuyFor==='function'?ypBuyFor(id):null;if(rec&&(rec.status==='owned'||rec.status==='contract'))return true;}catch(e){}try{if(typeof ypBuyHeld==='function'&&ypBuyHeld().some(b=>b&&(String(b.id)===id)))return true;}catch(e){}try{if(typeof ypLiveOwnedId==='function'&&String(ypLiveOwnedId()||'')===id)return true;if(typeof ypLiveHomeId==='function'&&String(ypLiveHomeId()||'')===id)return true;}catch(e){}try{const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&(String(mine.id)===id||String(mine.footprintId||'')===id))return true;}catch(e){}try{const lease=typeof G!=='undefined'&&G&&G.lease;if(lease&&!lease.broken&&(String(lease.id)===id||String(lease.footprintId||'')===id||String(lease.addr||'')===id))return true;}catch(e){}try{const stock=(typeof ypReadStock==='function'?(ypReadStock().rentals||[]):[])||[];if(stock.some(r=>r&&r.status==='active'&&r.bondCharged&&(String(r.id)===id||String(r.footprintId||'')===id)))return true;}catch(e){}try{if(typeof allProps==='function'){for(const[pid,p]of allProps()){if(String(pid)===id||(p&&(String(p.footprintId||'')===id||String(p.gameId||'')===id)))return true;}}}catch(e){}try{if(typeof G!=='undefined'&&G&&G.rooms&&G.rooms[id])return true;const sims=G&&G.simRooms||[];if(Array.isArray(sims)&&sims.some(r=>r&&(String(r.id)===id||String(r.rid)===id)))return true;}catch(e){}try{const s=typeof ypEnsureMarket==='function'?ypEnsureMarket():null;const board=s&&s.board||{};if(board[id]&&(board[id].boarders||[]).some(b=>b&&!b.endedWeek)){const rec=typeof ypBuyFor==='function'?ypBuyFor(id):null;if(rec&&rec.status==='owned')return true;}const me=typeof G!=='undefined'&&G&&(G.nick||G.id||G.playerId);if(me){for(const L of Object.values(board)){if((L&&L.boarders||[]).some(b=>b&&!b.endedWeek&&(b.who===me||b.name===me)))return String(L.id)===id||false;}}}catch(e){}return false;}
 
 let ypRentalPoolPending=false;
 function ypEligibleRentals(place){ypRentalPoolPending=false;const features=ypSearchFeatures();const out=[],seen=new Set();if(!place||!Number.isFinite(+place.lon)||!Number.isFinite(+place.lat))return [];if(!ypCodeLocalities){ypCodeShard('localities');ypRentalPoolPending=true;return [];}const suburb=ypAreaSearch(place)?'':ypCodedLocality(ypSearchedSuburb(place));const owned=ypOwnedFootprints();for(const feature of features){const props=feature&&feature.properties||{};const id=props.gameId?String(props.gameId):'';if(!id||seen.has(id)||!ypCardEligible(props)||String(props.tone||'')!=='home')continue;const ring=ypOuterRings(feature.geometry)[0];if(!ring)continue;const point=ypFootprintPoint(ring);if(!point)continue;const d=ypDistanceM(+place.lon,+place.lat,point.lon,point.lat);if(!ypPointInSearch(place,point.lon,point.lat))continue;seen.add(id);const code=ypPublicCode(id);if(code==='…'){ypRentalPoolPending=true;continue;}if(!YP_CODE_RE.test(code))continue;const official=ypOfficialSuburb(id);if(!official)continue;if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;if(owned.has(id))continue;out.push({footprintId:id,lon:+point.lon.toFixed(6),lat:+point.lat.toFixed(6),d,geometry:feature.geometry});}return out;}
 function ypOverlayPartsReady(){const view=window.__ygView;return !!(window.__ygParts&&view&&!view.error&&!view.wide&&Number.isFinite(+view.chunks));}
-function ypPointInSearch(place,lon,lat){if(!place||!Number.isFinite(+lon)||!Number.isFinite(+lat))return false;if(!ypAreaSearch(place)&&ypSearchedSuburb(place))return true;const b=place.bounds;if(Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)){if(+lon>=b[0]&&+lon<=b[2]&&+lat>=b[1]&&+lat<=b[3])return true;}const r=Number.isFinite(+place.radiusM)&&+place.radiusM>2000?+place.radiusM:2000;return Number.isFinite(+place.lon)&&Number.isFinite(+place.lat)&&ypDistanceM(+place.lon,+place.lat,+lon,+lat)<=r;}
+function ypPointInSearch(place,lon,lat){if(place&&place.ypAll)return Number.isFinite(+lon)&&Number.isFinite(+lat);if(!place||!Number.isFinite(+lon)||!Number.isFinite(+lat))return false;if(!ypAreaSearch(place)&&ypSearchedSuburb(place))return true;const b=place.bounds;if(Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)){if(+lon>=b[0]&&+lon<=b[2]&&+lat>=b[1]&&+lat<=b[3])return true;}const r=Number.isFinite(+place.radiusM)&&+place.radiusM>2000?+place.radiusM:2000;return Number.isFinite(+place.lon)&&Number.isFinite(+place.lat)&&ypDistanceM(+place.lon,+place.lat,+lon,+lat)<=r;}
 let ypSuburbBboxCache=null;
 function ypSuburbAreaFeature(key){if(!key||!Array.isArray(ypSuburbAreas))return null;const raw=String(key||'').trim(),up=raw.toUpperCase(),sub=ypSuburbKey(raw);return ypSuburbAreas.find(f=>{const p=f&&f.properties||{};return (p.prefix&&String(p.prefix).toUpperCase()===up)||(p.name&&ypSuburbKey(p.name)===sub);})||null;}
 function ypSuburbBbox(key){const f=ypSuburbAreaFeature(key);if(!f||!f.geometry)return null;if(!ypSuburbBboxCache)ypSuburbBboxCache=new WeakMap();if(ypSuburbBboxCache.has(f))return ypSuburbBboxCache.get(f);let w=Infinity,s=Infinity,e=-Infinity,n=-Infinity;const walk=c=>{if(typeof c[0]==='number'){if(c[0]<w)w=c[0];if(c[0]>e)e=c[0];if(c[1]<s)s=c[1];if(c[1]>n)n=c[1];}else if(Array.isArray(c))c.forEach(walk);};walk(f.geometry.coordinates);const box=[w,s,e,n].every(Number.isFinite)?[w,s,e,n]:null;ypSuburbBboxCache.set(f,box);return box;}
@@ -627,7 +627,7 @@ function ypActiveMktIds(){try{const m=typeof ypMkt==='function'?ypMkt():null;con
 function ypBaseGid(id){return String(id||'').replace(/(?:~[A-Z]+)?-u\d+$/,'');}
 function ypEnsureMarketFeatures(place){const ids=ypActiveMktIds();if(!ids.length)return false;const parts=(window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features)||[];const inParts=new Map();for(const f of parts){const gid=f&&f.properties&&String(f.properties.gameId||'');if(gid&&!inParts.has(gid))inParts.set(gid,f);}const todo=[];for(const raw of ids){const gid=ypBaseGid(raw);if(!gid||ypMktFeatCache.has(gid))continue;if(inParts.has(gid)){ypMktFeatCache.set(gid,inParts.get(gid));continue;}if(!ypMktFeatInFlight.has(gid))todo.push(gid);}if(!todo.length)return ypMktFeatInFlight.size>0;todo.forEach(gid=>ypMktFeatInFlight.add(gid));(async()=>{let changed=false;try{const shards=[...new Set(todo.map(g=>g.slice(4,6)).filter(s=>/^[0-9a-f]{2}$/.test(s)))];await Promise.all([ypCodeShard('localities'),ypLoadSuburbAreas(),...shards.map(s=>ypCodeShard(s)),ypFeedManifest?Promise.resolve(ypFeedManifest):fetch('data/chunk-manifest.json').then(r=>r.ok?r.json():null).then(m=>{if(m)ypFeedManifest=m;}).catch(()=>null),(window.ypUnits&&window.ypUnits.ready)?Promise.resolve(window.ypUnits.ready).catch(()=>{}):Promise.resolve()]);const byPrefix=new Map();const wantedSet=new Set(todo);for(const gid of todo){const code=ypPublicCode(gid);const pref=YP_CODE_RE.test(code)?code.slice(0,3):'';if(!pref){ypMktFeatCache.set(gid,null);wantedSet.delete(gid);continue;}if(!byPrefix.has(pref))byPrefix.set(pref,new Set());byPrefix.get(pref).add(gid);}const chunksToLoad=new Set();const manChunks=(ypFeedManifest&&ypFeedManifest.chunks)||[];for(const [pref,gids] of byPrefix.entries()){const box=ypSuburbBbox(pref);if(!box){gids.forEach(g=>{ypMktFeatCache.set(g,null);wantedSet.delete(g);});continue;}const pad=0.005;for(const c of manChunks){if(!(c.bbox[2]<box[0]-pad||c.bbox[0]>box[2]+pad||c.bbox[3]<box[1]-pad||c.bbox[1]>box[3]+pad))chunksToLoad.add(c.id);}}const chunkIds=[...chunksToLoad];for(let i=0;i<chunkIds.length&&wantedSet.size>0;i+=6){const batch=chunkIds.slice(i,i+6);const cols=await Promise.all(batch.map(id=>ypFeedChunk(id).catch(()=>null)));for(const col of cols){const feats=(col&&col.features)||[];for(const rawF of feats){const gid=rawF&&rawF.properties&&String(rawF.properties.gameId||'');if(!gid||!wantedSet.has(gid))continue;let f=rawF;if(window.ypUnits&&typeof window.ypUnits.decorate==='function'){const dec=window.ypUnits.decorate([f]);f=dec&&dec[0]||null;}if(f&&f.properties&&f.properties.adopted){ypMktFeatCache.set(gid,f);changed=true;}else ypMktFeatCache.set(gid,null);wantedSet.delete(gid);}}}for(const gid of wantedSet)ypMktFeatCache.set(gid,null);}catch(e){console.warn('ypEnsureMarketFeatures',e);}finally{todo.forEach(gid=>ypMktFeatInFlight.delete(gid));if(changed||window.__ypSearchPending){if(typeof ypApplyPlacePinsSoon==='function'&&window.__ypSearchPending)ypApplyPlacePinsSoon();else if(typeof ypRunSearch==='function'&&window.__ypListCentre)ypRunSearch();}}})();return true;}
 function ypSearchFeatures(){const base=(window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features)||[];if(!ypMktFeatCache.size)return base;const seen=new Set();const out=[];for(const f of base){const gid=f&&f.properties&&String(f.properties.gameId||'');if(gid)seen.add(gid);out.push(f);}for(const [gid,f] of ypMktFeatCache.entries()){if(f&&!seen.has(gid)){seen.add(gid);out.push(f);}}return out;}
-function ypSearchPartsReady(place){if(ypEnsureMarketFeatures(place))return false;const view=window.__ygView;if(view&&view.wide)return true;return ypOverlayPartsReady();}
+function ypSearchPartsReady(place){if(ypEnsureMarketFeatures(place))return false;if(place&&place.ypAll)return !ypMktFeatInFlight.size&&ypActiveMktIds().every(id=>ypMktFeatCache.has(ypBaseGid(id)));const view=window.__ygView;if(view&&view.wide)return true;return ypOverlayPartsReady();}
 function ypSiteCoords(id,rec){let lon=rec&&+rec.lon,lat=rec&&+rec.lat;if((!Number.isFinite(lon)||!Number.isFinite(lat))&&rec&&rec.geometry&&typeof ypOuterRings==='function'&&typeof ypFootprintPoint==='function'){try{const ring=ypOuterRings(rec.geometry)[0];const point=ring&&ypFootprintPoint(ring);if(point){lon=point.lon;lat=point.lat;}}catch(e){}}if((!Number.isFinite(lon)||!Number.isFinite(lat))&&window.__ygParts&&window.__ygParts.adopted){const features=window.__ygParts.adopted.features||[];const f=features.find(x=>x&&x.properties&&String(x.properties.gameId||'')===String(id||''));if(f){const ring=ypOuterRings(f.geometry)[0];const point=ring&&ypFootprintPoint(ring);if(point){lon=point.lon;lat=point.lat;rec=rec||{};if(!rec.geometry)rec.geometry=f.geometry;}}}return {lon,lat,geometry:rec&&rec.geometry};
 }
 function ypPlayerListedRentals(place){const out=[],seen=new Set();try{const s=typeof ypEnsureMarket==='function'?ypEnsureMarket():null;Object.values((s&&s.rents)||{}).forEach(L=>{if(!L||L.status!=='listed')return;const id=String(L.id||'');if(!id||seen.has(id)||!id.startsWith('ypb-'))return;const rec=(typeof ypOwnedRec==='function'?ypOwnedRec(id):null)||(typeof ypBuyFor==='function'?ypBuyFor(id):null)||{};const pos=ypSiteCoords(id,rec);const lon=+pos.lon,lat=+pos.lat;if(!Number.isFinite(lon)||!Number.isFinite(lat))return;if(place&&!ypPointInSearch(place,lon,lat))return;seen.add(id);const d=place?ypDistanceM(+place.lon,+place.lat,lon,lat):0;out.push({footprintId:id,lon:+lon.toFixed(6),lat:+lat.toFixed(6),d,geometry:pos.geometry||rec.geometry||null,playerListed:true,weeklyRent:Math.round(+L.rent||0),bond:Math.round(+L.bond||((+L.rent||0)*4))});});}catch(e){}
@@ -639,6 +639,35 @@ let ypPinDebounce=0;
 function ypApplyPlacePinsSoon(){if(!window.__ypSearchPending)return;if(ypPinDebounce)clearTimeout(ypPinDebounce);ypPinDebounce=setTimeout(()=>{ypPinDebounce=0;ypRunSearch();},120);}
 function ypSearchBusy(on){const b=document.getElementById('yp-search-area');if(!b)return;b.classList.toggle('yp-busy',!!on);if(on){b.setAttribute('aria-busy','true');b.disabled=true;}else{b.removeAttribute('aria-busy');b.disabled=false;}}
 
+/* YP-189: Listings search results across every suburb (no 2km cap). The place {ypAll:true} means all suburbs. */
+const YP_ALL_PLACE={ypAll:true,label:'All suburbs',lon:0,lat:0};
+let ypAllRentPending=false;
+function ypAllRentSites(){
+ ypAllRentPending=false;const features=ypSearchFeatures();const out=[],seen=new Set();
+ if(!ypCodeLocalities){ypCodeShard('localities');ypAllRentPending=true;}
+ const owned=ypOwnedFootprints();
+ const ok=id=>{const code=ypPublicCode(id);if(code==='\u2026'){ypAllRentPending=true;return false;}if(!YP_CODE_RE.test(code))return false;return !!ypOfficialSuburb(id);};
+ ypPlayerListedRentals(YP_ALL_PLACE).forEach(site=>{if(seen.has(site.footprintId)||!ok(site.footprintId))return;seen.add(site.footprintId);out.push(site);});
+ for(const feature of features){const props=feature&&feature.properties||{};const id=props.gameId?String(props.gameId):'';
+  if(!id||seen.has(id)||!id.startsWith('ypb-')||!ypCardEligible(props)||String(props.tone||'')!=='home')continue;
+  if(typeof ypMktStatus!=='function'||ypMktStatus(id)!=='rent')continue;
+  if(owned.has(id)||(typeof ypMktBlocks==='function'&&ypMktBlocks(id,'rent')))continue;
+  const ring=ypOuterRings(feature.geometry)[0];if(!ring)continue;const point=ypFootprintPoint(ring);if(!point)continue;
+  if(!ok(id))continue;seen.add(id);
+  out.push({footprintId:id,lon:+point.lon.toFixed(6),lat:+point.lat.toFixed(6),d:0,geometry:feature.geometry});}
+ return out;
+}
+function ypAllRentRow(site){const fid=String(site.footprintId);return (ypReadStock().rentals||[]).find(r=>r&&String(r.footprintId||'')===fid&&!r.unit)||null;}
+function ypEnsureAllRentStock(sites){
+ const store=ypReadStock();if(!Array.isArray(store.rentals))store.rentals=[];let changed=false;
+ sites.forEach(site=>{const fid=String(site.footprintId);if(store.rentals.some(r=>r&&String(r.footprintId||'')===fid&&!r.unit))return;
+  const official=ypOfficialSuburb(fid)||'';const key=ypSuburbKey(official)||'all';
+  const weekly=(site.playerListed&&+site.weeklyRent>0)?Math.round(+site.weeklyRent):ypPreviewWeeklyRent(fid,{id:fid,lon:site.lon,lat:site.lat});
+  const row={id:'preview:all:'+fid,suburbKey:key,placeLabel:official,placement:'footprint',radiusM:2000,centreLon:+site.lon,centreLat:+site.lat,n:0,lon:+site.lon,lat:+site.lat,weeklyRent:weekly,bond:(site.playerListed&&+site.bond>0)?Math.round(+site.bond):weekly*4,kind:site.playerListed?'player-listed':'game-starter',status:'available',footprintId:fid,pool:'eligible-v2',ypAllRow:1};
+  if(site.geometry)row.geometry=JSON.parse(JSON.stringify(site.geometry));if(official)row.locality=official;
+  store.rentals.push(row);changed=true;});
+ if(changed)ypWriteStock(store);
+}
 /* One search feeds the map dots and the result cards. kind is 'sale' or 'rent'; flt is the Listings form (types, min, max) or null. */
 function ypSearchItems(kind,flt,place){
  const items=[];let pending=false;const sale=kind==='sale';
@@ -647,6 +676,11 @@ function ypSearchItems(kind,flt,place){
  if(want('House')||ovAny){
   if(sale){const r=ypSaleWeekListItems(place);pending=pending||!!r.pending;
    r.items.forEach(it=>{const price=typeof ypSaleListPrice==='function'?ypSaleListPrice(it):ypListingSalePrice(it.id,it);if(ypIsVillaId(it.id)||!(ovAny&&ypTypeOverride(it.id))&&!ypListingsMatch(flt,'House',price))return;items.push({id:String(it.id),kind:'sale',type:'House',lon:+it.lon,lat:+it.lat,price,geometry:it.feature&&it.feature.geometry,raw:it,open:()=>ypOpenSaleDetail(it.feature)});});
+  }else if(place&&place.ypAll){
+   const sites=ypAllRentSites();const readyParts=ypSearchPartsReady(place);const pend=!!ypAllRentPending||!readyParts;pending=pending||pend;
+   window.__ypRentalPool={suburb:'',eligible:sites.length,shown:sites.length,pending:pend,locked:false,stable:!pend,partsReady:readyParts,player:sites.filter(x=>x.playerListed).length};
+   if(!pend)ypEnsureAllRentStock(sites);
+   sites.forEach(site=>{const r=ypAllRentRow(site);if(!r||(r.status&&r.status!=='available'))return;const price=ypListingWeeklyRent(r);if(ypIsVillaId(r.footprintId||r.id)||!(ovAny&&ypTypeOverride(r.footprintId||r.id))&&!ypListingsMatch(flt,'House',price))return;items.push({id:r.id,kind:'rent',type:'House',lon:+site.lon,lat:+site.lat,price,geometry:site.geometry||r.geometry||null,raw:r,open:()=>ypOpenRentalDetail(r.id)});});
   }else{
    const sites=ypPickRentalSites(place);const readyParts=ypSearchPartsReady(place);const pend=!!ypRentalPoolPending||!readyParts;pending=pending||pend;
    const key=ypSuburbKey(place.stockKey||place.label);const had=(ypReadStock().rentals||[]).filter(r=>r.suburbKey===key);const locked=had.some(r=>r.status&&r.status!=='available');
@@ -721,15 +755,17 @@ function ypRunSearch(){
  clearTimeout(ypRunTimer);
  ypCloseDotSheet();
  const res=ypSearchItems(kind,window.__ypListFlt||null,place);
+ if(place.ypAll&&typeof ypAllFilterSuburb==='function')res.items=ypAllFilterSuburb(res.items);
  window.__ypSearchPending=res.pending;window.__ypDots=res.items;window.__ypDotMap=new Map(res.items.map(d=>[d.id,d]));window.__ypDotGroups=ypGroupDots(res.items);
  ypSyncRentalMarkers();ypSyncRadius();
  if(typeof ypSearchBusy==='function')ypSearchBusy(res.pending);
  if(res.pending){if(ypRunTries++<30)ypRunTimer=setTimeout(ypRunSearch,300);return;}
  ypRunTries=0;
- if(res.items.length)document.getElementById('yp-chosen-note')?.remove();else{const sub=!ypAreaSearch(place)?ypSearchedSuburb(place):'';ypShowAreaNote(sub?'No homes matched in '+sub+'.':'No homes matched in this area.');}
+ if(res.items.length)document.getElementById('yp-chosen-note')?.remove();else{const sub=!ypAreaSearch(place)?ypSearchedSuburb(place):'';ypShowAreaNote(place.ypAll?(ypAllSuburbOn()?'No homes matched in '+window.__ypAllResults.suburb+'.':'No homes matched.'):(sub?'No homes matched in '+sub+'.':'No homes matched in this area.'));}
  if(typeof ypMountSearchArea==='function')ypMountSearchArea();
  if(document.getElementById('yp-rent-list'))ypShowResultList();
  ypSyncSearchFade();
+ if(place.ypAll&&typeof ypMountListViewBtn==='function'){ypMountListViewBtn();if(!res.pending)ypAllFitMap();}
 }
 function ypIsUnitDot(d){return !!d&&(d.type==='Apartment'||d.type==='Unit');}
 function ypDotDeal(d){const deal=ypListingDealItem(ypIsUnitDot(d)?'sale':d.kind,d.raw,d.open);if(ypIsUnitDot(d)&&d.kind==='rent'){deal.tag='For Rent';deal.kind='rental';deal.priceText=ypMoneyText(d.price)+' a week';}return deal;}
@@ -1631,7 +1667,7 @@ function ypPropRememberFrom(seq){ypPropReturn=null;const cl=document.documentEle
 function ypPropTakeReturn(){const back=ypPropReturn;ypPropReturn=null;return back;}
 /* A tap on the map itself, or on the bottom navigation, means the player has moved on: forget the remembered feed. */
 document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#map,nav'))ypPropReturn=null;},true);
-function ypPropGoBack(back){if(!back)return false;ypShowFeed(back.section);const put=()=>{const f=document.getElementById('yp-feed');if(f)f.scrollTop=back.scroll;};put();requestAnimationFrame(put);setTimeout(put,300);return true;}
+function ypPropGoBack(back){const lp=document.getElementById('yp-listings');if(window.__ypAllFromList&&window.__ypAllResults&&window.__ypAllResults.on&&document.documentElement.classList.contains('yp-home')){const y=window.__ypAllListScroll||0;ypAllShowList();const q=document.getElementById('yp-listings');if(q)q.scrollTop=y;return true;}if(!back)return false;ypShowFeed(back.section);const put=()=>{const f=document.getElementById('yp-feed');if(f)f.scrollTop=back.scroll;};put();requestAnimationFrame(put);setTimeout(put,300);return true;}
 function ypOpenProperty(id,opts){opts=opts||{};const t=ypPropertyTarget(id);const pt=ypPropertyPoint(t,opts);if(!pt&&!t.gid)return false;const seq=++ypOpenPropertySeq;ypPropRememberFrom(seq);clearInterval(ypAppTimer);['yp-apply-review','yp-rent-detail','yp-sale-detail','yp-building','yp-history','yp-history-detail','yp-pending','yp-living','yp-rent-list','yp-away','yp-where'].forEach(k=>document.getElementById(k)?.remove());const ui=ypGameUI();if(ui&&ui.close)try{ui.close();}catch(e){}const taken=t.rental&&(t.rental.status==='active'||t.rental.status==='ended');const kind=opts.kind||(taken?'sale':t.rental?'rent':'sale');if(pt)window.__ypMapView={lon:pt.lon,lat:pt.lat,zoom:18};const suburb=(typeof ypOfficialSuburb==='function'&&ypOfficialSuburb(t.gid||t.id))||(t.rental&&typeof ypDisplaySuburb==='function'?ypDisplaySuburb(t.rental):'')||'';window.__ypLinkTarget={id:t.gid||t.id,kind,at:Date.now(),lon:pt?pt.lon:null,lat:pt?pt.lat:null,zoom:18,suburb};ypOpenListingMap(kind);
  const has=()=>typeof ypMap!=='undefined'&&!!ypMap&&typeof ypMap.jumpTo==='function';const ready=()=>has()&&ypMap.loaded&&ypMap.loaded();const go=async(n)=>{if(seq!==ypOpenPropertySeq)return;/* wait for the map (up to 8 s for tiles, 30 s for it to exist), then go anyway so the card always opens */if(!ready()&&(n<32||(!has()&&n<120))){setTimeout(()=>go(n+1),250);return;}try{if(has()){ypMap.stop();if(pt)ypMap.jumpTo({center:[pt.lon,pt.lat],zoom:18});}}catch(e){}
   let f=t.buy?ypBuyFeature(t.buy):await ypFindFeature(t.gid,pt&&pt.lon,pt&&pt.lat);if(seq!==ypOpenPropertySeq)return;if(f&&typeof window.__ygSelect==='function'){const sel=f.properties&&f.properties.adopted?f:{...f,properties:{...f.properties,adopted:true}};window.__ygSelect(sel);[600,1500].forEach(ms=>setTimeout(()=>{if(seq===ypOpenPropertySeq)window.__ygSelect(sel);},ms));}
@@ -2064,11 +2100,108 @@ function ypListingsLadder(b){const steps=[10,20,25,50,100,250,500,1000,2500,5000
 function ypListingsState(){if(!window.__ypListingsState)window.__ypListingsState={tab:'sale',types:{},min:{},max:{}};return window.__ypListingsState;}
 function ypListingsIsOpen(){const el=document.getElementById('yp-listings');return !!(el&&el.getClientRects&&el.getClientRects().length);}
 function ypCloseListingsScreen(){const panel=document.getElementById('yp-listings');if(panel)panel.remove();const back=(window.__ypListingsReturn&&typeof ypFeedSections==='function'&&ypFeedSections()[window.__ypListingsReturn])?window.__ypListingsReturn:(typeof ypFeedSectionName==='function'?ypFeedSectionName():'home');window.__ypListingsReturn=null;if(typeof ypShowFeed==='function')ypShowFeed(back);if(typeof ypSyncNav==='function')ypSyncNav();}
-function ypOpenListingsTab(){if(typeof ypListingsIsOpen==='function'&&ypListingsIsOpen()){ypCloseListingsScreen();return;}ypOpenListingsScreen();}
+function ypOpenListingsTab(){if(typeof ypListingsIsOpen==='function'&&ypListingsIsOpen()){ypCloseListingsScreen();return;}ypOpenListingsDefaultList();}
+/* YP-189: opening Listings goes straight to the all-results List View (last searched filters this session, or For Sale with no filters). */
+function ypOpenListingsDefaultList(){const a=window.__ypAllResults;if(a&&(a.kind==='sale'||a.kind==='rent')){a.on=true;window.__ypListKind=a.kind;window.__ypListFlt=a.flt||null;window.__ypListFltNext=null;window.__ypListCentre=YP_ALL_PLACE;ypAllShowList();return;}ypAllResultsSearch('sale',null);}
 function ypOpenListingsScreen(){if(!document.documentElement.classList.contains('yp-home')&&typeof ypUseHome==='function')ypUseHome();if(!document.getElementById('yp-listings')&&typeof ypFeedSectionName==='function')window.__ypListingsReturn=ypFeedSectionName();ypExclusive('yp-listings');let panel=document.getElementById('yp-listings');if(!panel){panel=document.createElement('div');panel.id='yp-listings';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','yp-listings-title');document.body.appendChild(panel);}const feed=document.getElementById('yp-feed');if(feed&&feed.style.top)panel.style.top=feed.style.top;if(typeof ypMarkNav==='function')ypMarkNav(typeof ypNavButton==='function'?ypNavButton('Listings'):document.getElementById('listingsbtn'));ypRenderListingsScreen();}
 function ypRenderListingsScreen(){const panel=document.getElementById('yp-listings');if(!panel)return;const st=ypListingsState();const kind=st.tab;const keepY=panel.scrollTop;const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};const bits=[];const h=el('h1','yp-week-title yp-listings-h','Listings');h.id='yp-listings-title';bits.push(h);const segCard=el('section','yp-week-card');const seg=el('div','yp-listings-seg');seg.setAttribute('role','tablist');seg.setAttribute('aria-label','Listing Type');YP_LISTING_TABS.forEach(t=>{const b=el('button','',t.label);b.type='button';b.id='yp-listings-tab-'+t.kind;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(t.kind===kind));b.addEventListener('click',()=>{st.tab=t.kind;ypRenderListingsScreen();panel.scrollTop=0;});seg.appendChild(b);});segCard.appendChild(seg);bits.push(segCard);const types=kind==='room'||kind==='sale'||kind==='rent'?ypListingsTypes(kind):[];const empty=kind==='auction'?['No Auctions Yet','They will show up here when the next ones are listed.','scale']:kind==='family'?['No Boarding Yet','Boarding places will show up here when players offer them.','home']:kind==='room'&&!ypListingsPool('room').length?['No Room Shares Yet','Rooms appear when players who own a home choose to rent one out.','home']:null;if(empty){const card=el('section','yp-week-card yp-listings-empty');card.id='yp-listings-empty';const ico=ypFeedGlyph(empty[2]);card.append(ico,el('h2','yp-week-title',empty[0]),el('p','',empty[1]));bits.push(card);panel.replaceChildren(...bits);return;}if(!st.types[kind])st.types[kind]=new Set(types);const ticked=st.types[kind];const typeCard=el('section','yp-week-card');const th=el('div','yp-listings-head');th.append(el('h2','yp-week-title','Property Types'));typeCard.appendChild(th);types.forEach(t=>{const row=el('label','yp-feed-lrow yp-listings-type');const ico=ypFeedGlyph(YP_LISTING_TYPE_ICON[t]||'home');const txt=el('span','yp-feed-ltxt');txt.appendChild(el('span','yp-feed-lk',t));const box=document.createElement('input');box.type='checkbox';box.value=t;box.checked=ticked.has(t);box.addEventListener('change',()=>{if(box.checked)ticked.add(t);else ticked.delete(t);ypRenderListingsScreen();});row.append(ico,txt,box);typeCard.appendChild(row);});bits.push(typeCard);const b=ypListingsBounds(kind);if(b){const week=kind!=='sale';const lad=ypListingsLadder(b);const fmt=n=>ypListingsMoney(n);const priceCard=el('section','yp-week-card');priceCard.appendChild(el('h2','yp-week-title',kind==='sale'?'Price Range':kind==='room'?'Weekly Room Share':'Weekly Rent'));const fields=el('div','yp-listings-fields');const mk=(which,label)=>{const f=el('label','yp-listings-field');f.appendChild(el('span','',label));const s=document.createElement('select');s.id='yp-listings-'+which;s.appendChild(new Option(which==='min'?'No Min':'No Max',''));lad.values.forEach(v=>s.appendChild(new Option(fmt(v),String(v))));const cur=st[which][kind];s.value=cur==null?'':String(cur);s.addEventListener('change',()=>{st[which][kind]=s.value===''?null:+s.value;ypRenderListingsScreen();});f.appendChild(s);return f;};fields.append(mk('min',week?'Min A Week':'Min Price'),mk('max',week?'Max A Week':'Max Price'));priceCard.appendChild(fields);bits.push(priceCard);}const search=el('button','hwb','Search');search.type='button';search.id='yp-listings-search';search.addEventListener('click',ypListingsSearch);const reset=el('a','yp-link yp-listings-reset','Reset');reset.href='#';reset.id='yp-listings-reset';reset.addEventListener('click',e=>{e.preventDefault();delete st.types[kind];st.min[kind]=null;st.max[kind]=null;ypRenderListingsScreen();});bits.push(search,reset);panel.replaceChildren(...bits);panel.scrollTop=keepY;}
 function ypListingsFilter(kind){const st=ypListingsState();const all=ypListingsTypes(kind);const ticked=st.types[kind]?all.filter(t=>st.types[kind].has(t)):all;let min=st.min[kind],max=st.max[kind];if(min!=null&&max!=null&&min>max)[min,max]=[max,min];return {kind,types:ticked.length===all.length?[]:ticked,min:min==null?null:min,max:max==null?null:max};}
-function ypListingsSearch(){const kind=ypListingsState().tab;const flt=ypListingsFilter(kind);const panel=document.getElementById('yp-listings');if(panel)panel.remove();if(kind==='room'){window.__ypRoomFilter=flt;if(typeof listOpen==='function')listOpen('room');return;}window.__ypListFltNext=flt;ypOpenListingMap(kind);}
+/* YP-189: Listings Search opens a results list of every matching property across all suburbs, with Map View / List View. */
+function ypAllItemSuburb(d){try{const g=ypBaseGid((d.raw&&d.raw.footprintId)||d.id);return ypOfficialSuburb(g)||(d.raw&&d.raw.official)||'';}catch(e){return '';}}
+function ypAllSuburbOn(){const a=window.__ypAllResults;return !!(a&&a.on&&a.suburb);}
+function ypAllFilterSuburb(items){if(!ypAllSuburbOn())return items;const k=ypSuburbKey(window.__ypAllResults.suburb);return items.filter(d=>ypSuburbKey(ypAllItemSuburb(d))===k);}
+function ypAllResultsSearch(kind,flt){
+ window.__ypAllResults={on:true,kind,flt:flt||null,suburb:''};
+ window.__ypListKind=kind;window.__ypListFlt=flt||null;window.__ypListFltNext=null;
+ window.__ypListCentre=YP_ALL_PLACE;
+ ypAllShowList();
+}
+let ypAllListTimer=0,ypAllListTries=0;
+function ypAllShowList(){
+ const a=window.__ypAllResults;if(!a||!a.on)return;
+ clearTimeout(ypAllListTimer);
+ if(!document.documentElement.classList.contains('yp-home')&&typeof ypUseHome==='function')ypUseHome();
+ ypExclusive('yp-listings');
+ let panel=document.getElementById('yp-listings');
+ if(!panel){panel=document.createElement('div');panel.id='yp-listings';panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','yp-listings-title');document.body.appendChild(panel);}
+ const feed=document.getElementById('yp-feed');if(feed&&feed.style.top)panel.style.top=feed.style.top;
+ panel.classList.add('yp-allres');
+ if(typeof ypMarkNav==='function')ypMarkNav(typeof ypNavButton==='function'?ypNavButton('Listings'):document.getElementById('listingsbtn'));
+ ypRenderAllResults();
+}
+function ypAllBackToFilters(){clearTimeout(ypAllListTimer);const panel=document.getElementById('yp-listings');if(panel)panel.classList.remove('yp-allres');ypOpenListingsScreen();}
+function ypRenderAllResults(){
+ const panel=document.getElementById('yp-listings');const a=window.__ypAllResults;if(!panel||!a)return;
+ const kind=a.kind;const keepY=panel.scrollTop;
+ const res=ypSearchItems(kind,a.flt||null,YP_ALL_PLACE);
+ const all=res.items.slice();
+ window.__ypAllSuburbChoices=[...new Set(all.map(ypAllItemSuburb).filter(Boolean))].sort((x,y)=>x.localeCompare(y));
+ if(a.suburb&&!window.__ypAllSuburbChoices.some(s=>ypSuburbKey(s)===ypSuburbKey(a.suburb)))window.__ypAllSuburbChoices.push(a.suburb);
+ const items=ypAllFilterSuburb(all).sort((x,y)=>(+x.price||0)-(+y.price||0)||String(x.id).localeCompare(String(y.id)));
+ window.__ypDots=items;window.__ypDotMap=new Map(items.map(d=>[d.id,d]));
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
+ const bits=[];
+ const top=el('div','yp-allres-top');
+ const back=el('button','yp-allres-back');back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Filters</span>';back.type='button';back.id='yp-allres-filters';back.addEventListener('click',ypAllBackToFilters);
+ const mapb=el('button','yp-allres-map','Map View');mapb.type='button';mapb.id='yp-allres-map';mapb.addEventListener('click',ypAllOpenMap);
+ top.append(back,mapb);bits.push(top);
+ const h=el('h1','yp-week-title yp-listings-h',kind==='sale'?'For Sale':'For Rent');h.id='yp-listings-title';bits.push(h);
+ const loading=!!res.pending&&ypAllListTries<40;
+ const n=items.length;
+ const countCard=el('section','yp-week-card yp-allres-count');
+ const crow=el('div','yp-allres-crow');
+ crow.appendChild(el('h2','yp-week-title',loading&&!n?'Searching…':n+(n===1?' Property Found':' Properties Found')));
+ crow.appendChild(el('span','yp-allres-where',a.suburb||'All Suburbs'));
+ countCard.appendChild(crow);
+ const fields=el('div','yp-listings-fields yp-allres-fields');
+ const f=el('label','yp-listings-field');f.appendChild(el('span','','Suburb'));
+ const sel=document.createElement('select');sel.id='yp-allres-suburb';sel.appendChild(new Option('All Suburbs',''));
+ window.__ypAllSuburbChoices.forEach(sname=>sel.appendChild(new Option(sname,sname)));
+ sel.value=a.suburb||'';
+ sel.addEventListener('change',()=>{a.suburb=sel.value;ypRenderAllResults();panel.scrollTop=0;});
+ f.appendChild(sel);fields.appendChild(f);countCard.appendChild(fields);
+ bits.push(countCard);
+ if(!n&&!loading){const empty=el('section','yp-week-card yp-listings-empty');empty.id='yp-allres-empty';empty.append(ypFeedGlyph('home'),el('h2','yp-week-title','No Properties Found'),el('p','','Try changing your filters and search again.'));bits.push(empty);}
+ items.forEach(d=>{const c=ypResultCard(d);c.classList.add('yp-allres-card');c.addEventListener('click',()=>{window.__ypAllFromList=true;window.__ypAllListScroll=panel.scrollTop;},true);bits.push(c);});
+ panel.replaceChildren(...bits);panel.scrollTop=keepY;
+ if(res.pending&&ypAllListTries<40){ypAllListTries++;ypAllListTimer=setTimeout(()=>{if(document.getElementById('yp-listings')&&document.getElementById('yp-listings').classList.contains('yp-allres'))ypRenderAllResults();},300);}
+ else ypAllListTries=0;
+}
+function ypAllOpenMap(){
+ const a=window.__ypAllResults;if(!a)return;
+ clearTimeout(ypAllListTimer);
+ const panel=document.getElementById('yp-listings');if(panel)panel.remove();
+ window.__ypListFltNext=a.flt||null;
+ window.__ypListCentre=YP_ALL_PLACE;
+ ypOpenListingMap(a.kind);
+ setTimeout(ypAllMapSync,400);
+}
+let ypAllMapTries=0;
+function ypAllMapSync(){
+ const a=window.__ypAllResults;if(!a||!a.on)return;
+ const panel=document.getElementById('yp-listings');if(panel&&panel.classList.contains('yp-allres'))return;
+ if(document.documentElement.classList.contains('yp-home'))return;
+ if(window.__ypListCentre!==YP_ALL_PLACE){window.__ypListCentre=YP_ALL_PLACE;}
+ ypMountListViewBtn();
+ if(ypMap&&ypMap.getSource&&ypMap.getSource('yp-rentals')){ypRunSearch();ypAllFitMap();}
+ else if(ypAllMapTries++<30)setTimeout(ypAllMapSync,300);
+}
+function ypAllFitMap(){
+ const a=window.__ypAllResults;if(!a||!a.on||!ypMap)return;
+ const pts=(window.__ypDots||[]).filter(d=>Number.isFinite(+d.lon)&&Number.isFinite(+d.lat));if(!pts.length)return;
+ const sig=pts.map(d=>d.id).join(',')+'|'+a.suburb;if(window.__ypAllFitSig===sig)return;window.__ypAllFitSig=sig;
+ try{const w=Math.min(...pts.map(d=>+d.lon)),e=Math.max(...pts.map(d=>+d.lon)),s=Math.min(...pts.map(d=>+d.lat)),n=Math.max(...pts.map(d=>+d.lat));
+  if(typeof ypMap.fitBounds==='function')ypMap.fitBounds([[w,s],[e,n]],{padding:{top:150,bottom:140,left:50,right:50},maxZoom:15,duration:0});}catch(e){}
+}
+function ypAllBackToList(){const a=window.__ypAllResults;if(!a)return;ypAllShowList();}
+function ypMountListViewBtn(){
+ const host=document.getElementById('map');if(!host)return;
+ let b=document.getElementById('yp-listview-btn');
+ const a=window.__ypAllResults;const on=!!(a&&a.on);
+ if(!on){if(b)b.remove();return;}
+ if(!b){b=document.createElement('button');b.type='button';b.id='yp-listview-btn';b.textContent='List View';b.setAttribute('aria-label','Show the results as a list');b.addEventListener('click',ypAllBackToList);host.appendChild(b);}
+}
+function ypListingsSearch(){const kind=ypListingsState().tab;const flt=ypListingsFilter(kind);const panel=document.getElementById('yp-listings');if(panel)panel.remove();if(kind==='room'){window.__ypRoomFilter=flt;if(typeof listOpen==='function')listOpen('room');return;}ypAllResultsSearch(kind,flt);}
 function ypListingsAfterPlace(){if(window.__ypListingsPending)ypListingsShowResults();}
 function ypPlayerPropertyValue(){let total=0;const seen=new Set();try{const owned=typeof ypOwnedSettled==='function'?ypOwnedSettled():[];owned.forEach(b=>{if(!b||!b.id)return;seen.add(String(b.id));let v=0;try{if(typeof ypHomeSalePrice==='function')v=+ypHomeSalePrice(b.id);}catch(e){}if(!(v>0))v=+b.estimate||+b.price||+b.agreed||0;if(v>0)total+=v;});}catch(e){}try{if(typeof allProps==='function'&&typeof value==='function')allProps().forEach(([id,p])=>{if(!id||seen.has(String(id))||(p&&p.status==='settling'))return;const v=+value(id)||0;if(v>0)total+=v;});}catch(e){}return Math.round(total);}
 
@@ -2309,6 +2442,7 @@ function ypShowChosen(label,moved){
  note.textContent=moved?(ypHasTiles?'Selected: '+label+'.':'Selected: '+label+'. Map tiles are not loaded, so the picture stays empty.'):'Selected: '+label+'. The map will move here when it is ready.';
 }
 function ypChooseTown(item){
+ if(window.__ypAllResults)window.__ypAllResults.on=false;const lvb=document.getElementById('yp-listview-btn');if(lvb)lvb.remove();
  const lon=Number(item&&item.lon),lat=Number(item&&item.lat);
  if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90){const status=document.getElementById('yp-where-status');if(status)status.textContent='That suggestion has no map centre, so it was not selected. Choose another suggestion.';return;}
  const label=item.locality||ypVerifiedLocality(item)||item.label||item.name||'Chosen place';
