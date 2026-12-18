@@ -1,5 +1,5 @@
 /* Your Plot admin dashboard. Desktop only, not linked from the player app.
-   Data layer: YD.source. 'This Browser': players' data stays on their own devices and is never sent to the server, so the player lists show the save in this browser only. It loads the player app (index.html) in a hidden frame on the same site
+   Data layer: YD.source. Players come from the test server (player accounts, admin_list_players with the admin token); if the server cannot be reached the player lists fall back to the save in this browser. It loads the player app (index.html) in a hidden frame on the same site
    and reads that app's own save and market through its functions (ypAdminPlayerData, ypMktCollect, ypMktOffers, ypUnits). */
 const YD_PASS_HASH='610d53497fbc52c6ce7309417a09605388a1665e1704e6f37b3a89f269b24d7d';
 const YD_SESSION='yd.session';
@@ -16,7 +16,7 @@ const YD={view:'overview',playerId:'',flt:{issue:'all',age:'any'},prop:{q:'',key
 function ydEl(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
 function ydMoney(n){n=Math.round(+n||0);return (n<0?'-$':'$')+Math.abs(n).toLocaleString('en-AU');}
 function ydWhen(ms){if(!(ms>0))return 'Unknown';const d=new Date(ms);return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});}
-function ydAge(ms){if(!(ms>0))return 'Unknown';const d=(Date.now()-ms)/YD_DAY;if(d<1/24)return 'Under An Hour';if(d<1)return Math.round(d*24)+' Hours';return Math.floor(d)+(Math.floor(d)===1?' Day':' Days');}
+function ydAge(ms){if(!(ms>0))return 'Unknown';const d=(Date.now()-ms)/YD_DAY;if(d<1/24)return 'Under An Hour';if(d<1){const h=Math.round(d*24);return h+(h===1?' Hour':' Hours');}return Math.floor(d)+(Math.floor(d)===1?' Day':' Days');}
 function ydAgeBand(ms){const d=(Date.now()-ms)/YD_DAY;return d<1?'d1':d<=7?'w1':'w2';}
 /* cols: text, or [text,'r'] for right aligned. Cells: text, Node, or {text,num,sub}. */
 function ydTable(cols,rows,onRow,empty,cls){const t=ydEl('table',cls||'');const tr=ydEl('tr');cols.forEach(c=>{const th=ydEl('th',Array.isArray(c)?c[1]:'',Array.isArray(c)?c[0]:c);tr.appendChild(th);});t.appendChild(ydEl('thead')).appendChild(tr);const tb=t.appendChild(ydEl('tbody'));
@@ -58,8 +58,8 @@ function ydDeviceSource(){
  const win=()=>frame.contentWindow;
  const waitFor=(test,ms)=>new Promise(res=>{const t0=Date.now();const tick=()=>{let ok=false;try{ok=!!test();}catch(e){}if(ok||Date.now()-t0>ms)return res(ok);setTimeout(tick,200);};tick();});
  const src={
-  name:'This Browser',
-  note:'Shows the save and market stored in this browser only. Players\' data stays on their own devices and is never sent to the server.',
+  name:'Test Server',
+  note:'Shows the player accounts and the market saved on the test server.',
   live:false,
   propsReady:false,
   connect(){if(ready)return ready;src.live=false;src.propsReady=false;ready=new Promise(res=>{frame.onload=async()=>{
@@ -68,23 +68,53 @@ function ydDeviceSource(){
     const w=win();if(w.ypMktCentre&&!w.ypMktCentre()&&w.ypLoadCentre)w.ypLoadCentre();
     /* Load all map property files in the background so Overview opens straight away. */
     if(typeof w.ypAdminLoadAll==='function'){
-      w.ypAdminLoadAll().then(()=>{src.propsReady=true;if(src.live&&win()===w&&['overview','properties','market'].includes(YD.view))ydRender();});
+      w.ypAdminLoadAll().then(()=>{src.propsReady=true;if(src.live&&win()===w&&['overview','properties','market','map'].includes(YD.view))ydRender();});
     }else{src.propsReady=true;}
     let t=0;w.document.addEventListener('yp-codes',()=>{clearTimeout(t);t=setTimeout(()=>{const a=document.activeElement;if(src.live&&win()===w&&YD.view!=='market'&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();},400);});
     src.live=true;res(src);};frame.src='index.html';});return ready;},
   reload(){ready=null;return src.connect();},
   win,
-  players(){const d=win().ypAdminPlayerData();if(!d.started)return [];return [Object.assign({id:'this-browser',source:'This Browser'},d)];},
-  saves(){const out=[];[['Main Save',YD_NS],['Test Start Save',YD_NS+'fresh.']].forEach(([label,ns])=>{let g=null;try{g=JSON.parse(localStorage.getItem(ns+'fe.global')||'null');}catch(e){}if(g)out.push({label,name:g.username||'',week:g.week|0,cash:+g.cash||0,last:+g.last||0,build:g.bid||''});});return out;},
+  serverPlayers:null,
+  playersError:'',
+  players(){if(src.serverPlayers)return src.serverPlayers;const d=win().ypAdminPlayerData();if(!d.started)return [];return [Object.assign({id:'this-browser',source:'This Browser'},d)];},
+  saves(p){if(p&&p.server){if(!p.hasSave)return [];return [{label:'Server Backup',name:p.name,week:p.week|0,cash:+p.cash||0,last:p.backupAt||0}];}const out=[];[['Main Save',YD_NS],['Test Start Save',YD_NS+'fresh.']].forEach(([label,ns])=>{let g=null;try{g=JSON.parse(localStorage.getItem(ns+'fe.global')||'null');}catch(e){}if(g)out.push({label,name:g.username||'',week:g.week|0,cash:+g.cash||0,last:+g.last||0,build:g.bid||''});});return out;},
   market(){const w=win();const data=w.ypMktCollect();return {rows:data.rows,place:data.place,pending:data.pending,offers:w.ypMktOffers()};},
   money(n){const w=win();return typeof w.ypMoneyText==='function'?w.ypMoneyText(n):ydMoney(n);}
  };
  return src;
 }
 
+/* ---------- players on the test server ----------
+   admin_list_players checks the admin token the same way admin_save_market does and returns only summary fields (no passwords or tokens).
+   Each player's automatic server backup, when there is one, supplies the simulation week, balance, properties and history. */
+function ydJson(v){if(v==null)return null;if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return null;}}return typeof v==='object'?v:null;}
+function ydMs(v){if(v==null||v==='')return 0;const n=+v;if(Number.isFinite(n)&&n>0)return n;const t=Date.parse(v);return Number.isFinite(t)?t:0;}
+function ydServerPlayer(r){const w=YD.source.win();const g=ydJson(r.save)||{};
+ const label=id=>{try{return w.ypPublicCode(id);}catch(e){return String(id);}};
+ const area=id=>{try{return w.ypOfficialSuburb(id)||'';}catch(e){return '';}};
+ const buysO=ydJson(r.buys);const buys=buysO&&typeof buysO==='object'?Object.values(buysO):[];
+ const rentO=ydJson(r.rentals);const histO=ydJson(r.history);
+ const hasSave=!!(r.save&&typeof g==='object'&&Object.keys(g).length);
+ const last=Math.max(hasSave?+g.last||0:0,ydMs(r.last_seen_at),ydMs(r.backup_at));
+ return {id:String(r.id),server:true,source:'Test Server',hasSave,
+  name:r.name||(hasSave&&(g.username||g.nick))||r.email||'No Name',email:r.email||'',
+  week:hasSave?g.week|0:(r.week!=null?r.week|0:null),cash:hasSave?+g.cash||0:null,
+  last,created:ydMs(r.created_at),backupAt:ydMs(r.backup_at),housing:g.housing||'',
+  lease:g.lease?{rent:+g.lease.rent||0,start:g.lease.start|0,end:g.lease.end|0,m2m:!!g.lease.m2m}:null,
+  income:g.income?{amt:+g.income.amt||0,freq:g.income.freq||''}:null,vehicles:Array.isArray(g.vehicles)?g.vehicles.length:0,
+  notifs:Array.isArray(g.notifs)?g.notifs.slice(0,30).map(n=>({msg:String(n.msg||''),at:+n.t||0,week:n.w|0,type:n.type||''})):[],
+  buys:buys.filter(b=>b&&typeof b==='object').map(b=>({id:b.id,code:label(b.id),area:area(b.id),status:b.status||'',ask:+b.ask||0,lastOffer:+b.lastOffer||0,agreed:+b.agreed||0,endedAt:+b.endedAt||0})),
+  rentals:(Array.isArray(rentO)?rentO:[]).filter(x=>x&&x.status&&x.status!=='available').map(x=>({id:x.footprintId||x.id,code:label(x.footprintId||x.id),area:area(x.footprintId||x.id),status:x.status,rent:+x.rent||+x.weeklyRent||0})),
+  history:(Array.isArray(histO)?histO:[]).slice(-60).map(e=>({id:e.propertyId,code:label(e.propertyId),kind:e.kind,text:e.text||'',reason:e.reason||'',at:+e.at||0})),
+  overdue:[],ownedServer:+r.owned_server||0};}
+async function ydLoadPlayers(){const S=YD.source;try{const list=await ydRpc('admin_list_players',{p_token:ydToken()});if(!Array.isArray(list))throw new Error('The server sent no player list');
+ S.serverPlayers=list.map(ydServerPlayer).sort((a,b)=>b.last-a.last);S.playersError='';S.name='Test Server';S.note='Shows the player accounts and the market saved on the test server.';}
+ catch(e){S.serverPlayers=null;S.playersError=e.message||'Try again';S.name='This Browser';S.note='The test server player list could not load ('+S.playersError+'). Showing the save in this browser only.';
+  if(/session ended/i.test(S.playersError)){try{sessionStorage.removeItem(YD_TOKEN);}catch(x){}}}}
+
 /* Issues found from real conditions in a player's data. since = when the issue started (wall clock ms). */
 function ydIssues(p){const out=[];
- if(p.cash<0)out.push({type:'Negative Balance',since:p.last,detail:'Balance '+ydMoney(p.cash)});
+ if(p.cash!=null&&p.cash<0)out.push({type:'Negative Balance',since:p.last,detail:'Balance '+ydMoney(p.cash)});
  p.buys.filter(b=>b.status==='negotiating').forEach(b=>{const ev=p.history.filter(e=>String(e.id)===String(b.id)&&e.at>0);const last=ev.length?Math.max(...ev.map(e=>e.at)):0;if(last&&Date.now()-last>3*YD_DAY)out.push({type:'Stuck Offer',since:last,detail:b.code+', no change for '+ydAge(last)});});
  if(p.overdue.length){const first=p.overdue.map(b=>Date.parse(b.date+'T00:00:00')).filter(Number.isFinite);out.push({type:'Overdue Bills',since:first.length?Math.min(...first):p.last,detail:p.overdue.length+(p.overdue.length===1?' bill':' bills')+' not marked paid'});}
  if(p.last>0&&Date.now()-p.last>14*YD_DAY)out.push({type:'Inactive 14+ Days',since:p.last+14*YD_DAY,detail:'Last active '+ydWhen(p.last)});
@@ -96,18 +126,18 @@ function ydSourceLabels(){document.getElementById('yd-source').textContent='Data
 
 /* ---------- views ---------- */
 function ydRender(){const main=document.getElementById('yd-main');document.querySelectorAll('.side .nav').forEach(b=>b.classList.toggle('on',b.dataset.view===YD.view||(YD.view==='player'&&b.dataset.view==='players')));
- const fn={overview:ydOverview,flagged:ydFlagged,players:ydPlayers,player:ydPlayer,properties:ydProperties,market:ydMarket,settings:ydSettings}[YD.view]||ydOverview;
+ const fn={overview:ydOverview,flagged:ydFlagged,players:ydPlayers,player:ydPlayer,properties:ydProperties,market:ydMarket,settings:ydSettings,map:ydAmShow}[YD.view]||ydOverview;
  try{const n=YD.source.players().filter(p=>ydIssues(p).length).length;const badge=document.getElementById('yd-flag-n');badge.textContent=String(n);badge.hidden=!n;}catch(e){}
- main.replaceChildren();if(YD.syncMsg)main.appendChild(ydEl('p',YD.syncBad?'yd-note':'yd-ok',YD.syncMsg)).id='yd-sync-msg';try{fn(main);}catch(e){console.error(e);main.appendChild(ydEl('p','yd-note','This section could not load: '+e.message));}}
+ main.classList.remove('yd-main-map');main.replaceChildren();if(YD.syncMsg)main.appendChild(ydEl('p',YD.syncBad?'yd-note':'yd-ok',YD.syncMsg)).id='yd-sync-msg';try{fn(main);}catch(e){console.error(e);main.appendChild(ydEl('p','yd-note','This section could not load: '+e.message));}}
 function ydGo(view,id){YD.view=view;YD.setMsg='';if(!YD.syncBad)YD.syncMsg='';if(id!=null)YD.playerId=id;ydRender();window.scrollTo(0,0);}
-document.querySelectorAll('.side .nav').forEach(b=>b.addEventListener('click',()=>ydGo(b.dataset.view)));
+document.querySelectorAll('.side .nav').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='map'){YD_AM.wholeOnOpen=true;YD_AM.pendingFocus=null;YD_AM.focus=null;}ydGo(b.dataset.view);}));
 
 function ydStatusBar(parts,total){const box=ydEl('div','statbar');const bar=ydEl('div','bar');parts.forEach(p=>{const s=ydEl('span');s.style.width=(total?p.n/total*100:0)+'%';s.style.background=p.c;bar.appendChild(s);});box.appendChild(bar);
  parts.forEach(p=>{const r=ydEl('div','row');const d=ydEl('span','dot');d.style.background=p.c;r.append(d,p.label,ydEl('b','',p.n.toLocaleString('en-AU')),ydEl('i','',total?Math.round(p.n/total*100)+'%':'0%'));box.appendChild(r);});return box;}
 function ydOverview(main){const S=YD.source;const players=S.players();const mk=S.market();const rows=mk.rows;const admin=rows.filter(r=>!r.player);const loading=!S.propsReady&&!rows.length;
  const flagged=players.filter(p=>ydIssues(p).length);const areas=new Set(rows.map(r=>r.area));
  main.appendChild(ydHead('Overview',new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+S.name));
- main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Players',players.length,'With a save in this browser'),ydStat('Properties',loading?'Loading...':rows.length.toLocaleString('en-AU'),loading?'Loading map properties in the background':(mk.place?'Across '+areas.size+(areas.size===1?' Area':' Areas'):'Across all areas')),ydStat('Open Offers',mk.offers.length,'Waiting for the administrator'),ydStat('Flagged Players',flagged.length,flagged.length?'Need a look':'Nothing flagged',true)));
+ main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Players',players.length,S.serverPlayers?(players.length===1?'Player account on the test server':'Player accounts on the test server'):'With a save in this browser'),ydStat('Properties',loading?'Loading...':rows.length.toLocaleString('en-AU'),loading?'Loading map properties in the background':(mk.place?'Across '+areas.size+(areas.size===1?' Area':' Areas'):'Across all areas')),ydStat('Open Offers',mk.offers.length,'Waiting for the administrator'),ydStat('Flagged Players',flagged.length,flagged.length?'Need a look':'Nothing flagged',true)));
  const ps=ydCard('Properties By Status');const btn=ydLink('Open Editor');btn.addEventListener('click',()=>ydGo('properties'));ps.querySelector('.ch').appendChild(btn);const pb=ydBody(ps);
  if(loading){pb.appendChild(ydEl('p','sub','Loading properties in the background...'));}else{
   const big=ydEl('div');big.style.cssText='display:flex;align-items:baseline;gap:8px;margin-bottom:10px';const v=ydEl('span','',rows.length.toLocaleString('en-AU'));v.style.font='500 22px Inter';v.style.color='var(--navy)';big.append(v,ydEl('span','sub','Total Properties'));pb.appendChild(big);
@@ -118,7 +148,7 @@ function ydOverview(main){const S=YD.source;const players=S.players();const mk=S
  fb.appendChild(ydEl('p','sub','Found from each player\'s own data.'));
  main.appendChild(ydGrid('1fr 1fr',ps,fi));
  const oc=ydCard('Open Offers');oc.appendChild(ydTable(['Property',['Offer','r'],['Asking','r'],'Player'],mk.offers.map(o=>({cells:[o.code,{text:S.money(o.amount),num:1},{text:S.money(o.ask),num:1},o.player]})),null,'No open offers'));
- const pc=ydCard('Players');const pall=ydLink('View All');pall.addEventListener('click',()=>ydGo('players'));pc.querySelector('.ch').appendChild(pall);pc.appendChild(ydTable(['Player','Week'],players.map(p=>({p,cells:[ydHandle(p.name||'No Name','Last active '+ydAge(p.last)+' ago'),ydPill('Week '+p.week,'grey')]})),r=>ydGo('player',r.p.id),'No player save in this browser'));
+ const pc=ydCard('Players');const pall=ydLink('View All');pall.addEventListener('click',()=>ydGo('players'));pc.querySelector('.ch').appendChild(pall);pc.appendChild(ydTable(['Player','Week'],players.map(p=>({p,cells:[ydHandle(p.name||'No Name','Last active '+ydAge(p.last)+' ago'),ydPill(p.week==null?'No Save Yet':'Week '+p.week,'grey')]})),r=>ydGo('player',r.p.id),S.serverPlayers?'No player accounts on the test server':'No player save in this browser'));
  main.appendChild(ydGrid('1.6fr 1fr',oc,pc));}
 
 function ydFlagged(main){const players=YD.source.players();const f=YD.flt;
@@ -134,15 +164,15 @@ function ydFlagged(main){const players=YD.source.players();const f=YD.flt;
  const n=ydEl('p','sub','Issue types: '+YD_ISSUES.join(', ')+'. A Stuck Offer is an offer with no change for over 3 days.');n.style.marginTop='12px';main.appendChild(n);}
 
 function ydPlayers(main){const players=YD.source.players();main.appendChild(ydHead('Players',YD.source.note));
- const c=ydCard('All Players',players.length+(players.length===1?' Player':' Players'));c.appendChild(ydTable(['Player',['Week','r'],['Balance','r'],'Issues','Last Action'],players.map(p=>{const la=ydLastAction(p);const is=ydIssues(p);return {p,cells:[ydHandle(p.name||'No Name',p.source),{text:String(p.week),num:1},{text:ydMoney(p.cash),num:1},is.length?ydTags(is.map(i=>i.type)):ydPill('None','grey'),{text:la.text,sub:ydAge(la.at)+' ago'}]};}),r=>ydGo('player',r.p.id),'No player save in this browser'));main.appendChild(c);}
+ const c=ydCard('All Players',players.length+(players.length===1?' Player':' Players'));c.appendChild(ydTable(['Player',['Week','r'],['Balance','r'],'Issues','Last Action'],players.map(p=>{const la=ydLastAction(p);const is=ydIssues(p);return {p,cells:[ydHandle(p.name||'No Name',p.source),{text:p.week==null?'—':String(p.week),num:1},{text:p.cash==null?'—':ydMoney(p.cash),num:1},is.length?ydTags(is.map(i=>i.type)):ydPill('None','grey'),{text:la.text,sub:ydAge(la.at)+' ago'}]};}),r=>ydGo('player',r.p.id),YD.source.serverPlayers?'No player accounts on the test server':'No player save in this browser'));main.appendChild(c);}
 
 function ydPlayer(main){const S=YD.source;const p=S.players().find(x=>x.id===YD.playerId);
  if(!p){main.appendChild(ydEl('p','yd-note','This player is no longer in the data.'));return;}
  const back=ydBtn('Back To Players','btn-2');back.addEventListener('click',()=>ydGo('players'));
  const is=ydIssues(p);const h=ydHead('Player View','What '+(p.name||'this player')+' sees in their app right now.',[back]);main.appendChild(h);
- const who=ydEl('div','card');who.style.cssText='display:flex;align-items:center;gap:16px;padding:16px 20px;margin-bottom:16px';const hd=ydHandle(p.name||'No Name',p.source+' · Last active '+ydWhen(p.last));hd.querySelector('.av').style.cssText='width:44px;height:44px;font-size:14px';who.appendChild(hd);if(is.length)who.appendChild(ydTags(is.map(i=>i.type)));main.appendChild(who);
+ const who=ydEl('div','card');who.style.cssText='display:flex;align-items:center;gap:16px;padding:16px 20px;margin-bottom:16px';const hd=ydHandle(p.name||'No Name',p.source+' · Last active '+ydWhen(p.last));hd.querySelector('.av').style.cssText='width:44px;height:44px;font-size:14px';who.appendChild(hd);if(p.server&&p.email&&p.email!==p.name)who.appendChild(ydEl('span','sub',p.email));if(is.length)who.appendChild(ydTags(is.map(i=>i.type)));main.appendChild(who);
  const owned=p.buys.filter(b=>b.status==='owned'||b.status==='contract');
- main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Week',p.week,'Simulation week'),ydStat('Balance',ydMoney(p.cash),'Cash on hand',p.cash<0),ydStat('Properties',owned.length,p.buys.filter(b=>b.status==='negotiating').length+' Offers Open'),ydStat('Last Active',ydAge(p.last),ydWhen(p.last))));
+ main.appendChild(ydGrid('repeat(4,1fr)',ydStat('Week',p.week==null?'—':p.week,p.week==null?'No save on the server yet':'Simulation week'),ydStat('Balance',p.cash==null?'—':ydMoney(p.cash),p.cash==null?'No save on the server yet':'Cash on hand',p.cash!=null&&p.cash<0),ydStat('Properties',owned.length,p.buys.filter(b=>b.status==='negotiating').length+' Offers Open'),ydStat('Last Active',ydAge(p.last),ydWhen(p.last))));
  const sc=ydCard('Saves');sc.appendChild(ydTable(['Save',['Week','r'],['Balance','r'],'Last Saved'],S.saves(p).map(s=>({cells:[s.label,{text:String(s.week),num:1},{text:ydMoney(s.cash),num:1},ydWhen(s.last)]})),null,'No saves'));
  const ac=ydCard('Recent Actions');ac.appendChild(ydTable(['Action','When'],ydActions(p).slice(0,12).map(a=>({cells:[a.text,ydWhen(a.at)]})),null,'No actions recorded yet'));
  main.appendChild(ydGrid('1fr 1fr',sc,ac));
@@ -172,7 +202,7 @@ async function ydWriteMarket(next){try{const d=await ydRpc('admin_save_market',{
 /* change(serverMarket) edits the fresh server copy in place. Returns '' when saved, otherwise the reason it was not. */
 async function ydSaveMarket(change){try{const next=await ydMarketFresh();change(next);await ydWriteMarket(next);return '';}catch(e){return e.message||'Try again';}}
 let ydMktArrivedT=0;
-window.ydMarketCloudArrived=function(){clearTimeout(ydMktArrivedT);ydMktArrivedT=setTimeout(()=>{const a=document.activeElement;if(YD.source&&YD.source.live&&['properties','market','overview'].includes(YD.view)&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();},300);};
+window.ydMarketCloudArrived=function(){clearTimeout(ydMktArrivedT);ydMktArrivedT=setTimeout(()=>{const a=document.activeElement;if(YD.source&&YD.source.live&&['properties','market','overview','map'].includes(YD.view)&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();},300);};
 
 /* ---------- properties: fix type and details ---------- */
 function ydBuildings(){const w=YD.source.win();const place=w.ypMktCentre();const all=typeof w.ypAdminAllFeatures==='function'?w.ypAdminAllFeatures():null;if(!place&&!all)return [];const U=w.ypUnits;const out=[];const seen=new Set();
@@ -266,9 +296,9 @@ function ydProperties(main){
   pageRows.forEach(b=>{
    const open=st.key===b.key;const r=ydEl('tr','ypp-row'+(open?' open':''));r.dataset.key=b.key;
    const c0=ydEl('td');c0.appendChild(ydpCheck('Select Property ID '+b.code,st.sel.has(b.key),on=>{if(on)st.sel.add(b.key);else st.sel.delete(b.key);draw();}));r.appendChild(c0);
-   const c1=ydEl('td');const prop=ydEl('div','ypp-prop');prop.appendChild(ydImg(ydPic(b)));const pt=ydEl('div');pt.appendChild(ydEl('b','',b.code));
+   const c1=ydEl('td');const prop=ydEl('div','ypp-prop');prop.appendChild(ydImg(ydPic(b)));const pt=ydEl('div');const codeBtn=ydEl('button','lnk ypp-code',b.code);codeBtn.type='button';codeBtn.title='View This Property On The Map';codeBtn.addEventListener('click',()=>ydAmOpenProperty(b));pt.appendChild(codeBtn);
    const qa=ydEl('span','ypp-qa');const e1=ydEl('button','lnk',open?'Close':'Edit');e1.type='button';e1.addEventListener('click',()=>toggle(b));
-   const map=ydEl('a','','View On Map');map.href=ydMapHref(b);map.target='_blank';map.rel='noopener';map.title='Open The Map At This Property';
+   const map=ydEl('button','lnk ypp-map-btn','View On Map');map.type='button';map.title='View This Property On The Map';map.addEventListener('click',()=>ydAmOpenProperty(b));
    qa.append(e1,document.createTextNode(' | '),map);pt.appendChild(qa);prop.appendChild(pt);c1.appendChild(prop);r.appendChild(c1);
    r.append(ydEl('td','',b.type),ydEl('td','',b.area),ydEl('td','',ydpSpecs(w,b)));
    const lv=ydpLiving(w,b);const c5=ydEl('td');c5.appendChild(ydEl('span','pill '+(YDP_TONE[lv]||'p-grey'),lv));r.appendChild(c5);
@@ -434,8 +464,226 @@ function ydSettings(main){const w=YD.source.win();const list=w.ypCfgList();const
  reset.addEventListener('click',()=>{w.ypCfgSave({});YD.setDraft=[];YD.setMsg='All settings are back to default.';msg.textContent='Resetting...';ydReloadApp();});
  dl.addEventListener('click',()=>{const v={};w.ypCfgList().forEach(d=>{if(d.changed)v[d.key]=d.value;});const blob=new Blob(['const YP_CONFIG_PUBLISHED='+JSON.stringify(v)+';\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yp-settings-published.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});}
 
+
+/* ---------- in-Admin Map: full regional map inside Admin, every property drawn as its building footprint (no dots, no pins) ---------- */
+const YD_AM={map:null,ready:false,section:null,canvas:null,bar:null,note:null,keyLoaded:false,key:'',
+ manifest:null,manifestP:null,chunks:new Map(),byGid:new Map(),lookup:null,lookupP:null,areas:null,areasP:null,centres:null,centresP:null,localities:null,localitiesP:null,
+ market:null,listings:[],listingsP:null,focus:null,pendingFocus:null,wholeOnOpen:false,moveT:0,filter:{sale:true,rent:true,share:true},ctxIds:''};
+const YD_AM_COL={sale:'#ff6a00',rent:'#1a6fff',share:'#7c3aed'};
+const YD_AM_LABEL={sale:'For Sale',rent:'For Rent',share:'Room Share',off:'Off Market'};
+const YD_AM_PILL={sale:'p-orange',rent:'p-blue',share:'p-navy',off:'p-grey'};
+function ydAmEmpty(){return {type:'FeatureCollection',features:[]};}
+function ydAmJson(path){return fetch(path,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(path+' ('+r.status+')');return r.json();});}
+function ydAmManifest(){if(!YD_AM.manifestP)YD_AM.manifestP=ydAmJson('data/chunk-manifest.json').then(j=>{YD_AM.manifest=j;return j;});return YD_AM.manifestP;}
+function ydAmLookup(){if(!YD_AM.lookupP)YD_AM.lookupP=ydAmJson('data/codes/lookup.json').then(j=>{const byGid=new Map(),byCode=new Map();const c=j.c||{};for(const pre in c)(c[pre]||[]).forEach((g,i)=>{const code=pre+'-'+String(i+1).padStart(4,'0');if(!byGid.has(g))byGid.set(g,code);byCode.set(code,g);});YD_AM.lookup={byGid,byCode};return YD_AM.lookup;});return YD_AM.lookupP;}
+function ydAmAreas(){if(!YD_AM.areasP)YD_AM.areasP=ydAmJson('data/codes/areas.geojson').then(j=>{YD_AM.areas=j;return j;}).catch(()=>null);return YD_AM.areasP;}
+function ydAmCentres(){if(!YD_AM.centresP)YD_AM.centresP=ydAmJson('data/codes/centres.json').then(j=>{YD_AM.centres=j.c||{};return YD_AM.centres;}).catch(()=>({}));return YD_AM.centresP;}
+function ydAmLocalities(){if(!YD_AM.localitiesP)YD_AM.localitiesP=ydAmJson('data/codes/localities.json').then(j=>{YD_AM.localities=j.prefixes||j.c||j;return YD_AM.localities;}).catch(()=>({}));return YD_AM.localitiesP;}
+function ydAmChunk(id){if(!YD_AM.chunks.has(id)){const p=ydAmJson('data/chunks/'+encodeURIComponent(id)+'.json').then(j=>{for(const f of j.features||[]){const g=String((f.properties||{}).gameId||'');if(g&&!YD_AM.byGid.has(g))YD_AM.byGid.set(g,f);}return j;}).catch(()=>({type:'FeatureCollection',features:[]}));YD_AM.chunks.set(id,p);}return YD_AM.chunks.get(id);}
+async function ydAmAllChunks(){const m=await ydAmManifest();await Promise.all(m.chunks.map(c=>ydAmChunk(c.id)));}
+/* Market ids can be a building (ypb-...) or a unit (<building>[~block]-u<n>); both are drawn on the building footprint. */
+function ydAmBaseGid(id){id=String(id||'');const m=/^(ypb-[0-9a-f]+)(?:~[^-\s]+)?(?:-u\d+)?$/i.exec(id);return m?m[1]:id.replace(/(?:~[^-\s]+)?-u\d+$/i,'');}
+function ydAmUnitNo(id){const m=/-u(\d+)$/i.exec(String(id||''));return m?+m[1]:0;}
+async function ydAmMarket(){try{YD_AM.market=await ydMarketFresh();}catch(e){if(!YD_AM.market){try{const w=YD.source&&YD.source.win();YD_AM.market=w&&typeof w.ypMkt==='function'?ydMktNorm(w.ypMkt()):ydMktNorm({});}catch(x){YD_AM.market=ydMktNorm({});}}}return YD_AM.market;}
+function ydAmStatusOf(id){const m=YD_AM.market||{st:{}};const v=m.st[id];if(v)return v;const base=ydAmBaseGid(id);if(base!==id&&m.st[base])return m.st[base];return 'off';}
+/* Loads every active listing (sale, rent, share) from the server market and resolves its footprint from the chunk files. */
+function ydAmLoadListings(){if(YD_AM.listingsP)return YD_AM.listingsP;YD_AM.listingsP=(async()=>{
+ await Promise.all([ydAmMarket(),ydAmLookup(),ydAmManifest()]);
+ const m=YD_AM.market||{st:{}};const act=Object.keys(m.st).filter(id=>['sale','rent','share'].includes(m.st[id]));
+ if(act.some(id=>!YD_AM.byGid.has(ydAmBaseGid(id))))await ydAmAllChunks();
+ const out=[];for(const id of act){const gid=ydAmBaseGid(id);const f=YD_AM.byGid.get(gid);if(!f||!f.geometry)continue;out.push({id,gid,status:m.st[id],feature:f});}
+ YD_AM.listings=out;return out;})().finally(()=>{YD_AM.listingsP=null;});return YD_AM.listingsP;}
+function ydAmZoom(){return YD_AM.map?YD_AM.map.getZoom():10;}
+function ydAmListingsFC(){const z=ydAmZoom();return {type:'FeatureCollection',features:YD_AM.listings.filter(l=>YD_AM.filter[l.status]).map(l=>{const c=ydAmCentre(l.feature);return {type:'Feature',id:l.gid,properties:{id:l.id,gid:l.gid,st:l.status},geometry:ydAmEnlarge(l.feature.geometry,c?c.lat:-24.8,z)};})};}
+/* Whole-map zoom: a house footprint is a fraction of a pixel, so each listing footprint is enlarged around its centre
+   (same shape, still a polygon, never a dot) until it is at least ~9 px across. From zoom 14 up the true footprint is drawn. */
+const YD_AM_MIN_PX=9;
+function ydAmRingArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]*r[i][1]-r[i][0]*r[j][1]);return a/2;}
+function ydAmEnlarge(geom,lat,zoom){
+ if(zoom>=14)return geom;
+ const mpp=156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,zoom);
+ const polys=geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:null;if(!polys)return geom;
+ let best=null,bestA=-1;polys.forEach(p=>{const a=Math.abs(ydAmRingArea(p[0]||[]));if(a>bestA){bestA=a;best=p;}});if(!best)return geom;
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;best[0].forEach(c=>{x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);y0=Math.min(y0,c[1]);y1=Math.max(y1,c[1]);});
+ const sizePx=Math.max((x1-x0)*101000,(y1-y0)*111320)/mpp;if(!(sizePx>0)||sizePx>=YD_AM_MIN_PX)return geom;
+ const k=Math.min(YD_AM_MIN_PX/sizePx,400);const cx=(x0+x1)/2,cy=(y0+y1)/2;
+ const ring=best[0].map(c=>[cx+(c[0]-cx)*k,cy+(c[1]-cy)*k]);
+ return {type:'Polygon',coordinates:[ring]};
+}
+function ydAmWin(){try{return YD.source&&YD.source.win();}catch(e){return null;}}
+function ydAmCode(id,gid){const w=ydAmWin();try{if(w&&typeof w.ypPublicCode==='function'){const c=w.ypPublicCode(id);if(/^[A-Z]{3}-\d{4}/.test(c))return c;}}catch(e){}
+ const c=YD_AM.lookup&&YD_AM.lookup.byGid.get(gid||ydAmBaseGid(id));if(!c)return gid||id;const u=ydAmUnitNo(id);return u?c+'-'+u:c;}
+function ydAmSuburb(code,gid){const pre=String(code||'').slice(0,3);const L=YD_AM.localities||{};const v=L[pre];if(v)return typeof v==='string'?v:(v.locality||v.name||'');
+ const w=ydAmWin();try{if(w&&typeof w.ypOfficialSuburb==='function')return w.ypOfficialSuburb(gid)||'';}catch(e){}return '';}
+function ydAmType(gid){const w=ydAmWin();try{const list=ydBuildings();const b=list.find(x=>x.gid===gid);if(b&&b.type)return b.type;}catch(e){}return '';}
+function ydAmBuilding(gid){try{return ydBuildings().find(x=>x.gid===gid)||null;}catch(e){return null;}}
+function ydAmPrice(id,gid,st){const w=ydAmWin();const m=YD_AM.market||{};let price=0,sub='';
+ const ov=+((m.price||{})[id]||(m.price||{})[gid]||0);if(ov>0)price=Math.round(ov);
+ if(!price&&w){try{price=Math.round(w.ypHomeSalePrice(id)||0);}catch(e){}}
+ if(!price){const f=YD_AM.byGid.get(gid);price=f?Math.round(+(f.properties||{}).estimate||0):0;}
+ if(st==='rent'){let r=+((m.rent||{})[id]||0);if(!r&&w){try{r=Math.round(w.ypHomeWeeklyRent(id)||0);}catch(e){}}if(r>0)sub=ydMoney(r)+'/wk';}
+ if(st==='share'){const b=+((m.board||{})[id]||0);if(b>0)sub=ydMoney(b)+'/wk Board';}
+ return {price,sub};}
+function ydAmCentre(f){try{const g=f.geometry;const ring=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;if(!ring||!ring.length)return null;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const c of ring){x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);y0=Math.min(y0,c[1]);y1=Math.max(y1,c[1]);}return {lon:(x0+x1)/2,lat:(y0+y1)/2};}catch(e){return null;}}
+function ydAmRegionBounds(){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;const add=c=>{if(!Array.isArray(c))return;if(typeof c[0]==='number'){x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);y0=Math.min(y0,c[1]);y1=Math.max(y1,c[1]);return;}c.forEach(add);};
+ /* Fit to where the properties actually are (chunk grid), not areas.geojson, whose empty far-north localities stretch the view out to Rockhampton. */
+ if(YD_AM.manifest)YD_AM.manifest.chunks.forEach(c=>{if(!(c.features>1))return;x0=Math.min(x0,c.bbox[0]);y0=Math.min(y0,c.bbox[1]);x1=Math.max(x1,c.bbox[2]);y1=Math.max(y1,c.bbox[3]);});
+ if(!Number.isFinite(x0)&&YD_AM.areas&&YD_AM.areas.features)YD_AM.areas.features.forEach(f=>add(f.geometry&&f.geometry.coordinates));
+ if(!Number.isFinite(x0)&&YD_AM.manifest)YD_AM.manifest.chunks.forEach(c=>{x0=Math.min(x0,c.bbox[0]);y0=Math.min(y0,c.bbox[1]);x1=Math.max(x1,c.bbox[2]);y1=Math.max(y1,c.bbox[3]);});
+ return Number.isFinite(x0)?[[x0,y0],[x1,y1]]:null;}
+function ydAmSuburbFC(){const out=[];const C=YD_AM.centres||{},L=YD_AM.localities||{};for(const pre in C){const v=C[pre];if(!Array.isArray(v)||!(v[2]>0))continue;const l=L[pre];const name=l?(typeof l==='string'?l:(l.locality||l.name||'')):'';if(!name)continue;out.push({type:'Feature',properties:{name},geometry:{type:'Point',coordinates:[+v[0],+v[1]]}});}return {type:'FeatureCollection',features:out};}
+async function ydAmKey(){if(YD_AM.keyLoaded)return YD_AM.key;YD_AM.keyLoaded=true;try{const j=await ydAmJson('config.json');const k=typeof j.key==='string'?j.key.trim():'';if(k&&k!=='MAPTILER_KEY')YD_AM.key=k;}catch(e){}return YD_AM.key;}
+function ydAmNote(t){if(!YD_AM.note)return;YD_AM.note.textContent=t||'';YD_AM.note.hidden=!t;}
+
+/* Top bar: listing counts, focused property details, Whole Map. */
+function ydAmBuildSection(){
+ if(YD_AM.section)return YD_AM.section;
+ const sec=ydEl('section','yd-am');sec.id='yd-am';
+ const bar=ydEl('div','yd-am-bar');bar.id='yd-am-bar';
+ const chips=ydEl('div','yd-am-chips');chips.id='yd-am-chips';
+ const info=ydEl('div','yd-am-info');info.id='yd-am-info';
+ const acts=ydEl('div','yd-am-acts');const whole=ydBtn('Whole Map','btn-2 btn-s','yd-am-whole');whole.addEventListener('click',()=>ydAmWhole());acts.appendChild(whole);
+ bar.append(chips,info,acts);
+ const wrap=ydEl('div','yd-am-wrap');const canvas=ydEl('div','yd-am-canvas');canvas.id='yd-am-canvas';const note=ydEl('div','yd-am-note');note.id='yd-am-note';note.hidden=true;wrap.append(canvas,note);
+ sec.append(bar,wrap);YD_AM.section=sec;YD_AM.bar=bar;YD_AM.canvas=canvas;YD_AM.note=note;return sec;}
+function ydAmDrawBar(){
+ const chips=document.getElementById('yd-am-chips'),info=document.getElementById('yd-am-info');if(!chips||!info)return;
+ const n={sale:0,rent:0,share:0};YD_AM.listings.forEach(l=>{n[l.status]++;});
+ chips.replaceChildren();
+ [['sale','For Sale'],['rent','For Rent'],['share','Room Share']].forEach(([k,t])=>{const c=ydEl('button','yd-am-chip yd-am-'+k+(YD_AM.filter[k]?'':' off'));c.type='button';c.dataset.st=k;c.setAttribute('aria-pressed',String(YD_AM.filter[k]));c.title=(YD_AM.filter[k]?'Hide ':'Show ')+t+' On The Map';
+  c.append(ydEl('i','yd-am-sw'),ydEl('b','',n[k].toLocaleString('en-AU')),ydEl('span','',t));c.addEventListener('click',()=>{YD_AM.filter[k]=!YD_AM.filter[k];ydAmDrawBar();ydAmDrawListings();});chips.appendChild(c);});
+ const off=ydEl('span','yd-am-chip yd-am-off-chip');off.append(ydEl('i','yd-am-sw'),ydEl('span','','Off Market'));off.title='Off Market buildings show in soft grey when zoomed in';chips.appendChild(off);
+ info.replaceChildren();
+ const f=YD_AM.focus;
+ if(f){
+  const code=ydAmCode(f.id,f.gid);const st=ydAmStatusOf(f.id);
+  const box=ydEl('div','yd-am-prop');box.id='yd-am-prop';box.dataset.code=code;
+  box.appendChild(ydEl('b','yd-am-code',code));
+  const sub=ydAmSuburb(code,f.gid),type=ydAmType(f.gid);const meta=[sub,type].filter(Boolean).join(' · ');if(meta)box.appendChild(ydEl('span','yd-am-meta',meta));
+  const pill=ydEl('span','pill '+(YD_AM_PILL[st]||'p-grey'),YD_AM_LABEL[st]||'Off Market');pill.id='yd-am-pill';box.appendChild(pill);
+  const p=ydAmPrice(f.id,f.gid,st);if(p.price>0||p.sub){const pr=ydEl('span','yd-am-price',p.price>0?ydMoney(p.price):'');if(p.sub)pr.appendChild(ydEl('small','',(p.price>0?' · ':'')+p.sub));box.appendChild(pr);}
+  const back=ydBtn('Back to Properties','btn-2 btn-s','yd-am-back');back.addEventListener('click',()=>{const b=ydAmBuilding(f.gid);if(b){YD.prop.q=ydAmCode(f.gid,f.gid);}ydGo('properties');});
+  box.appendChild(back);info.appendChild(box);
+ }else info.appendChild(ydEl('span','yd-am-hint','Click any building on the map to see its details.'));
+}
+function ydAmDrawListings(){const map=YD_AM.map;if(!map||!YD_AM.ready)return;const s=map.getSource('yd-listings');if(s)s.setData(ydAmListingsFC());}
+function ydAmDrawSelected(){const map=YD_AM.map;if(!map||!YD_AM.ready)return;const s=map.getSource('yd-selected');if(!s)return;const f=YD_AM.focus;const ft=f&&YD_AM.byGid.get(f.gid);s.setData(ft&&ft.geometry?{type:'FeatureCollection',features:[{type:'Feature',properties:{gid:f.gid},geometry:ydAmEnlarge(ft.geometry,(ydAmCentre(ft)||{lat:-24.8}).lat,ydAmZoom())}]}:ydAmEmpty());}
+async function ydAmContext(){
+ const map=YD_AM.map;if(!map||!YD_AM.ready)return;const src=map.getSource('yd-context');if(!src)return;
+ const m=YD_AM.manifest;if(!m){return;}
+ const bb=map.getBounds();const vis=m.chunks.filter(c=>{const b=c.bbox;return !(b[2]<bb.getWest()||b[0]>bb.getEast()||b[3]<bb.getSouth()||b[1]>bb.getNorth());});
+ if(vis.length>24){if(YD_AM.ctxIds!==''){YD_AM.ctxIds='';src.setData(ydAmEmpty());}return;}
+ const ids=vis.map(c=>c.id).sort().join(',');if(ids===YD_AM.ctxIds)return;
+ const cols=await Promise.all(vis.map(c=>ydAmChunk(c.id)));if(YD.view!=='map')return;
+ const listed=new Set(YD_AM.listings.map(l=>l.gid));const feats=[];const seen=new Set();
+ cols.forEach(col=>(col.features||[]).forEach(f=>{const p=f.properties||{};const g=String(p.gameId||'');if(!g||!p.adopted||listed.has(g)||seen.has(g)||!f.geometry)return;seen.add(g);feats.push({type:'Feature',id:g,properties:{gid:g},geometry:f.geometry});}));
+ YD_AM.ctxIds=ids;src.setData({type:'FeatureCollection',features:feats});
+}
+/* Zoom 18 on an isolated property can leave every neighbouring building off screen. If no Off Market footprint is visible,
+   ease out a little (never below zoom 16.5) until the nearby grey footprints come into view. The property stays centred. */
+async function ydAmFitNeighbours(gid){
+ const map=YD_AM.map;if(!map||!YD_AM.ready)return;
+ await new Promise(r=>{const t=setTimeout(r,1500);map.once('idle',()=>{clearTimeout(t);r();});});
+ const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight;
+ const shown=()=>map.queryRenderedFeatures({layers:['yd-context-fill']}).filter(ft=>{const c=ydAmCentre(ft);if(!c)return false;const p=map.project([c.lon,c.lat]);return p.x>=12&&p.y>=12&&p.x<=W-12&&p.y<=H-12;}).length;
+ if(shown())return;
+ const start=map.getZoom();
+ for(let z=start-0.25;z>=16.5-1e-6;z-=0.25){
+  if(!YD_AM.focus||YD_AM.focus.gid!==gid)return;
+  map.jumpTo({zoom:z});await ydAmContext();await new Promise(r=>{const t=setTimeout(r,1500);map.once('idle',()=>{clearTimeout(t);r();});});
+  if(shown())return;
+ }
+}
+function ydAmWhole(){const map=YD_AM.map;const b=ydAmRegionBounds();if(!map||!b)return;map.resize();map.fitBounds(b,{padding:28,duration:0});}
+async function ydAmFocusProperty(id,zoom){
+ const gid=ydAmBaseGid(id);
+ if(!YD_AM.byGid.has(gid))await ydAmAllChunks();
+ YD_AM.focus={id:String(id),gid};
+ ydAmDrawBar();ydAmDrawSelected();
+ const map=YD_AM.map;const ft=YD_AM.byGid.get(gid);const pt=ft&&ydAmCentre(ft);
+ if(!ft){ydAmNote('No map footprint found for this property.');return;}
+ ydAmNote('');
+ if(map&&YD_AM.ready&&pt){map.resize();map.jumpTo({center:[pt.lon,pt.lat],zoom:zoom||18});await ydAmContext();await ydAmFitNeighbours(gid);}
+}
+function ydAmSelectGid(gid,id){YD_AM.focus={id:id||gid,gid};ydAmDrawBar();ydAmDrawSelected();}
+async function ydAmInitMap(){
+ try{await ydMapLoadLib();}catch(e){ydAmNote('Could not load the map library.');return;}
+ const key=await ydAmKey();const tiles=!!key;
+ const blank={version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e8eef5'}}]};
+ const b=ydAmRegionBounds();
+ const map=new maplibregl.Map({container:YD_AM.canvas,style:tiles?'https://api.maptiler.com/maps/base-v4/style.json':blank,
+  bounds:b||undefined,fitBoundsOptions:{padding:28},center:b?undefined:[152.2,-24.85],zoom:b?undefined:9,
+  maxZoom:20,minZoom:3,maxPitch:0,renderWorldCopies:false,attributionControl:false,dragRotate:false,pitchWithRotate:false,
+  transformRequest(url){const u=new URL(url,location.href);if(tiles&&u.hostname==='api.maptiler.com'){u.searchParams.set('key',key);return {url:u.href};}return {url};}});
+ YD_AM.map=map;map.touchZoomRotate.disableRotation();
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ map.on('error',e=>{if(e&&e.error&&/glyph|sprite/i.test(String(e.error.message||'')))return;});
+ map.on('load',()=>{
+  const layers=(map.getStyle()&&map.getStyle().layers)||[];const before=layers.find(l=>l.type==='symbol')?.id;
+  if(YD_AM.areas){map.addSource('yd-areas',{type:'geojson',data:YD_AM.areas});map.addLayer({id:'yd-areas-line',type:'line',source:'yd-areas',paint:{'line-color':'#94a3b8','line-width':1,'line-opacity':0.7,'line-dasharray':[3,2]}},before);}
+  const subs=ydAmSuburbFC();const glyphs=!!(map.getStyle()&&map.getStyle().glyphs);
+  if(subs.features.length&&glyphs){try{map.addSource('yd-suburbs',{type:'geojson',data:subs});map.addLayer({id:'yd-suburbs-label',type:'symbol',source:'yd-suburbs',maxzoom:13,layout:{'text-field':['get','name'],'text-size':12,'text-font':['Noto Sans Regular'],'text-allow-overlap':false,'text-padding':4},paint:{'text-color':'#334155','text-halo-color':'#ffffff','text-halo-width':1.4}});}catch(e){}}
+  map.addSource('yd-context',{type:'geojson',data:ydAmEmpty(),tolerance:0});
+  map.addLayer({id:'yd-context-fill',type:'fill',source:'yd-context',paint:{'fill-color':'#94a3b8','fill-opacity':0.35}});
+  map.addLayer({id:'yd-context-line',type:'line',source:'yd-context',paint:{'line-color':'#64748b','line-width':1}});
+  map.addSource('yd-listings',{type:'geojson',data:ydAmEmpty(),tolerance:0});
+  map.addLayer({id:'yd-listings-fill',type:'fill',source:'yd-listings',paint:{'fill-color':['match',['get','st'],'sale',YD_AM_COL.sale,'rent',YD_AM_COL.rent,'share',YD_AM_COL.share,'#94a3b8'],'fill-opacity':0.85}});
+  map.addLayer({id:'yd-listings-line',type:'line',source:'yd-listings',paint:{'line-color':['match',['get','st'],'sale','#9a3412','#0b2545'],'line-width':['interpolate',['linear'],['zoom'],8,2.5,18,2]}});
+  map.addSource('yd-selected',{type:'geojson',data:ydAmEmpty(),tolerance:0});
+  map.addLayer({id:'yd-selected-casing',type:'line',source:'yd-selected',paint:{'line-color':'#ffffff','line-width':6,'line-opacity':0.9}});
+  map.addLayer({id:'yd-selected-line',type:'line',source:'yd-selected',paint:{'line-color':'#0b2545','line-width':3}});
+  YD_AM.ready=true;
+  const pick=e=>{const hits=map.queryRenderedFeatures(e.point,{layers:['yd-listings-fill','yd-context-fill']});if(!hits.length)return;const p=hits[0].properties||{};if(p.gid){const l=YD_AM.listings.find(x=>x.gid===p.gid);ydAmSelectGid(p.gid,l?l.id:(p.id||p.gid));}};
+  map.on('click',pick);
+  map.on('mousemove',e=>{const hits=map.queryRenderedFeatures(e.point,{layers:['yd-listings-fill','yd-context-fill']});map.getCanvas().style.cursor=hits.length?'pointer':'';});
+  map.on('zoomend',()=>{ydAmDrawListings();ydAmDrawSelected();});
+  map.on('moveend',()=>{clearTimeout(YD_AM.moveT);YD_AM.moveT=setTimeout(ydAmContext,80);});
+  ydAmAfterReady();
+ });
+}
+async function ydAmAfterReady(){
+ const map=YD_AM.map;map.resize();
+ await ydAmLoadListings();
+ ydAmDrawListings();YD_AM.ctxIds='';
+ if(YD_AM.pendingFocus){const id=YD_AM.pendingFocus;YD_AM.pendingFocus=null;await ydAmFocusProperty(id,18);}
+ else{if(YD_AM.wholeOnOpen||!YD_AM.focus)ydAmWhole();YD_AM.wholeOnOpen=false;ydAmDrawSelected();}
+ ydAmDrawBar();ydAmContext();
+}
+/* Called by ydRender when the Map section is shown. */
+async function ydAmShow(main){
+ document.getElementById('yd-main').classList.add('yd-main-map');
+ const sec=ydAmBuildSection();main.appendChild(sec);
+ ydAmDrawBar();
+ await Promise.all([ydAmManifest(),ydAmAreas(),ydAmCentres(),ydAmLocalities(),ydAmLookup()]);
+ if(YD.view!=='map')return;
+ if(!YD_AM.map){await ydAmInitMap();return;}
+ YD_AM.map.resize();
+ await ydAmLoadListings();
+ if(YD.view!=='map')return;
+ ydAmDrawListings();YD_AM.ctxIds='';
+ if(YD_AM.ready){
+  if(YD_AM.pendingFocus){const id=YD_AM.pendingFocus;YD_AM.pendingFocus=null;await ydAmFocusProperty(id,18);}
+  else if(YD_AM.wholeOnOpen){YD_AM.wholeOnOpen=false;ydAmWhole();ydAmDrawSelected();}
+  else ydAmDrawSelected();
+  ydAmContext();
+ }
+ ydAmDrawBar();
+}
+/* Properties → View On Map (or the property code): switch to the Map tab and fly to that property. */
+function ydAmOpenProperty(b){YD_AM.pendingFocus=b.gid;YD_AM.wholeOnOpen=false;ydGo('map');}
+async function ydMapLoadLib(){
+ if(window.maplibregl)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  if(!document.querySelector('link[href*="maplibre-gl.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css';document.head.appendChild(css);}
+  const s=document.createElement('script');s.src='https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js';s.onload=()=>window.maplibregl?resolve():reject(new Error('MapLibre failed to load'));s.onerror=()=>reject(new Error('MapLibre failed to load'));document.head.appendChild(s);
+ });
+}
+
 /* ---------- start ---------- */
 async function ydStart(){document.getElementById('yd-login').hidden=true;document.getElementById('yd-app').hidden=false;const main=document.getElementById('yd-main');
  if(!YD.source){YD.source=ydDeviceSource();}ydSourceLabels();
- main.replaceChildren(ydEl('p','sub','Loading data...'));await YD.source.connect();try{await ydMarketFresh();}catch(e){}if(await ydUploadLocalFixes())await YD.source.reload();ydRender();}
+ main.replaceChildren(ydEl('p','sub','Loading data...'));await YD.source.connect();try{await ydMarketFresh();}catch(e){}if(await ydUploadLocalFixes())await YD.source.reload();await ydLoadPlayers();ydSourceLabels();ydRender();
+ if(!ydPlayersTimer&&YD.source.serverPlayers)ydPlayersTimer=setInterval(async()=>{if(document.hidden||!ydSignedIn()||!YD.source||!YD.source.live)return;const before=JSON.stringify(YD.source.serverPlayers);await ydLoadPlayers();if(JSON.stringify(YD.source.serverPlayers)!==before){ydSourceLabels();const a=document.activeElement;if(['overview','players','flagged','player'].includes(YD.view)&&!(a&&/INPUT|SELECT/.test(a.tagName)))ydRender();}},60000);
+}
+let ydPlayersTimer=0;
 if(ydSignedIn())ydStart();else ydShowLogin();

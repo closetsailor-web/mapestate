@@ -286,7 +286,7 @@ select.inp.ypp-bulk{width:124px}
 .ypp-prop{display:flex;align-items:center;gap:12px}
 .ypp-prop img{width:54px;height:38px;border-radius:6px;object-fit:cover;background:#eef1f6;flex:none}
 .ypp-prop b{display:block;font:600 13.5px Inter;color:var(--navy);line-height:1.3}
-.ypp-qa{display:block;font:400 12px Inter;color:#94a3b8;line-height:1.3;margin-top:1px;height:16px;visibility:hidden}
+.ypp-qa{display:block;font:400 12px Inter;color:#94a3b8;line-height:1.3;margin-top:1px;height:16px;visibility:visible}
 .ypp-qa .lnk,.ypp-qa a{color:var(--blue);font:inherit;cursor:pointer}
 .ypp-row:hover .ypp-qa,.ypp-row.open .ypp-qa,.ypp-qa:focus-within{visibility:visible}
 .ypp-row:hover td{background:#f8fafc}
@@ -326,3 +326,34 @@ p.ypp-msg{margin:0;padding:8px 16px;font-weight:400}
 .ypp-bulkbox .ypp-qfoot{border-top:0;padding-top:0}
 .ypp-tfoot{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;font:400 12.5px Inter;color:var(--mute2);background:#fff;border-top:1px solid var(--line)}
 .ypp-footr{display:flex;align-items:center;gap:10px}
+
+/* ---- in-Admin map overlay ---- */
+/* ---------- in-Admin Map ---------- */
+.main.yd-main-map{padding:16px 20px 18px;display:flex;flex-direction:column;height:calc(100vh - 56px);box-sizing:border-box;overflow:hidden}
+.yd-am{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.yd-am-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;flex:none}
+.yd-am-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.yd-am-chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#f3f5f8;color:#2b3445;font:400 13px Inter,sans-serif;cursor:pointer}
+.yd-am-chip b{font-weight:600;color:var(--navy)}
+.yd-am-chip .yd-am-sw{width:14px;height:14px;border-radius:3px;flex:none;border:1.5px solid #0b2545;box-sizing:border-box}
+.yd-am-sale .yd-am-sw{background:#ff6a00;border-color:#9a3412}
+.yd-am-rent .yd-am-sw{background:#1a6fff}
+.yd-am-share .yd-am-sw{background:#7c3aed}
+.yd-am-off-chip{cursor:default}
+.yd-am-off-chip .yd-am-sw{background:rgba(148,163,184,.55);border-color:#64748b;border-width:1px}
+.yd-am-chip.off{opacity:.5}
+.yd-am-chip.off .yd-am-sw{background:#fff}
+.yd-am-info{flex:1;min-width:0;display:flex;align-items:center}
+.yd-am-hint{font:300 13px Inter,sans-serif;color:var(--mute)}
+.yd-am-prop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f3f5f8;border-radius:8px;padding:6px 8px 6px 12px}
+.yd-am-code{font:600 14px Inter,sans-serif;color:var(--navy)}
+.yd-am-meta{font:400 13px Inter,sans-serif;color:#4b5563}
+.yd-am-price{font:600 13px Inter,sans-serif;color:var(--navy)}
+.yd-am-price small{font:400 12px Inter,sans-serif;color:#4b5563}
+.yd-am-acts{margin-left:auto;display:flex;gap:8px}
+.yd-am-wrap{position:relative;flex:1;min-height:0;background:#e8eef5}
+.yd-am-canvas{position:absolute;inset:0;width:100%;height:100%}
+.yd-am-note{position:absolute;left:14px;bottom:14px;z-index:4;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:400 12px Inter,sans-serif;color:#4b5563;box-shadow:0 4px 14px rgba(15,23,42,.12)}
+.ypp-code.lnk{font:600 13.5px Inter,sans-serif;color:var(--navy);padding:0}
+.ypp-code.lnk:hover{color:var(--blue);text-decoration:underline}
+@media (max-width:900px){.main.yd-main-map{height:calc(100vh - 110px);padding:10px}}
