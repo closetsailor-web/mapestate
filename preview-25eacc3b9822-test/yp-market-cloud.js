@@ -113,8 +113,7 @@ function advertCard(l){var id=String(l.parcel_id);var mine=!!l.owner_id&&l.owner
 function advertCards(list){var frag=document.createDocumentFragment();['sale','rent','room'].forEach(function(k){list.filter(function(l){return l.kind===k;}).forEach(function(l){frag.appendChild(advertCard(l));});});return frag;}
 function advertsCard(){if(live()&&ADS.length&&typeof ypActivityCard==='function')return advertCards(ADS);
   var card=typeof ypFeedCardShell==='function'?ypFeedCardShell('yp-home-adverts','Player Adverts'):document.createElement('section');
-  var p=document.createElement('p');p.className='yp-feed-note';p.id='yp-home-adverts-note';p.textContent=!live()?'Sign in to see homes other players are advertising.':'No player adverts yet.';card.appendChild(p);
-  if(!live()&&typeof ypFeedLink==='function'&&typeof ypCloudOpen==='function')card.appendChild(ypFeedLink('Sign In','yp-home-adverts-signin',function(){if(typeof ypOpenRelogin==='function')ypOpenRelogin();else ypCloudOpen();}));return card;}
+  var p=document.createElement('p');p.className='yp-feed-note';p.id='yp-home-adverts-note';p.textContent=!live()?(online()?'Loading player adverts...':'Could not reach the server. Try again.'):'No player adverts yet.';card.appendChild(p);return card;}
 // Listings: the same advert cards for the open tab, under the tabs. They replace the empty note.
 function listingsAdverts(){var panel=document.getElementById('yp-listings');if(!panel||!live()||typeof ypListingsState!=='function'||typeof ypActivityCard!=='function')return;var kind=ypListingsState().tab;
   var list=ADS.filter(function(l){return l.kind===kind;});if(!list.length)return;var empty=document.getElementById('yp-listings-empty');if(empty)empty.remove();
