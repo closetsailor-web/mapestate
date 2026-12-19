@@ -526,8 +526,10 @@ function mountPropButtons(){
     if(card&&owned){
       var bt=document.createElement('button');bt.type='button';bt.className='hwx yp-bd-prop-btn';bt.id='yp-owned-board-invite';bt.textContent='Invite Boarder';
       bt.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openBoardingInviteSheet(null);});
+      var ownBox=card.querySelector('.yp-step-foot .yp-own-actions')||card.querySelector('.yp-own-actions');
       var back=card.querySelector('#yp-sale-back');
-      if(back&&back.parentNode)back.parentNode.insertBefore(bt,back);else card.appendChild(bt);
+      if(ownBox&&ownBox.parentNode)ownBox.parentNode.insertBefore(bt,ownBox.nextSibling);
+      else if(back&&back.parentNode)back.parentNode.insertBefore(bt,back);else card.appendChild(bt);
     }
   }
   var rent=document.getElementById('yp-rent-detail');
