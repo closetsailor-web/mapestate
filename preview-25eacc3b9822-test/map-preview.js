@@ -1667,13 +1667,14 @@ function ypPropRememberFrom(seq){ypPropReturn=null;const cl=document.documentEle
 function ypPropTakeReturn(){const back=ypPropReturn;ypPropReturn=null;return back;}
 /* A tap on the map itself, or on the bottom navigation, means the player has moved on: forget the remembered feed. */
 document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.closest&&t.closest('#map,nav'))ypPropReturn=null;},true);
-function ypPropGoBack(back){const lp=document.getElementById('yp-listings');if(window.__ypAllFromList&&window.__ypAllResults&&window.__ypAllResults.on&&document.documentElement.classList.contains('yp-home')){const y=window.__ypAllListScroll||0;ypAllShowList();const q=document.getElementById('yp-listings');if(q)q.scrollTop=y;return true;}if(!back)return false;ypShowFeed(back.section);const put=()=>{const f=document.getElementById('yp-feed');if(f)f.scrollTop=back.scroll;};put();requestAnimationFrame(put);setTimeout(put,300);return true;}
+function ypPropGoBack(back){if(typeof ypOverFeed!=='undefined'&&ypOverFeed&&document.documentElement.classList.contains('yp-home')){ypOverFeedClosed();return true;}const lp=document.getElementById('yp-listings');if(window.__ypAllFromList&&window.__ypAllResults&&window.__ypAllResults.on&&document.documentElement.classList.contains('yp-home')){const y=window.__ypAllListScroll||0;ypAllShowList();const q=document.getElementById('yp-listings');if(q)q.scrollTop=y;return true;}if(!back)return false;ypShowFeed(back.section);const put=()=>{const f=document.getElementById('yp-feed');if(f)f.scrollTop=back.scroll;};put();requestAnimationFrame(put);setTimeout(put,300);return true;}
 async function ypFindPropertyFeature(gid){gid=String(gid||'');if(!gid)return null;const parts=window.__ygParts;let f=parts&&parts.adopted&&(parts.adopted.features||[]).find(x=>x.properties&&x.properties.gameId===gid)||null;if(f)return f;if(ypMktFeatCache.has(gid)&&ypMktFeatCache.get(gid))return ypMktFeatCache.get(gid);if(ypPropFeatCache.has(gid))return ypPropFeatCache.get(gid);try{const shards=[gid.slice(4,6)];await Promise.all([ypCodeShard('localities'),ypLoadSuburbAreas(),...shards.filter(s=>/^[0-9a-f]{2}$/.test(s)).map(s=>ypCodeShard(s)),ypFeedManifest?Promise.resolve(ypFeedManifest):fetch('data/chunk-manifest.json').then(r=>r.ok?r.json():null).then(m=>{if(m)ypFeedManifest=m;}).catch(()=>null)]);const code=ypPublicCode(gid);const pref=YP_CODE_RE.test(code)?code.slice(0,3):'';const box=pref?ypSuburbBbox(pref):null;if(!box)return null;const pad=0.01;const ids=((ypFeedManifest&&ypFeedManifest.chunks)||[]).filter(c=>!(c.bbox[2]<box[0]-pad||c.bbox[0]>box[2]+pad||c.bbox[3]<box[1]-pad||c.bbox[1]>box[3]+pad)).map(c=>c.id);for(let i=0;i<ids.length;i+=6){const cols=await Promise.all(ids.slice(i,i+6).map(id=>ypFeedChunk(id).catch(()=>null)));for(const col of cols){f=((col&&col.features)||[]).find(x=>x&&x.properties&&String(x.properties.gameId||'')===gid)||null;if(f){if(window.ypUnits&&typeof window.ypUnits.decorate==='function'){const dec=window.ypUnits.decorate([f]);f=dec&&dec[0]||f;}ypPropFeatCache.set(gid,f);return f;}}}}catch(e){}return null;}
 const ypPropFeatCache=new Map();
 function ypFeaturePoint(f){try{const ring=f&&f.geometry&&ypOuterRings(f.geometry)[0];const pt=ring&&ypFootprintPoint(ring);if(pt&&Number.isFinite(+pt.lon)&&Number.isFinite(+pt.lat))return {lon:+pt.lon,lat:+pt.lat};}catch(e){}return null;}
 function ypOpenProperty(id,opts){opts=opts||{};const t=ypPropertyTarget(id);let pt=ypPropertyPoint(t,opts);if(!pt&&!t.gid)return false;const seq=++ypOpenPropertySeq;if(opts.requestContext)window.__ypPropRequestCtx=Object.assign({},opts.requestContext,{ids:[String(id||''),String(t.gid||''),String(t.id||''),String(t.rental&&t.rental.id||'')]});else window.__ypPropRequestCtx=null;if(!pt&&t.gid&&!t.buy){ypPropRememberFrom(seq);ypFindPropertyFeature(t.gid).then(f=>{if(seq!==ypOpenPropertySeq)return;const fp=ypFeaturePoint(f);ypOpenPropertyNow(id,opts,t,fp,seq,f);});return true;}
 return ypOpenPropertyNow(id,opts,t,pt,seq,null);}
-function ypOpenPropertyNow(id,opts,t,pt,seq,knownFeature){ypPropRememberFrom(seq);clearInterval(ypAppTimer);['yp-apply-review','yp-rent-detail','yp-sale-detail','yp-building','yp-history','yp-history-detail','yp-pending','yp-living','yp-rent-list','yp-away','yp-where'].forEach(k=>document.getElementById(k)?.remove());const ui=ypGameUI();if(ui&&ui.close)try{ui.close();}catch(e){}const taken=t.rental&&(t.rental.status==='active'||t.rental.status==='ended');const kind=opts.kind||(taken?'sale':t.rental?'rent':'sale');if(pt)window.__ypMapView={lon:pt.lon,lat:pt.lat,zoom:18};const suburb=(typeof ypOfficialSuburb==='function'&&ypOfficialSuburb(t.gid||t.id))||(t.rental&&typeof ypDisplaySuburb==='function'?ypDisplaySuburb(t.rental):'')||'';window.__ypLinkTarget={id:t.gid||t.id,kind,at:Date.now(),lon:pt?pt.lon:null,lat:pt?pt.lat:null,zoom:18,suburb};ypOpenListingMap(kind);
+function ypOpenPropertyNow(id,opts,t,pt,seq,knownFeature){if(!opts.viewOnMap&&opts.card!==false&&typeof ypFeedIsShowing==='function'&&ypFeedIsShowing()&&typeof ypOpenPropertyOverFeed==='function')return ypOpenPropertyOverFeed(id,opts,t,pt,seq,knownFeature);
+ ypPropRememberFrom(seq);clearInterval(ypAppTimer);['yp-apply-review','yp-rent-detail','yp-sale-detail','yp-building','yp-history','yp-history-detail','yp-pending','yp-living','yp-rent-list','yp-away','yp-where'].forEach(k=>document.getElementById(k)?.remove());const ui=ypGameUI();if(ui&&ui.close)try{ui.close();}catch(e){}const taken=t.rental&&(t.rental.status==='active'||t.rental.status==='ended');const kind=opts.kind||(taken?'sale':t.rental?'rent':'sale');if(pt)window.__ypMapView={lon:pt.lon,lat:pt.lat,zoom:18};const suburb=(typeof ypOfficialSuburb==='function'&&ypOfficialSuburb(t.gid||t.id))||(t.rental&&typeof ypDisplaySuburb==='function'?ypDisplaySuburb(t.rental):'')||'';window.__ypLinkTarget={id:t.gid||t.id,kind,at:Date.now(),lon:pt?pt.lon:null,lat:pt?pt.lat:null,zoom:18,suburb};ypOpenListingMap(kind);
  const has=()=>typeof ypMap!=='undefined'&&!!ypMap&&typeof ypMap.jumpTo==='function';const ready=()=>has()&&ypMap.loaded&&ypMap.loaded();const go=async(n)=>{if(seq!==ypOpenPropertySeq)return;/* wait for the map (up to 8 s for tiles, 30 s for it to exist), then go anyway so the card always opens */if(!ready()&&(n<32||(!has()&&n<120))){setTimeout(()=>go(n+1),250);return;}try{if(has()){ypMap.stop();if(pt)ypMap.jumpTo({center:[pt.lon,pt.lat],zoom:18});}}catch(e){}
   let f=knownFeature||(t.buy?ypBuyFeature(t.buy):await ypFindFeature(t.gid,pt&&pt.lon,pt&&pt.lat));if(!f&&!t.buy&&!t.rental&&t.gid){f=await ypFindPropertyFeature(t.gid);if(f&&!pt){const fp=ypFeaturePoint(f);if(fp){pt=fp;try{ypMap.jumpTo({center:[fp.lon,fp.lat],zoom:18});}catch(e){}window.__ypLinkTarget=Object.assign({},window.__ypLinkTarget||{},{lon:fp.lon,lat:fp.lat});}}}if(seq!==ypOpenPropertySeq)return;if(f&&typeof window.__ygSelect==='function'){const sel=f.properties&&f.properties.adopted?f:{...f,properties:{...f.properties,adopted:true}};window.__ygSelect(sel);[600,1500].forEach(ms=>setTimeout(()=>{if(seq===ypOpenPropertySeq)window.__ygSelect(sel);},ms));}
   if(opts.card===false)return;setTimeout(()=>{if(seq!==ypOpenPropertySeq)return;if(t.rental){const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===t.rental.id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(t.rental.id);else ypOpenRentalDetail(t.rental.id);}else if(t.buy)ypOpenSaleDetail(ypBuyFeature(t.buy));else if(f&&typeof window.__ygOpen==='function')window.__ygOpen(f);},500);};setTimeout(()=>go(0),150);return true;}
@@ -3116,3 +3117,69 @@ hook('ypOpenSaleDetail');hook('ypOpenRentalDetail');
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const panel=t.closest('#yp-sale-detail, #yp-rent-detail');if(!panel)return;const btn=t.closest('button');const isClose=!!t.closest('.yp-x')||t===panel||(!!btn&&/^back$/i.test((btn.textContent||'').trim()));if(isClose)setTimeout(()=>{if(!document.getElementById('yp-sale-detail')&&!document.getElementById('yp-rent-detail'))window.__ypPropRequestCtx=null;},0);},true);
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const link=t.closest('.yp-plink');if(!link)return;const box=link.closest('#yp-co-ownership [data-deal-id], #yp-share-rentals [data-deal-id], #yp-boarding [data-boarding-id]');if(!box)return;const id=link.dataset.ypCode;if(!id)return;let ctx=null;if(box.closest('#yp-co-ownership'))ctx={kind:'co',dealId:box.dataset.dealId};else if(box.closest('#yp-share-rentals'))ctx={kind:'share',dealId:box.dataset.dealId};else ctx={kind:'board',dealId:box.dataset.boardingId};e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();try{ypOpenProperty(id,{requestContext:ctx});}catch(err){}},true);
 })();
+
+/* ===== Property card over the feed (dates342): a Property ID link tapped while a feed is showing opens the property card straight over that feed, with a View On Map button. The feed stays where it is behind the card; closing the card leaves the player exactly where they were. ===== */
+let ypOverFeed=null;
+function ypFeedIsShowing(){const cl=document.documentElement.classList;const f=document.getElementById('yp-feed');return cl.contains('yp-home')&&!cl.contains('yp-map-on')&&!!f&&!f.hidden&&getComputedStyle(f).display!=='none';}
+function ypOpenPropertyOverFeed(id,opts,t,pt,seq,knownFeature){
+ const feed=document.getElementById('yp-feed');
+ ypOverFeed={id:String(id||''),gid:String(t.gid||t.id||''),opts:Object.assign({},opts,{requestContext:undefined}),reqCtx:window.__ypPropRequestCtx||null,seq,section:typeof ypFeedSectionName==='function'?ypFeedSectionName():'',scroll:feed?feed.scrollTop:0,winY:window.scrollY||0,pt:pt||null,t};
+ document.documentElement.classList.add('yp-over-feed');
+ clearInterval(ypAppTimer);
+ ['yp-apply-review','yp-rent-detail','yp-sale-detail','yp-building','yp-history','yp-history-detail','yp-pending','yp-living','yp-rent-list','yp-away','yp-where'].forEach(k=>document.getElementById(k)?.remove());
+ (async()=>{
+  let f=knownFeature||(t.buy?ypBuyFeature(t.buy):null);
+  if(!t.rental){
+   if(!f&&t.gid&&pt){try{f=await ypFindFeature(t.gid,pt.lon,pt.lat);}catch(e){}}
+   if(!f&&t.gid){try{f=await ypFindPropertyFeature(t.gid);}catch(e){}}
+  }
+  if(seq!==ypOpenPropertySeq||!ypOverFeed)return;
+  if(f&&!pt){pt=ypFeaturePoint(f);ypOverFeed.pt=pt;}
+  try{
+   if(t.rental){const mine=typeof ypActiveTenancy==='function'?ypActiveTenancy():null;if(mine&&mine.id===t.rental.id&&(mine.moveStep==='report'||mine.moveStep==='keys'))ypResumeRent(t.rental.id);else ypOpenRentalDetail(t.rental.id);}
+   else if(f)ypOpenSaleDetail(f);
+   else if(t.buy)ypOpenSaleDetail(ypBuyFeature(t.buy));
+  }catch(e){console.warn('property over feed',e);}
+  if(!document.getElementById('yp-sale-detail')&&!document.getElementById('yp-rent-detail')){ypOverFeedEnd();return;}
+  ypOverFeedDecorate();
+  const fd=document.getElementById('yp-feed');if(fd&&ypOverFeed&&fd.scrollTop!==ypOverFeed.scroll)fd.scrollTop=ypOverFeed.scroll;
+ })();
+ return true;}
+function ypOverFeedEnd(){ypOverFeed=null;document.documentElement.classList.remove('yp-over-feed');}
+function ypOverFeedDecorate(){
+ if(!ypOverFeed)return;
+ const panel=document.getElementById('yp-sale-detail')||document.getElementById('yp-rent-detail');if(!panel)return;
+ const card=panel.querySelector(':scope > .card');if(!card)return;
+ panel.classList.add('yp-over-feed-panel');
+ const foot=card.querySelector(':scope > .yp-step-foot')||card;
+ card.querySelectorAll('.yp-show-map').forEach(b=>{b.hidden=true;});
+ let btn=card.querySelector('#yp-view-on-map');
+ if(!btn){btn=document.createElement('button');btn.type='button';btn.id='yp-view-on-map';btn.className='hwx yp-view-on-map';btn.textContent='View On Map';btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();ypOverFeedViewOnMap();});}
+ const back=[...foot.querySelectorAll(':scope > button')].find(b=>/^back$/i.test((b.textContent||'').trim()));
+ if(btn.parentNode!==foot||(back&&btn.nextSibling!==back)){if(back)foot.insertBefore(btn,back);else foot.appendChild(btn);}
+}
+function ypOverFeedCardGone(){return !document.getElementById('yp-sale-detail')&&!document.getElementById('yp-rent-detail');}
+/* Closing the card (X, Back, backdrop): stay on the feed, same place. */
+function ypOverFeedClosed(){if(!ypOverFeed)return;const o=ypOverFeed;ypOverFeedEnd();window.__ypPropRequestCtx=null;
+ const put=()=>{const f=document.getElementById('yp-feed');if(f&&Math.abs(f.scrollTop-o.scroll)>1)f.scrollTop=o.scroll;};put();requestAnimationFrame(put);setTimeout(put,120);}
+document.addEventListener('click',e=>{if(!ypOverFeed)return;const t=e.target;if(!t||!t.closest)return;const panel=t.closest('#yp-sale-detail, #yp-rent-detail');if(!panel)return;if(t.closest('#yp-view-on-map'))return;
+ const btn=t.closest('button');const isClose=!!t.closest('.yp-x')||t===panel||(!!btn&&/^back$/i.test((btn.textContent||'').trim()));
+ if(isClose){setTimeout(()=>{if(ypOverFeedCardGone())ypOverFeedClosed();},0);return;}
+ /* Any other action on the card (Buy, Apply, etc.) moves on as before: go back to the usual map-based behaviour. */
+ setTimeout(()=>{if(!ypOverFeed)return;if(ypOverFeedCardGone()&&!document.documentElement.classList.contains('yp-home')){ypOverFeedEnd();}},0);
+},true);
+function ypOverFeedViewOnMap(){const o=ypOverFeed;if(!o)return;
+ ['yp-sale-detail','yp-rent-detail'].forEach(k=>document.getElementById(k)?.remove());
+ ypOverFeedEnd();
+ const opts=Object.assign({},o.opts,{viewOnMap:true});if(o.reqCtx)opts.requestContext={kind:o.reqCtx.kind,dealId:o.reqCtx.dealId};
+ if(o.pt&&!Number.isFinite(+opts.lon)){opts.lon=o.pt.lon;opts.lat=o.pt.lat;}
+ ypPropReturn={section:o.section,scroll:o.scroll,seq:0};
+ try{ypOpenProperty(o.id,opts);}catch(e){}
+ /* keep the remembered feed even though ypOpenPropertyNow resets it before checking */
+ ypPropReturn={section:o.section,scroll:o.scroll,seq:ypOpenPropertySeq};
+}
+(function(){function hook(name){const orig=window[name];if(typeof orig!=='function'||orig.__ypOverFeed)return;const w=function(){const r=orig.apply(this,arguments);if(ypOverFeed){try{ypOverFeedDecorate();}catch(e){}}return r;};w.__ypOverFeed=1;window[name]=w;try{if(name==='ypOpenSaleDetail')ypOpenSaleDetail=w;else ypOpenRentalDetail=w;}catch(e){}}
+hook('ypOpenSaleDetail');hook('ypOpenRentalDetail');})();
+/* If the over-feed card goes away some other way (an action button, a re-render), drop the over-feed state so later map cards stay normal. */
+(function(){let queued=false;const check=()=>{queued=false;if(!ypOverFeed)return;if(document.getElementById('yp-sale-detail')||document.getElementById('yp-rent-detail')){ypOverFeed.shown=true;return;}if(!ypOverFeed.shown)return;ypOverFeedEnd();};
+new MutationObserver(()=>{if(!ypOverFeed||queued)return;queued=true;setTimeout(check,60);}).observe(document.body,{childList:true});})();

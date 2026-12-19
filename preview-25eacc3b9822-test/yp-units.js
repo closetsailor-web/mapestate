@@ -305,16 +305,38 @@ function ypuOpenList(rec,gid,keep,kind){
   if(!V.on&&typeof ypPropRememberFrom==='function')ypPropRememberFrom(++ypOpenPropertySeq);
   if(kind)V.listKind=kind;else if(!keep)V.listKind='sale';
   Object.assign(V,{on:true,rec,gid,unit:null,mode:'list'});ypuShowFeed();}
-function ypuOpenUnit(u){if(!V.on&&typeof ypPropRememberFrom==='function')ypPropRememberFrom(++ypOpenPropertySeq);Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});ypuShowFeed();}
+function ypuOpenUnit(u,opts){opts=opts||{};if(!V.on&&!opts.viewOnMap&&typeof ypFeedIsShowing==='function'&&ypFeedIsShowing()){ypuOpenUnitOverFeed(u,opts);return;}if(!V.on&&typeof ypPropRememberFrom==='function')ypPropRememberFrom(++ypOpenPropertySeq);Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});ypuShowFeed();}
+
+/* Unit / apartment card over the feed: same idea as the house property card over the feed. */
+function ypuOpenUnitOverFeed(u,opts){ypuCss();const f=document.getElementById('yp-feed');
+  V.overFeed={id:String(u.id),scroll:f?f.scrollTop:0,section:typeof ypFeedSectionName==='function'?ypFeedSectionName():'sim',opts:Object.assign({},opts||{})};
+  if(typeof ypPropRememberFrom==='function')ypPropRememberFrom(++ypOpenPropertySeq);
+  document.documentElement.classList.add('yp-over-feed');
+  Object.assign(V,{on:true,rec:u.rec,gid:u.block,unit:u,mode:'unit'});ypuMount();}
+function ypuOverFeedButtons(sec){const foot=sec.querySelector('.yp-step-foot')||sec;if(foot.querySelector('#yp-unit-view-map'))return;const b=document.createElement('button');b.type='button';b.id='yp-unit-view-map';b.className='hwx yp-view-on-map';b.textContent='View On Map';
+  const close=[...foot.querySelectorAll(':scope > button')].find(x=>x.classList.contains('ub-close'));if(close)foot.insertBefore(b,close);else foot.appendChild(b);}
+async function ypuOverFeedViewOnMap(){const o=V.overFeed;if(!o)return;const u=V.unit;const rec=u.rec,gid=u.block;let pt=null;
+  try{const g=ypuBlockGeometry(rec,gid);const ring=g&&ypOuterRings(g)[0];pt=ring&&ypFootprintPoint(ring);}catch(e){}
+  if(!pt&&typeof ypFindPropertyFeature==='function'){try{const f=await ypFindPropertyFeature(gid);pt=f&&ypFeaturePoint(f);}catch(e){}}
+  if(V.overFeed!==o)return;
+  ypuClose();V.overFeed=null;document.documentElement.classList.remove('yp-over-feed');
+  ypuClose();
+  if(pt&&Number.isFinite(+pt.lon))window.__ypMapView={lon:+pt.lon,lat:+pt.lat,zoom:18};
+  V.rec=rec;V.gid=gid;
+  ypPropReturn={section:o.section,scroll:o.scroll,seq:typeof ypOpenPropertySeq==='number'?ypOpenPropertySeq:0};
+  ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();ypuOpenPopup(rec,gid);
+    if(pt&&Number.isFinite(+pt.lon)){const put=()=>{try{window.__ypMapView={lon:+pt.lon,lat:+pt.lat,zoom:18};if(typeof ypMap!=='undefined'&&ypMap){ypMap.jumpTo({center:[+pt.lon,+pt.lat],zoom:18});if(ypMap.resize)ypMap.resize();}}catch(e){}};put();[300,900,1800].forEach(ms=>setTimeout(put,ms));}});}
 function ypuShowFeed(){ypuCss();V.internal=true;try{if(typeof ypExclusive==='function')ypExclusive(null);}catch(e){}try{ypShowFeed(typeof ypFeedSectionName==='function'?ypFeedSectionName():'home');}finally{V.internal=false;}ypuMount();const f=document.getElementById('yp-feed');if(f)f.scrollTop=0;}
-function ypuClose(){V.on=false;document.getElementById('ub-b-card')?.remove();document.querySelectorAll('#yp-feed > [data-ub-hid]').forEach(s=>{s.style.display='';s.removeAttribute('data-ub-hid');});}
+function ypuClose(){V.on=false;document.getElementById('ub-b-card')?.remove();document.getElementById('yp-unit-over')?.remove();if(V.overFeed){V.overFeed=null;document.documentElement.classList.remove('yp-over-feed');}document.querySelectorAll('#yp-feed > [data-ub-hid]').forEach(s=>{s.style.display='';s.removeAttribute('data-ub-hid');});}
 function ypuSection(title,sum,body,list){return '<section class="yp-week-card yp-feed-sec yp-open ub'+(list?' ub-list':'')+'" id="ub-b-card" aria-label="'+ypuEsc(title)+'"><h2 class="yp-week-title yp-feed-head"><button type="button" class="yp-money-toggle ub-close" aria-label="Back To Map"><span class="yp-money-lab"><span class="yp-week-title">'+ypuEsc(title)+'</span></span><span class="yp-money-chev" aria-hidden="true">▴</span></button></h2><div class="yp-feed-sum">'+sum+'</div><div class="yp-money-body yp-feed-fold">'+body+'</div></section>';}
 function ypuMount(){
   if(!V.on)return;const feed=document.getElementById('yp-feed');if(!feed)return;
-  feed.querySelectorAll(':scope > *').forEach(s=>{if(s.id!=='ub-b-card'&&s.style.display!=='none'){s.style.display='none';s.setAttribute('data-ub-hid','1');}});
-  document.getElementById('ub-b-card')?.remove();
-  const t=document.createElement('div');t.innerHTML=V.mode==='unit'?ypuUnitHtml():ypuListHtml();const sec=t.firstElementChild;feed.insertBefore(sec,feed.firstChild);feed.hidden=false;
-  if(V.mode==='unit'){ypBuildingHeadOn(sec,V.unit);ypuCloseX(sec);}
+  const ov=!!V.overFeed&&V.mode==='unit';
+  if(!ov)feed.querySelectorAll(':scope > *').forEach(s=>{if(s.id!=='ub-b-card'&&s.style.display!=='none'){s.style.display='none';s.setAttribute('data-ub-hid','1');}});
+  document.getElementById('ub-b-card')?.remove();document.getElementById('yp-unit-over')?.remove();
+  const t=document.createElement('div');t.innerHTML=V.mode==='unit'?ypuUnitHtml():ypuListHtml();const sec=t.firstElementChild;
+  if(ov){const host=document.createElement('div');host.id='yp-unit-over';host.addEventListener('click',e=>{if(e.target===host){const x=sec.querySelector('.yp-x.ub-close');if(x)x.click();}});host.appendChild(sec);document.body.appendChild(host);}else{feed.insertBefore(sec,feed.firstChild);feed.hidden=false;}
+  if(V.mode==='unit'){ypBuildingHeadOn(sec,V.unit);ypuCloseX(sec);if(ov)ypuOverFeedButtons(sec);}
   if(V.mode==='list'){ypuCss();const p=ypBuildingPic(V.rec)||{name:'',src:''};const h=document.createElement('div');h.className='yp-bldg-head';h.dataset.pic=p.name;
     const img=document.createElement('img');img.src=p.src;img.alt='';img.decoding='async';img.width=800;img.height=450;h.appendChild(img);sec.insertBefore(h,sec.firstChild);ypuCloseX(sec);}
   ypuWire(sec);}
@@ -375,7 +397,8 @@ function ypuBackToMap(then){const rec=V.rec,gid=V.gid;ypuClose();const go=()=>{t
   try{const r=typeof ypUseMap==='function'?ypUseMap():null;if(r&&typeof r.then==='function')r.then(go,go);else go();}catch(e){go();}}
 function ypuWire(sec){
   sec.addEventListener('click',e=>{const t=e.target.closest('button,a,.ub-row');if(!t)return;
-    if(t.classList.contains('ub-close')){e.preventDefault();const back=typeof ypPropTakeReturn==='function'?ypPropTakeReturn():null;if(back){ypuClose();ypPropGoBack(back);return;}ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});return;}
+    if(t.id==='yp-unit-view-map'){e.preventDefault();ypuOverFeedViewOnMap();return;}
+    if(t.classList.contains('ub-close')){e.preventDefault();if(V.overFeed){const o=V.overFeed;ypuClose();V.overFeed=null;document.documentElement.classList.remove('yp-over-feed');if(typeof ypPropTakeReturn==='function')ypPropTakeReturn();const put=()=>{const f=document.getElementById('yp-feed');if(f&&Math.abs(f.scrollTop-o.scroll)>1)f.scrollTop=o.scroll;};put();requestAnimationFrame(put);setTimeout(put,120);return;}const back=typeof ypPropTakeReturn==='function'?ypPropTakeReturn():null;if(back){ypuClose();ypPropGoBack(back);return;}ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();try{window.__ygSelect&&window.__ygSelect(null);}catch(e){}});return;}
     if(t.classList.contains('ub-tolevel')){e.preventDefault();ypuOpenList(V.rec,V.gid,true);return;}
     if(t.dataset.blk){const r=YPU.blocks.get(t.dataset.blk);if(r)ypuOpenList(r,ypuFullGid(r,r.gid12===V.rec.gid12?V.gid:''),false,V.listKind||'sale');return;}
     if(t.dataset.u){const u=YPU.byId.get(t.dataset.u);if(u&&typeof ypSearchIdMisses==='function'&&ypSearchIdMisses(u.id))return;if(u){if(u.code==='L'&&ypuListRent()&&typeof ypOpenUnitRent==='function'){ypuClose();ypOpenUnitRent(u);}else ypuOpenUnit(u);}return;}
@@ -387,7 +410,7 @@ function ypuWire(sec){
   const render=ypRenderFeed;ypRenderFeed=function(){const r=render.apply(this,arguments);if(V.on&&!document.getElementById('ub-b-card'))ypuMount();return r;};
   const show=ypShowFeed;ypShowFeed=function(){if(!V.internal&&V.on)ypuClose();return show.apply(this,arguments);};
   if(typeof ypUseMap==='function'){const use=ypUseMap;ypUseMap=function(){if(V.on)ypuClose();return use.apply(this,arguments);};}
-  if(typeof ypOpenProperty==='function'){const open=ypOpenProperty;ypOpenProperty=function(id){const u=ypUnitOf(id);if(u){ypuOpenUnit(u);return true;}return open.apply(this,arguments);};}
+  if(typeof ypOpenProperty==='function'){const open=ypOpenProperty;ypOpenProperty=function(id,opts){const u=ypUnitOf(id);if(u){ypuOpenUnit(u,opts);return true;}return open.apply(this,arguments);};}
   if(typeof YP_FEED_TYPES==='object'&&YP_FEED_TYPES&&!YP_FEED_TYPES.commercial)YP_FEED_TYPES.commercial='Commercial';
 })();
 /* Map house/property card: drawn picture header in place of the old house photo. */
