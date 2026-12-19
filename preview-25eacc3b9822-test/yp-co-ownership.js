@@ -192,10 +192,12 @@ var CSS=''+
 '#yp-co-ownership .yp-co-note,#yp-co-sheet .yp-co-note{margin:4px 0 0;font:400 14px/1.45 Inter,system-ui,sans-serif;color:#3d4a63;overflow-wrap:anywhere}'+
 '#yp-co-ownership .yp-co-note b,#yp-co-sheet .yp-co-note b{color:#14213d;font-weight:700}'+
 '#yp-co-ownership .yp-co-row,#yp-co-sheet .yp-co-row{display:flex;align-items:center;justify-content:space-between;gap:10px}'+
-'#yp-co-ownership .yp-co-head-row .yp-co-prop{flex:1;min-width:0;white-space:nowrap}'+
-'#yp-co-ownership .yp-co-head-row .yp-co-pill{padding:5px 10px}'+
-'#yp-co-ownership .yp-co-head-row .yp-co-prop{font-size:12.5px}'+
-'#yp-sim-conn-coownership{display:block;margin-top:6px}'+
+'#yp-co-ownership .yp-co-head-row{flex-wrap:wrap;align-items:center;gap:6px 10px}'+
+'#yp-co-ownership .yp-co-head-row .yp-co-prop{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:13.5px}'+
+'#yp-co-ownership .yp-co-head-row .yp-co-pill{padding:5px 10px;margin-left:auto}'+
+'#yp-sim-prop-coownership{display:block}'+
+'#yp-sim-prop-coownership:empty{display:none}'+
+'#yp-sim-prop-coownership #yp-co-ownership{display:block;margin-top:4px}'+
 '#yp-co-ownership .yp-co-sections{display:block}'+
 '#yp-co-ownership .yp-co-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 0;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#14213d}'+
 '#yp-co-ownership .yp-co-kv span{color:#3d4a63}'+
@@ -766,7 +768,7 @@ function buildFeedCard(){
   var g=classifyDeals(S.deals);
   if(!g.signoff.length&&!g.active.length&&!g.owned.length&&!S.msg)return null;
 
-  /* Rendered inside the Sim Connections card (#yp-sim-conn-coownership): no white card shell or title of its own. */
+  /* Rendered inside the Sim Property card (#yp-sim-prop-coownership): no white card shell or title of its own. */
   var card=mk('div','yp-co-sections');
   card.id='yp-co-ownership';
 
@@ -917,18 +919,22 @@ function buildFeedCard(){
 /* Multiplayer cards live on the Simulation tab (next to Offers And History), never on Home. */
 function isSimFeed(feed){return !!feed&&feed.dataset.section==='sim';}
 
-/* Slot inside the Sim Connections card on the Simulation tab. Created here if yp-connections.js has not added it. */
-function simConnSlot(){
-  var conn=document.getElementById('yp-connections');
-  if(!conn)return null;
-  var slot=document.getElementById('yp-sim-conn-coownership');
-  if(slot&&conn.contains(slot))return slot;
+/* Slot inside the Sim Property card on the Simulation tab, in its collapsible body, right after the properties I own (above Where You Live). */
+function simPropSlot(){
+  var card=document.getElementById('yp-sim-property');
+  if(!card)return null;
+  var body=document.getElementById('yp-feed-body-your-property');
+  if(!body||!card.contains(body))body=card.querySelector(':scope > .yp-money-body')||card;
+  var stray=document.getElementById('yp-sim-conn-coownership');
+  if(stray)stray.remove();
+  var slot=document.getElementById('yp-sim-prop-coownership');
+  if(slot&&slot.parentNode===body)return slot;
   if(slot)slot.remove();
   slot=document.createElement('div');
-  slot.id='yp-sim-conn-coownership';
-  var body=conn.querySelector('.yp-conn-body');
-  if(body&&body.parentNode)body.parentNode.insertBefore(slot,body.nextSibling);
-  else conn.appendChild(slot);
+  slot.id='yp-sim-prop-coownership';
+  var owned=document.getElementById('yp-sim-owned-sheet');
+  if(owned&&owned.parentNode===body)body.insertBefore(slot,owned.nextSibling);
+  else body.appendChild(slot);
   return slot;
 }
 
@@ -936,7 +942,7 @@ function renderFeedCard(){
   var feed=document.getElementById('yp-feed');
   var old=document.getElementById('yp-co-ownership');
   if(!feed||!isSimFeed(feed)){if(old)old.remove();return;}
-  var slot=simConnSlot();
+  var slot=simPropSlot();
   if(!slot){if(old)old.remove();return;}
   var card=buildFeedCard();
   if(!card){if(old)old.remove();return;}
@@ -950,7 +956,7 @@ function watchFeed(){
   var feed=document.getElementById('yp-feed');
   if(!feed)return;
   if(!isSimFeed(feed)){var old=document.getElementById('yp-co-ownership');if(old)old.remove();return;}
-  if(signedIn()&&!S.loaded)load(false);
+  if(signedIn()&&(!S.loaded||Date.now()-(S.lastLoad||0)>15000))load(false);
   else renderFeedCard();
 }
 
@@ -958,8 +964,10 @@ var mo=new MutationObserver(function(){
   var feed=document.getElementById('yp-feed');
   if(!feed)return;
   var co=document.getElementById('yp-co-ownership');
-  var slot=document.getElementById('yp-sim-conn-coownership');
-  if(!co||!slot||co.parentNode!==slot)watchFeed();
+  var slot=document.getElementById('yp-sim-prop-coownership');
+  var prop=document.getElementById('yp-sim-property');
+  if(prop&&(!slot||!prop.contains(slot)||(co&&co.parentNode!==slot)))watchFeed();
+  else if(!prop&&co)watchFeed();
 });
 function init(){
   try{mo.observe(document.body,{childList:true,subtree:true});}catch(e){}
@@ -998,7 +1006,17 @@ window.ypCoOwnershipPreview={
     renderFeedCard();
   }
 };
-/* ---------- Request-review property card (opened from a Property ID link in Sim Connections) ---------- */
+/* Refresh hooks: notifications push freshly fetched deals straight in, and notification taps force a reload. */
+window.ypCoOwnership={
+  reload:function(){return load(true);},
+  syncFromNotify:function(rows){
+    if(!Array.isArray(rows)||PREVIEW)return;
+    S.deals=rows;S.loaded=true;S.error='';S.lastLoad=Date.now();
+    try{applySettledDeals(S.deals);}catch(e){}
+    renderFeedCard();
+  }
+};
+/* ---------- Request-review property card (opened from a Property ID link in Sim Property) ---------- */
 window.ypCoOwnershipRequestInfo=function(dealId){
   var d=(S.deals||[]).filter(function(x){return x&&String(x.id)===String(dealId);})[0];
   if(!d)return null;

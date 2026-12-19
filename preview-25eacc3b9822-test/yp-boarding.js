@@ -547,7 +547,7 @@ function watch(){
   installMoneyHooks();
   var feed=document.getElementById('yp-feed');
   if(feed&&isSimFeed(feed)){
-    if(signedIn()&&!S.loaded)load(false);
+    if(signedIn()&&(!S.loaded||Date.now()-(S.lastLoad||0)>15000))load(false);
     else renderFeedCard();
   }else{
     var stray=document.getElementById('yp-boarding');if(stray)stray.remove();
@@ -571,6 +571,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* ---------- non-mutating test/screenshot preview hook ---------- */
 window.ypBoardingNotifySource=function(){return {preview:!!PREVIEW,rows:S.rows,loaded:!!S.loaded};};
+/* Refresh hooks for notifications (fresh rows pushed in, or force reload on tap). */
+window.ypBoarding={
+  reload:function(){return load(true);},
+  syncFromNotify:function(rows){
+    if(!Array.isArray(rows)||PREVIEW)return;
+    S.rows=rows;S.loaded=true;S.lastLoad=Date.now();
+    try{syncSaves(S.rows);}catch(e){}
+    renderFeedCard();
+  }
+};
 window.ypBoardingPreview={
   setRows:function(rows,opts){
     opts=opts||{};

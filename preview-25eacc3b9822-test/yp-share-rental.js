@@ -623,7 +623,7 @@ function renderFeedCard(){
 function watchFeed(){
   var feed=document.getElementById('yp-feed');
   if(feed&&isSimFeed(feed)){
-    if(signedIn()&&!S.loaded)load(false);
+    if(signedIn()&&(!S.loaded||Date.now()-(S.lastLoad||0)>15000))load(false);
     else renderFeedCard();
   }else{
     var stray=document.getElementById('yp-share-rentals');if(stray)stray.remove();
@@ -652,6 +652,16 @@ else init();
 
 /* ---------- non-mutating test/screenshot preview hook ---------- */
 window.ypShareRentalNotifySource=function(){return {preview:!!PREVIEW,deals:S.deals,loaded:!!S.loaded};};
+/* Refresh hooks for notifications (fresh rows pushed in, or force reload on tap). */
+window.ypShareRental={
+  reload:function(){return load(true);},
+  syncFromNotify:function(rows){
+    if(!Array.isArray(rows)||PREVIEW)return;
+    S.deals=rows;S.loaded=true;S.lastLoad=Date.now();
+    try{applyActiveDeals(S.deals);}catch(e){}
+    renderFeedCard();
+  }
+};
 window.ypShareRentalPreview={
   setDeals:function(deals,opts){
     opts=opts||{};

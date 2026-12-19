@@ -2811,7 +2811,7 @@ function mpItemsFrom(conn,share,co,board,uid){
     if(!mine||mine.decision!=='pending')return;
     const who=pr.proposed_by_name||'A co-owner';
     const where=d.property_title||'a property';
-    out.push({key:'co:'+d.id+':'+pr.id,type:'mpCoOwnership',who,title:'Co-ownership Sign-Off',msg:who+' needs your sign-off on a co-ownership offer for '+where+'.',bell:'A co-ownership offer for '+where+' needs your sign-off'+(pr.proposed_by_name?' (proposed by '+pr.proposed_by_name+')':'')+'. Open Sim Connections to approve or decline.'});
+    out.push({key:'co:'+d.id+':'+pr.id,type:'mpCoOwnership',who,title:'Co-ownership Sign-Off',msg:who+' needs your sign-off on a co-ownership offer for '+where+'.',bell:'A co-ownership offer for '+where+' needs your sign-off'+(pr.proposed_by_name?' (proposed by '+pr.proposed_by_name+')':'')+'. Open Sim Property to approve or decline.'});
   });
   (board||[]).forEach(r=>{
     if(!r||r.status!=='pending'||r.my_role!=='boarder')return;
@@ -3020,13 +3020,65 @@ function mpShowNext(){
     if(e.target.closest('.yp-mp-x')){e.stopPropagation();mpHidePop(mpShowNext);return;}
     mpQueue=[];
     mpHidePop();
-    mpOpenSimConnections();
+    mpOpenForNotif(it);
   });
   mpPopTimer=setTimeout(()=>mpHidePop(mpShowNext),MP_POP_MS);
 }
 
+/* ----- which feed card a multiplayer notification belongs to ----- */
+const MP_MODS={conn:function(){return window.ypConnections;},share:function(){return window.ypShareRental;},co:function(){return window.ypCoOwnership;},board:function(){return window.ypBoarding;}};
+function mpSyncModules(res){
+  ['conn','share','co','board'].forEach((k,i)=>{
+    const rows=res[i];if(!Array.isArray(rows))return;
+    const m=MP_MODS[k]();
+    if(m&&typeof m.syncFromNotify==='function')m.syncFromNotify(rows);
+  });
+}
+function mpReload(kinds){kinds.forEach(k=>{try{const m=MP_MODS[k]();if(m&&typeof m.reload==='function')m.reload();}catch(e){}});}
+function mpIsCoNotif(x){
+  if(!x)return false;
+  const key=String(x.mp||x.key||'');
+  return x.type==='mpCoOwnership'||x.type==='mpCoUpdate'||key.indexOf('co:')===0||key.indexOf('resp:co:')===0;
+}
+function mpExpandSection(cardId){
+  const card=document.getElementById(cardId);if(!card)return false;
+  const btn=card.querySelector(':scope > .yp-feed-head .yp-money-toggle, .yp-money-toggle');
+  if(btn&&btn.getAttribute('aria-expanded')!=='true')btn.click();
+  return true;
+}
+/* Co-ownership -> Simulation tab, Sim Property (expanded), scrolled to the co-ownership box.
+   Everything else -> Simulation tab, Sim Connections (expanded). */
+function mpOpenForNotif(x){if(mpIsCoNotif(x))mpOpenSimProperty();else mpOpenSimConnections();}
+function mpOpenSimProperty(){
+  try{if(typeof UI==='object'&&UI&&UI.el&&UI.el.classList.contains('open')&&typeof UI.close==='function')UI.close();}catch(e){}
+  try{['yp-property-menu','yp-section-menu'].forEach(id=>{const m=document.getElementById(id);if(m)m.remove();});}catch(e){}
+  try{
+    if(typeof ypShowFeed==='function')ypShowFeed('sim');
+    else{const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||x.textContent.trim())==='Simulation');if(b)b.click();}
+  }catch(e){}
+  mpReload(['co']);
+  let tries=0,expanded=false,scrolled=0;
+  const go=()=>{
+    tries++;
+    const feed=document.getElementById('yp-feed');
+    const card=document.getElementById('yp-sim-property');
+    if(feed&&card&&feed.dataset.section==='sim'&&feed.contains(card)){
+      if(!expanded){expanded=true;try{mpExpandSection('yp-sim-property');}catch(e){}}
+      const target=document.getElementById('yp-co-ownership')||card;
+      if(target===card||scrolled<2){
+        try{const top=target.getBoundingClientRect().top-feed.getBoundingClientRect().top+feed.scrollTop-8;feed.scrollTo({top:Math.max(0,top),behavior:'smooth'});}catch(e){try{target.scrollIntoView();}catch(e2){}}
+        if(target!==card)scrolled++;
+      }
+      if(scrolled>=2&&tries>8)return;
+    }
+    if(tries<30)setTimeout(go,200);
+  };
+  setTimeout(go,150);
+}
+
 /* ----- jump to Simulation tab -> Sim Connections ----- */
 function mpOpenSimConnections(){
+  mpReload(['conn','share','board']);
   try{if(typeof UI==='object'&&UI&&UI.el&&UI.el.classList.contains('open')&&typeof UI.close==='function')UI.close();}catch(e){}
   try{['yp-property-menu','yp-section-menu'].forEach(id=>{const m=document.getElementById(id);if(m)m.remove();});}catch(e){}
   try{
@@ -3039,6 +3091,7 @@ function mpOpenSimConnections(){
     const feed=document.getElementById('yp-feed');
     const card=document.getElementById('yp-connections');
     if(feed&&card&&feed.dataset.section==='sim'&&feed.contains(card)){
+      if(tries===1||!card.classList.contains('yp-open')){try{mpExpandSection('yp-connections');}catch(e){}}
       try{const top=card.getBoundingClientRect().top-feed.getBoundingClientRect().top+feed.scrollTop-8;feed.scrollTo({top:Math.max(0,top),behavior:'smooth'});}catch(e){try{card.scrollIntoView();}catch(e2){}}
       if(tries>6)return;
     }
@@ -3054,7 +3107,7 @@ function mpHookBellOpen(){
       const orig=openNotif;
       const wrapped=function(i){
         const n=(typeof G!=='undefined'&&G&&G.notifs)?G.notifs[i]:null;
-        if(n&&n.mp){n.read=true;try{save();}catch(e){}try{badge();}catch(e){}mpOpenSimConnections();return;}
+        if(n&&n.mp){n.read=true;try{save();}catch(e){}try{badge();}catch(e){}mpOpenForNotif(n);return;}
         return orig.apply(this,arguments);
       };
       wrapped.__ypMp=1;openNotif=wrapped;
@@ -3079,6 +3132,8 @@ function mpCheck(force){
     if(mpUid()!==uid)return;
     const kinds=['conn','share','co','board'];
     const ok=res.map(v=>v!==null);
+    /* push freshly fetched rows straight into the feed modules so new requests show without a reload */
+    try{mpSyncModules(res);}catch(e){}
     if(!ok.some(Boolean))return;
     const items=mpItemsFrom(res[0],res[1],res[2],res[3],uid);
     /* keep earlier pending items for a source that failed this time */
@@ -3132,9 +3187,23 @@ function mpCheck(force){
 }
 function mpSoon(ms){clearTimeout(mpTimer);mpTimer=setTimeout(()=>{mpCheck(false);},ms==null?400:ms);}
 
-window.ypMpNotify={check:function(){return mpCheck(true);},open:mpOpenSimConnections,pending:function(){const u=mpUid();return u?Object.keys(mpPending[u]||{}):[];}};
+window.ypMpNotify={check:function(){return mpCheck(true);},open:mpOpenSimConnections,openProperty:mpOpenSimProperty,pending:function(){const u=mpUid();return u?Object.keys(mpPending[u]||{}):[];}};
 /* test-only preview hook: never writes to the server */
 window.ypMpNotifyPreview=function(data){mpMock=data||null;if(!mpMock){mpQueue=[];mpHidePop();}return mpCheck(true);};
+
+/* A Property ID link (e.g. ALG-0006) inside a multiplayer notification row would try to open the property on the map.
+   Tapping it should do the same as tapping the row: jump to Sim Property (co-ownership) or Sim Connections. */
+document.addEventListener('click',e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  const link=t.closest('.yp-plink,.yp-notif-pid');if(!link)return;
+  const row=link.closest('#sheet .nt');if(!row)return;
+  const m=String(row.getAttribute('onclick')||'').match(/openNotif\((\d+)\)/);if(!m)return;
+  let n=null;try{n=G.notifs[+m[1]];}catch(err){}
+  if(!n||!n.mp)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  n.read=true;try{save();}catch(err){}try{badge();}catch(err){}
+  mpOpenForNotif(n);
+},true);
 
 function mpStart(){
   mpRegisterTypes();mpHookBellOpen();

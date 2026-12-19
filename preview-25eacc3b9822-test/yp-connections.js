@@ -94,9 +94,10 @@ function sub(t){var h=document.createElement('h3');h.className='yp-conn-sub yp-o
 function list(){var d=document.createElement('div');d.className='yp-conn-list';return d;}
 function p(cls,html){var e=document.createElement('p');e.className=cls;e.innerHTML=html;return e;}
 
-/* Slots for co-ownership, share rentals and boarding, shown inside this one Sim Connections card. Existing slot nodes are moved (not rebuilt) so their content survives a redraw. */
+/* Slots for share rentals and boarding, shown inside this one Sim Connections card (co-ownership lives in Sim Property). Existing slot nodes are moved (not rebuilt) so their content survives a redraw. */
 function addSimConnSlots(body){
-  ['yp-sim-conn-coownership','yp-sim-conn-share-rentals','yp-sim-conn-boarding'].forEach(function(id){
+  var stray=document.getElementById('yp-sim-conn-coownership');if(stray&&!stray.querySelector('#yp-co-ownership'))stray.remove();
+  ['yp-sim-conn-share-rentals','yp-sim-conn-boarding'].forEach(function(id){
     var slot=document.getElementById(id);
     if(!slot){slot=document.createElement('div');slot.id=id;}
     body.appendChild(slot);
@@ -195,7 +196,7 @@ function mount(){
   var u=user(),uid=PREVIEW?'preview':(u&&u.id)||null;
   if(uid!==S.uid){S.uid=uid;S.rows=null;S.loaded=false;S.results=null;S.searched=false;S.query='';S.msg='';S.confirmRemove=null;}
   if(have&&have.parentNode===feed&&have.dataset.uid===String(uid)){
-    if(signedIn()&&S.loaded&&Date.now()-S.lastLoad>30000&&document.visibilityState==='visible'){load(true).then(function(){renderAll();});}
+    if(signedIn()&&(!S.loaded||Date.now()-(S.lastLoad||0)>15000)&&document.visibilityState==='visible'){load(false).then(function(){renderAll();});}
     return;
   }
   if(have)have.remove();
@@ -285,7 +286,7 @@ window.ypOpenConnectionPicker=function(opts){
 window.ypConnectionsPreview=function(state){PREVIEW=state||null;S.rows=null;S.loaded=false;S.uid=null;S.results=null;S.searched=false;S.query='';S.msg='';var c=document.getElementById('yp-connections');if(c)c.remove();mount();};
 
 window.ypConnectionsNotifySource=function(){return {preview:!!PREVIEW,rows:S.rows,loaded:!!S.loaded,error:S.error||''};};
-window.ypConnections={reload:function(){return load(true).then(function(r){renderAll();return r;});},list:function(){return load(false);},mount:mount};
+window.ypConnections={syncFromNotify:function(rows){if(!Array.isArray(rows)||PREVIEW)return;S.rows=rows;S.loaded=true;S.error='';S.lastLoad=Date.now();renderAll();notifyPickers();},reload:function(){return load(true).then(function(r){renderAll();return r;});},list:function(){return load(false);},mount:mount};
 
 function start(){addCss();mount();setInterval(function(){try{mount();}catch(e){}},1000);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&signedIn()){load(true).then(function(){renderAll();notifyPickers();});}});
