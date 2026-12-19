@@ -912,6 +912,8 @@ button.yp-b-row.yp-b-sel {
   font-weight:400!important; color:#14213d;
 }
 .yp-cal-day.is-out { color:#8a96a8; }
+.yp-cal-day.is-past, .yp-cal-day:disabled { color:#c3cad6; cursor:default; }
+.yp-cal-nav:disabled { opacity:.3; cursor:default; }
 .yp-cal-day.is-today { border-color:#f47b20; }
 .yp-cal-day.is-sel { background:#0a3a8c!important; border-color:#0a3a8c; color:#fff; font-weight:600!important; }
 .yp-cal-day.is-today.is-sel { border-color:#f47b20; }
@@ -1381,6 +1383,34 @@ function bFmtShortDate(iso){
 function bIsoYmd(y, m, day){
   return y + '-' + String(m + 1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
 }
+function bNextPaymentFrom(iso, freq){
+  /* A Next Payment that is already before today moves on by its repeat until it is today or later. */
+  const d = bParseIso(iso);
+  const today = bToday();
+  if(!d || !bParseIso(today) || iso >= today) return iso || '';
+  const f = String(freq || 'week').toLowerCase();
+  const dayStep = (f === 'week' || f === 'weekly') ? 7 : ((f === 'fortnight' || f === 'fortnightly') ? 14 : 0);
+  const monthStep = (f === 'month' || f === 'monthly') ? 1 : (f === 'quarter' ? 3 : (f === 'sixmonths' ? 6 : ((f === 'year' || f === 'yearly' || f === 'annual') ? 12 : 0)));
+  const anchorDay = d.getDate();
+  let n = 0;
+  let cur = iso;
+  while(cur < today && n < 5000){
+    n += 1;
+    if(dayStep){
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + dayStep * n, 12);
+      cur = bIsoYmd(x.getFullYear(), x.getMonth(), x.getDate());
+    }else if(monthStep){
+      const total = d.getMonth() + monthStep * n;
+      const y = d.getFullYear() + Math.floor(total / 12);
+      const m = ((total % 12) + 12) % 12;
+      const last = new Date(y, m + 1, 0).getDate();
+      cur = bIsoYmd(y, m, Math.min(anchorDay, last));
+    }else{
+      return today;
+    }
+  }
+  return cur;
+}
 function ypCloseDateCal(doc){
   doc = doc || document;
   const el = doc.getElementById('yp-cal-scrim');
@@ -1404,6 +1434,7 @@ function ypBindDateField(opts){
       ypOpenDateCal({
         host: host,
         value: dateIn && dateIn.value,
+        minToday: !!opts.minToday,
         onPick: iso=>{
           if(dateIn) dateIn.value = iso || '';
           paint();
@@ -1420,11 +1451,14 @@ function ypOpenDateCal(opts){
   if(!host) return;
   const doc = host.ownerDocument || document;
   ypCloseDateCal(doc);
-  const parsed = bParseIso(opts.value);
-  let viewY = (parsed || bParseIso(bToday()) || new Date()).getFullYear();
-  let viewM = (parsed || bParseIso(bToday()) || new Date()).getMonth();
-  const selected = parsed ? opts.value : '';
   const todayIso = bToday();
+  const minToday = !!opts.minToday;
+  const parsed = bParseIso(opts.value);
+  const viewFrom = (minToday && parsed && opts.value < todayIso) ? bParseIso(todayIso) : (parsed || bParseIso(todayIso) || new Date());
+  let viewY = viewFrom.getFullYear();
+  let viewM = viewFrom.getMonth();
+  const selected = parsed && !(minToday && opts.value < todayIso) ? opts.value : '';
+  const todayDate = bParseIso(todayIso);
   const scrim = doc.createElement('div');
   scrim.id = 'yp-cal-scrim';
   scrim.className = 'yp-cal-scrim';
@@ -1455,11 +1489,13 @@ function ypOpenDateCal(opts){
       if(out) cls.push('is-out');
       if(iso === todayIso) cls.push('is-today');
       if(iso === selected) cls.push('is-sel');
-      cells += '<button type="button" class="'+cls.join(' ')+'" data-iso="'+iso+'" aria-label="'+bFmtShortDate(iso)+'"'+(iso===selected?' aria-current="date"':'')+'>'+day+'</button>';
+      const past = minToday && iso < todayIso;
+      if(past) cls.push('is-past');
+      cells += '<button type="button" class="'+cls.join(' ')+'" data-iso="'+iso+'" aria-label="'+bFmtShortDate(iso)+'"'+(iso===selected?' aria-current="date"':'')+(past?' disabled aria-disabled="true"':'')+'>'+day+'</button>';
     }
     cal.innerHTML =
       '<div class="yp-cal-head">'+
-        '<button type="button" class="yp-cal-nav" data-dir="-1" aria-label="Previous Month">'+CHEV_L+'</button>'+
+        '<button type="button" class="yp-cal-nav" data-dir="-1" aria-label="Previous Month"'+(minToday && todayDate && (viewY < todayDate.getFullYear() || (viewY === todayDate.getFullYear() && viewM <= todayDate.getMonth())) ? ' disabled aria-disabled="true"' : '')+'>'+CHEV_L+'</button>'+
         '<h3 class="yp-cal-title">'+B_MONTHS_FULL[viewM]+' '+viewY+'</h3>'+
         '<button type="button" class="yp-cal-nav" data-dir="1" aria-label="Next Month">'+CHEV_R+'</button>'+
       '</div>'+
@@ -1473,6 +1509,7 @@ function ypOpenDateCal(opts){
   cal.addEventListener('click', e=>{
     const nav = e.target.closest('.yp-cal-nav');
     if(nav){
+      if(nav.disabled) return;
       const dir = +nav.getAttribute('data-dir') || 0;
       viewM += dir;
       if(viewM < 0){ viewM = 11; viewY -= 1; }
@@ -1481,7 +1518,7 @@ function ypOpenDateCal(opts){
       return;
     }
     const day = e.target.closest('.yp-cal-day');
-    if(day){ pick(day.getAttribute('data-iso') || ''); return; }
+    if(day){ if(day.disabled || (minToday && (day.getAttribute('data-iso') || '') < todayIso)) return; pick(day.getAttribute('data-iso') || ''); return; }
     if(e.target.closest('.yp-cal-clear')) pick('');
   });
   const onKey = e=>{
@@ -1788,7 +1825,7 @@ function openEditSheet(gid, iid, inline){
       <div class="yp-b-field"><label for="yp-b-amt">Amount</label>
         <div class="yp-b-money"><span class="cur">$</span><input id="yp-b-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(startAmt)}"></div></div>
       <div class="yp-b-field"><label for="yp-b-date-btn">Next Payment</label>
-        <div class="yp-bill-date-wrap yp-b-date"><input type="hidden" id="yp-b-date" value="${esc(bill && bParseIso(bill.dueDate) ? bill.dueDate : '')}"><button type="button" class="yp-b-date-btn" id="yp-b-date-btn" aria-haspopup="dialog" aria-label="Next Payment"><span class="yp-b-date-txt">Not Set</span></button></div></div>
+        <div class="yp-bill-date-wrap yp-b-date"><input type="hidden" id="yp-b-date" value="${esc(bill && bParseIso(bill.dueDate) ? bNextPaymentFrom(bill.dueDate, repeat) : '')}"><button type="button" class="yp-b-date-btn" id="yp-b-date-btn" aria-haspopup="dialog" aria-label="Next Payment"><span class="yp-b-date-txt">Not Set</span></button></div></div>
     </div>
     <div class="yp-b-field yp-b-rep-field"><label id="yp-b-rep-lab" for="yp-b-rep">Repeat</label>
       <button type="button" class="yp-bill-freq-select" id="yp-b-rep" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="yp-b-rep-lab" aria-controls="yp-b-rep-list">${esc(B_PERIOD_LABEL[repeat])}</button>
@@ -1814,7 +1851,7 @@ function openEditSheet(gid, iid, inline){
   const sw = sh.querySelector('#yp-b-remind');
   const leadsEl = sh.querySelector('#yp-b-leads');
   const dateBtn = sh.querySelector('#yp-b-date-btn');
-  const syncDate = ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, host: inline ? document.body : (bEl('sheet') || document.body) });
+  const syncDate = ypBindDateField({ dateIn, dateWrap, dateBtn, errEl, minToday: true, host: inline ? document.body : (bEl('sheet') || document.body) });
   amtIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   if(nameIn) nameIn.addEventListener('input', ()=>{ errEl.textContent = ''; });
   const repIn = sh.querySelector('#yp-b-rep');
@@ -1875,6 +1912,7 @@ function openEditSheet(gid, iid, inline){
     if(r.e){ errEl.textContent = r.e; amtIn.focus(); return; }
     if(toWeekNum(r.v, repeat) * 52 > 1e6){ errEl.textContent = "That's over $1 million a year. Check the number."; amtIn.focus(); return; }
     const dueDate = bParseIso(dateIn.value) ? dateIn.value : '';
+    if(dueDate && dueDate < bToday()){ errEl.textContent = 'Next Payment can’t be before today.'; (dateBtn||dateIn).focus(); return; }
     if(remind && !dueDate){ errEl.textContent = 'Set a due date to get a reminder.'; (dateBtn||dateIn).focus(); return; }
     const leadKeys = Object.keys(leads).filter(k=>leadSet.indexOf(k) >= 0);
     if(remind && !leadKeys.length){ errEl.textContent = 'Pick at least one time to be reminded.'; return; }
@@ -2624,6 +2662,7 @@ window.ypBudgetInjectCss = ypBudgetInjectCss; /* dates158: the onboarding income
 window.ypOpenDateCal = ypOpenDateCal;
 window.ypCloseDateCal = ypCloseDateCal;
 window.ypBindDateField = ypBindDateField;
+window.bNextPaymentFrom = bNextPaymentFrom;
 window.ypFmtShortDate = bFmtShortDate;
 window.expRender = renderBudgetList;
 window.expSave = expSave;

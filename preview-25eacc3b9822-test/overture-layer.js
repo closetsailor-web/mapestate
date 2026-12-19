@@ -63,7 +63,7 @@
       {id: 'ypb-selected-halo', type: 'line', source: 'ypb-selected', paint: {'line-color': '#ffffff', 'line-width': 0, 'line-opacity': 0}},
       {id: 'ypb-selected-line', type: 'line', source: 'ypb-selected', paint: {'line-color': '#0b2545', 'line-width': 3}}
     ];
-    if (m.getSource('ypb-boundary')) layers.push({id: 'ypb-boundary', type: 'line', source: 'ypb-boundary', paint: {'line-color': '#0b2545', 'line-width': 1.5}});
+    if (m.getSource('ypb-boundary')) layers.push({id: 'ypb-boundary', type: 'line', source: 'ypb-boundary', paint: {'line-color': '#0b2545', 'line-width': 1, 'line-opacity': 0.16}});
     for (const layer of layers) {
       if (!m.getLayer(layer.id)) {
         const before = m.getLayer('yp-council-label') ? 'yp-council-label' : (m.getLayer('yp-suburb-label') ? 'yp-suburb-label' : undefined);

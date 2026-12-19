@@ -1829,13 +1829,29 @@ function ypBillsDateField(labText,value,id,onChange){
   ph.textContent='Not Set';
   const date=document.createElement('input');
   date.type='date';
-  date.value=ypBillParseDate(value)?value:'';
+  /* Next Due Date asks for the next payment, so dates before today can't be chosen. */
+  const nextDue=labText==='Next Due Date';
+  const todayIso=ypBrisbaneYmd(Date.now());
+  if(nextDue)date.min=todayIso;
+  let shown=ypBillParseDate(value)?value:'';
+  if(nextDue&&shown&&shown<todayIso&&typeof bNextPaymentFrom==='function')shown=bNextPaymentFrom(shown,arguments[4]||'month');
+  date.value=shown;
   if(id){lab.setAttribute('for',id);date.id=id;}
   date.setAttribute('aria-label',labText);
   const sync=()=>wrap.classList.toggle('yp-bill-date-empty',!ypBillParseDate(date.value));
   sync();
   date.addEventListener('input',sync);
-  date.addEventListener('change',()=>{sync();if(onChange)onChange(date.value);});
+  date.addEventListener('change',()=>{
+    if(nextDue&&ypBillParseDate(date.value)&&date.value<ypBrisbaneYmd(Date.now())){
+      date.value=shown>=ypBrisbaneYmd(Date.now())?shown:'';
+      sync();
+      date.setCustomValidity('Next Due Date can’t be before today.');
+      date.reportValidity();
+      return;
+    }
+    date.setCustomValidity('');
+    sync();if(onChange)onChange(date.value);
+  });
   wrap.append(ph,date);
   return [lab,wrap,date];
 }
@@ -1862,7 +1878,7 @@ function ypBillsAddRow(){
   name.value=ypBillsAddDraft.name||'';
   name.addEventListener('input',()=>{ypBillsAddDraft.name=name.value;});
   if(!YP_BILL_FREQ[ypBillsAddDraft.freq])ypBillsAddDraft.freq='month';
-  const dateParts=ypBillsDateField('Next Due Date',ypBillsAddDraft.dueDate,'yp-bill-new-date',v=>{ypBillsAddDraft.dueDate=v;});
+  const dateParts=ypBillsDateField('Next Due Date',ypBillsAddDraft.dueDate,'yp-bill-new-date',v=>{ypBillsAddDraft.dueDate=v;},ypBillsAddDraft.freq);
   const date=dateParts[2];
   const saveBtn=document.createElement('button');
   saveBtn.type='button';
@@ -1874,6 +1890,7 @@ function ypBillsAddRow(){
     const liveAmt=document.getElementById('yp-bill-new-amount');
     if(liveAmt)ypBillsAddDraft.amount=liveAmt.value;
     ypBillsAddDraft.dueDate=date.value;
+    if(ypBillParseDate(date.value)&&date.value<ypBrisbaneYmd(Date.now())){date.setCustomValidity('Next Due Date can’t be before today.');date.reportValidity();return;}
     const rec=ypBillsAddCustom(ypBillsAddDraft);
     if(!rec){
       name.focus();
@@ -1914,7 +1931,7 @@ function ypBillsEditRow(it){
   name.placeholder='Item Name';
   name.value=draft.name;
   name.addEventListener('input',()=>{draft.name=name.value;});
-  const dateParts=ypBillsDateField('Next Due Date',draft.dueDate,ypBillsDomId('yp-bill-edit-date',it.id),v=>{draft.dueDate=v;});
+  const dateParts=ypBillsDateField('Next Due Date',draft.dueDate,ypBillsDomId('yp-bill-edit-date',it.id),v=>{draft.dueDate=v;},draft.freq||it.freq);
   const date=dateParts[2];
   const saveBtn=document.createElement('button');
   saveBtn.type='button';
@@ -1926,6 +1943,7 @@ function ypBillsEditRow(it){
     const liveAmt=document.getElementById(ypBillsDomId('yp-bill-edit-amount',it.id));
     if(liveAmt)draft.amount=liveAmt.value;
     draft.dueDate=date.value;
+    if(ypBillParseDate(date.value)&&date.value<ypBrisbaneYmd(Date.now())){date.setCustomValidity('Next Due Date can’t be before today.');date.reportValidity();return;}
     if(!ypBillsUpdateCustom(it.id,draft)){name.focus();return;}
     ypBillsEditId=null;ypBillsEditDraft=null;
     ypBillsSave();
@@ -1995,7 +2013,7 @@ function ypBillsRow(it){
   const body=document.createElement('div');
   body.className='yp-bill-body';
   body.hidden=!open;
-  const dateParts=ypBillsDateField('Next Due Date',it.dueDate,ypBillsDomId('yp-bill-date',it.id),v=>ypBillsSetDate(it.id,v));
+  const dateParts=ypBillsDateField('Next Due Date',it.dueDate,ypBillsDomId('yp-bill-date',it.id),v=>ypBillsSetDate(it.id,v),it.freq);
   const editable=!ypBillsIsGame(it);
   if(!ypBillParseDate(it.dueDate)){
     const hint=document.createElement('p');
@@ -2143,6 +2161,7 @@ function ypBillsSetFreq(id,freq){
 function ypBillsSetDate(id,iso){
   const it=ypBillsGet(id);if(!it||ypBillsIsGame(it))return;
   const d=ypBillParseDate(iso);
+  if(d&&iso<ypBrisbaneYmd(Date.now()))return;
   const next=d?iso:null;
   const day=d?d.getDate():null;
   const prev=ypBillParseDate(it.dueDate)?it.dueDate:null;

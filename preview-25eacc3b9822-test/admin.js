@@ -949,7 +949,7 @@ async function ydAmInitMap(){
   map.addSource('yd-context',{type:'geojson',data:ydAmEmpty(),tolerance:0});
   map.addLayer({id:'yd-context-fill',type:'fill',source:'yd-context',paint:{'fill-color':ydAmTypeColour('yt'),'fill-opacity':0.78}});
   map.addLayer({id:'yd-context-line',type:'line',source:'yd-context',paint:{'line-color':ydAmTypeColour('yt',YD_AM_TYPE_OUTLINE),'line-width':['interpolate',['linear'],['zoom'],11,0,13,0.3,17,1.4]}});
-  if(map.getSource('yd-boundary'))map.addLayer({id:'yd-boundary',type:'line',source:'yd-boundary',paint:{'line-color':'#0b2545','line-width':1.5}});
+  if(map.getSource('yd-boundary'))map.addLayer({id:'yd-boundary',type:'line',source:'yd-boundary',paint:{'line-color':'#0b2545','line-width':1,'line-opacity':0.16}});
   map.addSource('yd-listings',{type:'geojson',data:ydAmEmpty(),tolerance:0});
   map.addLayer({id:'yd-listings-fill',type:'fill',source:'yd-listings',paint:{'fill-color':['match',['get','st'],'sale',YD_AM_COL.sale,'rent',YD_AM_COL.rent,'share',YD_AM_COL.share,'#94a3b8'],'fill-opacity':0.95}});
   map.addLayer({id:'yd-listings-casing',type:'line',source:'yd-listings',paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],8,5,18,5],'line-opacity':0.95}});

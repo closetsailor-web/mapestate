@@ -519,7 +519,7 @@
     const fields = menu('yp-inc-type', 'Type', 'data-type', type, types) +
       '<div class="yp-b-field" id="yp-inc-name-field"' + (needName(type) ? '' : ' style="display:none"') + '><label for="yp-inc-name">Name</label><input class="yp-b-input" id="yp-inc-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Side Job" value="' + escH(x && x.name ? x.name : '') + '"></div>' +
       '<div class="yp-b-pair"><div class="yp-b-field"><label for="yp-inc-amt">Amount</label><div class="yp-b-money"><span class="cur">$</span><input id="yp-inc-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + escH(amt0) + '"></div></div>' +
-      '<div class="yp-b-field"><label for="yp-inc-date-btn">Next Payment</label><div class="yp-bill-date-wrap yp-b-date"><input type="hidden" id="yp-inc-date" value="' + escH(x && pIso(x.dueDate) ? x.dueDate : '') + '"><button type="button" class="yp-b-date-btn" id="yp-inc-date-btn" aria-haspopup="dialog" aria-label="Next Payment"><span class="yp-b-date-txt">Not Set</span></button></div></div></div>' +
+      '<div class="yp-b-field"><label for="yp-inc-date-btn">Next Payment</label><div class="yp-bill-date-wrap yp-b-date"><input type="hidden" id="yp-inc-date" value="' + escH(x && pIso(x.dueDate) ? (typeof bNextPaymentFrom === 'function' ? bNextPaymentFrom(x.dueDate, repeat) : x.dueDate) : '') + '"><button type="button" class="yp-b-date-btn" id="yp-inc-date-btn" aria-haspopup="dialog" aria-label="Next Payment"><span class="yp-b-date-txt">Not Set</span></button></div></div></div>' +
       menu('yp-inc-rep', 'Repeat', 'data-rep', repeat, choices.map(k => [k, LBL[k]])) +
       '<div class="yp-b-remind"><span class="yp-b-remind-lab" id="yp-inc-remind-lab">Remind Me</span><button type="button" class="switch' + (remind ? ' on' : '') + '" id="yp-inc-remind" aria-labelledby="yp-inc-remind-lab" aria-pressed="' + remind + '"></button></div>' +
       '<div class="yp-b-chips yp-b-leads" id="yp-inc-leads" role="group" aria-label="Remind Me When"' + (remind ? '' : ' hidden') + '>' + Object.keys(PAY_LEADS).map(k => '<button type="button" class="yp-b-chip" data-lead="' + k + '" aria-pressed="' + (leadSet.indexOf(k) >= 0) + '">' + PAY_LEADS[k] + '</button>').join('') + '</div>' +
@@ -543,7 +543,7 @@
       sh.addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.getElementById('yp-cal-scrim')) return; ypIncomePayClose(); } });
     }
     const q = s => sh.querySelector(s), nameField = q('#yp-inc-name-field'), nameIn = q('#yp-inc-name'), amtIn = q('#yp-inc-amt'), dateIn = q('#yp-inc-date'), dateBtn = q('#yp-inc-date-btn'), errEl = q('#yp-inc-err'), sw = q('#yp-inc-remind'), leadsEl = q('#yp-inc-leads');
-    try { ypBindDateField({ dateIn, dateWrap: q('.yp-b-date'), dateBtn, errEl, host: inline ? (inline.calHost || document.body) : payHost() }); } catch (_) {}
+    try { ypBindDateField({ dateIn, dateWrap: q('.yp-b-date'), dateBtn, errEl, minToday: true, host: inline ? (inline.calHost || document.body) : payHost() }); } catch (_) {}
     amtIn.addEventListener('input', () => { amtTouched = true; errEl.textContent = ''; });
     nameIn.addEventListener('input', () => { errEl.textContent = ''; });
     /* Type and Repeat share the custom dropdown: one open at a time, a long list scrolls to the picked row and opens upward when it would run off the screen. */
@@ -599,6 +599,7 @@
       if (!(m.v > 0)) { errEl.textContent = 'Enter an amount above $0.'; amtIn.focus(); return; }
       if (rowWk({ amount: m.v, freq: repeat }) > 5e4) { errEl.textContent = "That's over $50,000 a week. Check the number."; amtIn.focus(); return; }
       const dueDate = pIso(dateIn.value) ? dateIn.value : '';
+      if (dueDate && typeof bToday === 'function' && dueDate < bToday()) { errEl.textContent = 'Next Payment can’t be before today.'; (dateBtn || dateIn).focus(); return; }
       if (remind && !dueDate) { errEl.textContent = 'Set the Next Payment date to get a reminder.'; (dateBtn || dateIn).focus(); return; }
       const leadKeys = Object.keys(PAY_LEADS).filter(k => leadSet.indexOf(k) >= 0);
       if (remind && !leadKeys.length) { errEl.textContent = 'Pick at least one time to be reminded.'; return; }
