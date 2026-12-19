@@ -326,6 +326,17 @@ async function ypuOverFeedViewOnMap(){const o=V.overFeed;if(!o)return;const u=V.
   ypPropReturn={section:o.section,scroll:o.scroll,seq:typeof ypOpenPropertySeq==='number'?ypOpenPropertySeq:0};
   ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();ypuOpenPopup(rec,gid);
     if(pt&&Number.isFinite(+pt.lon)){const put=()=>{try{window.__ypMapView={lon:+pt.lon,lat:+pt.lat,zoom:18};if(typeof ypMap!=='undefined'&&ypMap){ypMap.jumpTo({center:[+pt.lon,+pt.lat],zoom:18});if(ypMap.resize)ypMap.resize();}}catch(e){}};put();[300,900,1800].forEach(ms=>setTimeout(put,ms));}});}
+/* dates343: View On Map from an owned apartment's Open Property screen (opened over the feed): go to the map at the block and open the block popup, same as the unit card's View On Map. */
+async function ypuShowUnitOnMap(id,back){const u=ypUnitOf(id);if(!u)return false;const rec=u.rec,gid=u.block;let pt=null;
+  try{const g=ypuBlockGeometry(rec,gid);const ring=g&&ypOuterRings(g)[0];pt=ring&&ypFootprintPoint(ring);}catch(e){}
+  if(!pt&&typeof ypFindPropertyFeature==='function'){try{const f=await ypFindPropertyFeature(gid);pt=f&&ypFeaturePoint(f);}catch(e){}}
+  ypuClose();
+  if(pt&&Number.isFinite(+pt.lon))window.__ypMapView={lon:+pt.lon,lat:+pt.lat,zoom:18};
+  V.rec=rec;V.gid=gid;
+  if(back)ypPropReturn={section:back.section,scroll:back.scroll,seq:typeof ypOpenPropertySeq==='number'?ypOpenPropertySeq:0};
+  ypuBackToMap(()=>{document.getElementById('yp-unit-pop')?.remove();ypuOpenPopup(rec,gid);
+    if(pt&&Number.isFinite(+pt.lon)){const put=()=>{try{window.__ypMapView={lon:+pt.lon,lat:+pt.lat,zoom:18};if(typeof ypMap!=='undefined'&&ypMap){ypMap.jumpTo({center:[+pt.lon,+pt.lat],zoom:18});if(ypMap.resize)ypMap.resize();}}catch(e){}};put();[300,900,1800].forEach(ms=>setTimeout(put,ms));}});
+  return true;}
 function ypuShowFeed(){ypuCss();V.internal=true;try{if(typeof ypExclusive==='function')ypExclusive(null);}catch(e){}try{ypShowFeed(typeof ypFeedSectionName==='function'?ypFeedSectionName():'home');}finally{V.internal=false;}ypuMount();const f=document.getElementById('yp-feed');if(f)f.scrollTop=0;}
 function ypuClose(){V.on=false;document.getElementById('ub-b-card')?.remove();document.getElementById('yp-unit-over')?.remove();if(V.overFeed){V.overFeed=null;document.documentElement.classList.remove('yp-over-feed');}document.querySelectorAll('#yp-feed > [data-ub-hid]').forEach(s=>{s.style.display='';s.removeAttribute('data-ub-hid');});}
 function ypuSection(title,sum,body,list){return '<section class="yp-week-card yp-feed-sec yp-open ub'+(list?' ub-list':'')+'" id="ub-b-card" aria-label="'+ypuEsc(title)+'"><h2 class="yp-week-title yp-feed-head"><button type="button" class="yp-money-toggle ub-close" aria-label="Back To Map"><span class="yp-money-lab"><span class="yp-week-title">'+ypuEsc(title)+'</span></span><span class="yp-money-chev" aria-hidden="true">▴</span></button></h2><div class="yp-feed-sum">'+sum+'</div><div class="yp-money-body yp-feed-fold">'+body+'</div></section>';}
@@ -493,4 +504,4 @@ function ypBuildingHeadOn(card,x){
   const h=ypBuildingHead(x);const head=card.querySelector(':scope > .yp-card-head, :scope > .hwh, :scope > .yp-week-title');
   card.insertBefore(h,head||card.firstChild);
   const x0=head&&head.querySelector(':scope > .yp-x');if(x0)h.appendChild(x0);}
-window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,nextFixes:ypuNextFixes,localFixes:ypuFixesLocal,clearLocalFixes:ypuClearLocalFixes,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,data:YPU};
+window.ypUnits={types:YPU_TYPES,typeOf:ypuTypeOf,fixes:ypuFixes,nextFixes:ypuNextFixes,localFixes:ypuFixesLocal,clearLocalFixes:ypuClearLocalFixes,fixBeds:ypuFixBeds,isVilla:ypuIsVilla,isApartment:ypuIsApartment,kindLabel:ypuKindLabel,pic:ypBuildingPic,ready:YPU.readyP,decorate:ypUnitsDecorate,tap:ypUnitsTap,openList:ypuOpenList,openUnit:ypuOpenUnit,showOnMap:ypuShowUnitOnMap,data:YPU};

@@ -1667,6 +1667,10 @@ html.yp-home #yp-dot-sheet,html.yp-menu-open #yp-dot-sheet,body.sheetopen #yp-do
 
 #yp-sale-detail .card,#yp-rent-detail .card,#yp-coin-shop .card,#yp-living .card,#yp-sale-detail .card.yp-listing,#yp-rent-detail .card.yp-listing{display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;max-height:calc(100dvh - 256px);scrollbar-width:none}
 #yp-sale-detail .card,#yp-sale-detail .card.yp-listing{max-height:calc(100dvh - 188px)}
+/* dates343: Open Property buttons sit inside the scroll, under the details */
+#yp-sale-detail .yp-step-body>.yp-step-foot{flex:none;margin-top:14px;padding:6px 0 4px}
+#yp-sale-detail .yp-step-body>.yp-step-foot>.yp-own-actions{margin-bottom:0}
+#yp-sale-detail .yp-step-body{padding-bottom:2px}
 #yp-sale-detail .card::-webkit-scrollbar,#yp-rent-detail .card::-webkit-scrollbar,#yp-coin-shop .card::-webkit-scrollbar{display:none;width:0;height:0}
 #yp-sale-detail .yp-step-body,#yp-rent-detail .yp-step-body,#yp-coin-shop .yp-step-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #yp-sale-detail .yp-step-body::-webkit-scrollbar,#yp-rent-detail .yp-step-body::-webkit-scrollbar,#yp-coin-shop .yp-step-body::-webkit-scrollbar{display:none;width:0;height:0}
@@ -1830,6 +1834,16 @@ html.yp-dialog-open,html.yp-dialog-open body{overflow:hidden!important;overscrol
 #yp-sale-detail .yp-pay-payout b{font:600 20px Inter,system-ui,sans-serif;color:#0b2545;font-variant-numeric:tabular-nums;letter-spacing:-.25px}
 #yp-sale-detail .yp-pay-btn{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:650 16px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 18px rgba(184,65,10,.28);font-family:inherit}
 #yp-sale-detail .yp-pay-btn:disabled{background:#c5ccd8;color:#fff;box-shadow:none;cursor:default}
+/* dates343: Pay Down Loan is its own foldable section (closed by default), styled like the feed's grey rounded boxes with an orange heading */
+#yp-sale-detail .yp-paydown{margin:14px 0 6px;background:#f5f7fb;border:1px solid #e6ebf3;border-radius:16px;overflow:hidden}
+#yp-sale-detail .yp-paydown-toggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;margin:0;padding:14px 16px;border:0;background:transparent;cursor:pointer;text-align:left;font-family:inherit}
+#yp-sale-detail .yp-paydown-title{font:800 18px/1.25 Inter,system-ui,sans-serif;color:#ff8a33;letter-spacing:-.2px}
+#yp-sale-detail .yp-paydown-chev{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;color:#8a97ad;font-size:16px;line-height:1}
+#yp-sale-detail .yp-paydown-fold{padding:2px 14px 16px}
+#yp-sale-detail .yp-paydown-fold[hidden]{display:none}
+#yp-sale-detail .yp-paydown-fold>p.yp-pay-hint:first-child{margin-top:2px}
+#yp-sale-detail .yp-paydown-toggle:focus{outline:none}
+#yp-sale-detail .yp-paydown-toggle:focus-visible{outline:3px solid #0a3a8c;outline-offset:-3px;border-radius:16px}
 </style><style id="yp-allres-css">/* YP-189 Listings results list and Map View / List View */
 #yp-listings.yp-allres .yp-allres-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px 2px}
 #yp-listings.yp-allres .yp-allres-back{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 18px;border:1.5px solid #d5dce8;border-radius:999px;background:#fff;color:#0f172a;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(11,37,69,.08)}
@@ -4380,11 +4394,11 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 </script>
 <script src="yp-paycalc.js?v=dates333"></script>
 <script src="yp-income-form.js?v=dates333"></script>
-<script src="map-preview.js?v=dates342"></script>
+<script src="map-preview.js?v=dates343"></script>
 <script src="player-market.js?v=dates333"></script>
 <script src="yp-market-cloud.js?v=dates339"></script>
 <script src="car-yard.js?v=dates333"></script>
-<script src="yp-units.js?v=dates342"></script>
+<script src="yp-units.js?v=dates343"></script>
 <script src="yp-admin.js?v=dates333"></script>
 <script src="overture-layer.js?v=dates333"></script>
 <script src="yp-notify.js?v=dates341"></script>
