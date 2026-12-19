@@ -320,6 +320,14 @@ const YDP_PAGE=50;
 const YDP_TYPES=['House','Townhouse','Unit','Villa','Apartment','Commercial'];
 const YDP_LIVING=['Owner-Occupier','Rented','Has Boarders','Vacant'];
 const YDP_MKT=[['sale','For Sale'],['rent','For Rent'],['share','Room Share'],['off','Off Market']];
+const YDP_BEDS=[['1','1 Bed'],['2','2 Beds'],['3','3 Beds'],['4','4 Beds'],['5+','5+ Beds']];
+const YDP_PRICES=[['u300','Under $300k'],['300-500','$300k – $500k'],['500-750','$500k – $750k'],['750-1000','$750k – $1M'],['1000-1500','$1M – $1.5M'],['1500+','$1.5M+']];
+function ydpBedsMatch(w,b,f){if(!f)return true;const n=ydpBeds(w,b);if(f==='5+')return n>=5;return n===(+f);}
+function ydpItem(b){return b._it||(b._it={id:b.gid,footprintId:b.gid,feature:b.feature,geometry:b.feature&&b.feature.geometry});}
+function ydpPrice(w,b){try{return Math.round(w.ypHomeSalePrice(b.gid,ydpItem(b))||0);}catch(e){return 0;}}
+function ydpPriceMatch(w,b,f){if(!f)return true;const p=ydpPrice(w,b);if(!(p>0))return false;if(f==='u300')return p<300000;if(f==='300-500')return p>=300000&&p<500000;if(f==='500-750')return p>=500000&&p<750000;if(f==='750-1000')return p>=750000&&p<1000000;if(f==='1000-1500')return p>=1000000&&p<1500000;if(f==='1500+')return p>=1500000;return true;}
+function ydpMktRank(w,b){const i=ydpMktInfo(w,b);if(i.off)return '4|Off Market';const order=['sale','rent','share'].filter(k=>i.all.has(k));const r={sale:1,rent:2,share:3}[order[0]]||4;return r+'|'+order.map(k=>YD_AM_LABEL[k]).join(',');}
+function ydpSortRows(w,rows,sort){if(!sort||!sort.col)return rows;const col=sort.col,dir=sort.dir===-1?-1:1;const keyed=rows.map(b=>{let k;if(col==='prop')k=String(b.code||'');else if(col==='type')k=String(b.type||'');else if(col==='loc')k=String(b.area||'');else if(col==='specs')k=[ydpBeds(w,b),b.rec?(b.rec.n||1):1,b.rec?(b.rec.lv||1):1];else if(col==='living')k=ydpLiving(w,b);else if(col==='mkt')k=ydpMktRank(w,b);else if(col==='price')k=ydpPrice(w,b);else k='';return {b,k};});keyed.sort((x,y)=>{let c=0;if(col==='price'){const a=x.k,b=y.k;if(!a&&!b)c=0;else if(!a)return 1;else if(!b)return -1;else c=(a-b)*dir;}else if(col==='specs'){for(let i=0;i<3;i++){if(x.k[i]!==y.k[i]){c=(x.k[i]-y.k[i])*dir;break;}}}else c=String(x.k).localeCompare(String(y.k),undefined,{numeric:true,sensitivity:'base'})*dir;return c||String(x.b.code||'').localeCompare(String(y.b.code||''),undefined,{numeric:true,sensitivity:'base'});});return keyed.map(x=>x.b);}
 const YDP_SINGLE=['House','Townhouse','Villa','Commercial'];
 const YDP_TONE={'Owner-Occupier':'p-navy','Rented':'p-blue','Has Boarders':'p-amber','Vacant':'p-grey'};
 function ydpMkt(w){const m=w.ypMkt();if(!m.board||typeof m.board!=='object')m.board={};if(!m.living||typeof m.living!=='object')m.living={};return m;}
@@ -334,10 +342,10 @@ function ydpMktCell(w,b){const i=ydpMktInfo(w,b);const td=ydEl('td','ypp-mkt');c
 function ydpLiving(w,b){const v=ydpMkt(w).living[b.gid];return YDP_LIVING.includes(v)?v:'Vacant';}
 function ydpStatus(w,b){return w.ypMktStatus(b.gid)||w.ypMktDefaultFor(b.gid)||'off';}
 function ydpBoard(w,b){const v=+ydpMkt(w).board[b.gid]||0;if(v>0)return v;try{const L=typeof w.ypBoardListing==='function'?w.ypBoardListing(b.gid):null;return L&&+L.boardWk>0?+L.boardWk:0;}catch(e){return 0;}}
-function ydpBeds(w,b){try{return w.ypHomeBeds(b.gid)|0;}catch(e){return 0;}}
+function ydpBeds(w,b){try{return w.ypHomeBeds(b.gid,ydpItem(b))|0;}catch(e){return 0;}}
 function ydpSpecs(w,b){const beds=ydpBeds(w,b),lv=b.rec?b.rec.lv||1:1,n=b.rec?b.rec.n||1:1;let s=(beds?beds+' Bed · ':'')+lv+' Lvl';if(b.type!=='House'&&(b.rec||n>1))s+=' · '+n+(n===1?' Unit':' Units');return s;}
 /* Valuation / Price: the asking price, with the weekly rent or board under it when the property is rented, shared or has boarders. */
-function ydpValue(w,b){const st=ydpStatus(w,b),lv=ydpLiving(w,b);let price=0,rent=0;try{price=Math.round(w.ypHomeSalePrice(b.gid)||0);}catch(e){}
+function ydpValue(w,b){const st=ydpStatus(w,b),lv=ydpLiving(w,b);let price=ydpPrice(w,b),rent=0;
  let sub='';
  if(lv==='Has Boarders'||st==='share'){const bd=ydpBoard(w,b);if(bd>0)sub=ydMoney(bd)+'/wk Board';}
  if(!sub&&(st==='rent'||lv==='Rented')){try{rent=Math.round(w.ypHomeWeeklyRent(b.gid)||0);}catch(e){}if(rent>0)sub=ydMoney(rent)+'/wk';}
@@ -352,7 +360,7 @@ function ydpPager(st,pages,go){const p=ydEl('span','ypp-pg');const mk=(t,to,dis,
 function ydProperties(main){
  if(YD.source&&YD.source.live&&!YD.source.propsReady&&!ydBuildings().length){ydFrameWait(main);return;}
  const S=YD.source;const w=S.win();const st=YD.prop;const U=w.ypUnits;
- st.type=st.type||'all';st.loc=st.loc||'';st.living=st.living||'';st.mkt=st.mkt||'';st.page=st.page||1;st.pend=st.pend||{type:st.type,loc:st.loc,living:st.living,mkt:st.mkt};st.pend.mkt=st.pend.mkt||'';st.bulk=st.bulk||'';st.sel=st.sel||new Set();
+ st.type=st.type||'all';st.loc=st.loc||'';st.living=st.living||'';st.mkt=st.mkt||'';st.beds=st.beds||'';st.price=st.price||'';st.sort=st.sort||{col:'',dir:1};st.page=st.page||1;st.pend=st.pend||{type:st.type,loc:st.loc,living:st.living,mkt:st.mkt,beds:st.beds,price:st.price};st.pend.mkt=st.pend.mkt||'';st.pend.beds=st.pend.beds||'';st.pend.price=st.pend.price||'';st.bulk=st.bulk||'';st.sel=st.sel||new Set();
  const dl=ydBtn('Download Backup','btn-2','yd-fix-download');
  dl.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(Object.assign({v:1},U.fixes()),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='property-fixes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
  main.appendChild(ydHead('Properties','Filter, review and edit property types, details, living status and pricing for every player.',[dl]));
@@ -375,20 +383,22 @@ function ydProperties(main){
  const fLoc=ydpSelect('ypp-f-loc',[['','All Locations'],...areas.map(a=>[a,a])],st.pend.loc);
  const fLiv=ydpSelect('ypp-f-living',[['','All Living Statuses'],...YDP_LIVING.map(l=>[l,l])],st.pend.living);
  const fMkt=ydpSelect('ypp-f-mkt',[['','All Market Statuses'],...YDP_MKT],st.pend.mkt);fMkt.setAttribute('aria-label','Market Status');
+ const fBeds=ydpSelect('ypp-f-beds',[['','All Bedrooms'],...YDP_BEDS],st.pend.beds);fBeds.setAttribute('aria-label','Bedrooms');
+ const fPrice=ydpSelect('ypp-f-price',[['','All Prices'],...YDP_PRICES],st.pend.price);fPrice.setAttribute('aria-label','Price Range');
  fType.setAttribute('aria-label','Property Type');fLoc.setAttribute('aria-label','Location');fLiv.setAttribute('aria-label','Living Status');
  const filt=ydBtn('Filter','btn-2','ypp-filter');
  const sw=ydEl('label','ypp-search');sw.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
  const q=ydEl('input');q.type='search';q.id='yd-prop-search';q.placeholder='Search Property ID, Area Or Type';q.value=st.q;q.setAttribute('aria-label','Search Property ID, Area Or Type');sw.appendChild(q);
  const right=ydEl('div','right');
- const sr=ydEl('div','ypp-sr');sr.append(sw,right);bar.append(bulkSel,apply,gap,fType,fLoc,fLiv,fMkt,filt,sr);card.appendChild(bar);
- fType.addEventListener('change',()=>{st.pend.type=fType.value;});fLoc.addEventListener('change',()=>{st.pend.loc=fLoc.value;});fLiv.addEventListener('change',()=>{st.pend.living=fLiv.value;});fMkt.addEventListener('change',()=>{st.pend.mkt=fMkt.value;});
+ const sr=ydEl('div','ypp-sr');sr.append(sw,right);bar.append(bulkSel,apply,gap,fType,fLoc,fLiv,fMkt,fBeds,fPrice,filt,sr);card.appendChild(bar);
+ fType.addEventListener('change',()=>{st.pend.type=fType.value;});fLoc.addEventListener('change',()=>{st.pend.loc=fLoc.value;});fLiv.addEventListener('change',()=>{st.pend.living=fLiv.value;});fMkt.addEventListener('change',()=>{st.pend.mkt=fMkt.value;});fBeds.addEventListener('change',()=>{st.pend.beds=fBeds.value;});fPrice.addEventListener('change',()=>{st.pend.price=fPrice.value;});
  bulkSel.addEventListener('change',()=>{st.bulk=bulkSel.value;});
  const bulkBox=ydEl('div','ypp-bulkbox');bulkBox.id='ypp-bulkbox';card.appendChild(bulkBox);
  const msgLine=ydEl('p','ypp-msg');msgLine.id='ypp-bulk-msg';card.appendChild(msgLine);
  const tblWrap=ydEl('div','ypp-tbl');card.appendChild(tblWrap);
  const foot=ydEl('div','ypp-tfoot');card.appendChild(foot);
 
- const match=()=>{const qq=st.q.trim().toLowerCase();return list.filter(b=>(st.type==='all'||b.type===st.type)&&(!st.loc||b.area===st.loc)&&(!st.living||ydpLiving(w,b)===st.living)&&ydpMktMatch(w,b,st.mkt)&&(!qq||[b.code,b.area,b.type].some(v=>String(v).toLowerCase().includes(qq))));};
+ const match=()=>{const qq=st.q.trim().toLowerCase();const filtered=list.filter(b=>(st.type==='all'||b.type===st.type)&&(!st.loc||b.area===st.loc)&&(!st.living||ydpLiving(w,b)===st.living)&&ydpMktMatch(w,b,st.mkt)&&ydpBedsMatch(w,b,st.beds)&&ydpPriceMatch(w,b,st.price)&&(!qq||[b.code,b.area,b.type].some(v=>String(v).toLowerCase().includes(qq))));return ydpSortRows(w,filtered,st.sort);};
  const chosen=()=>list.filter(b=>st.sel.has(b.key));
  const say=(text,bad)=>{st.bulkMsg=text;st.bulkBad=!!bad;msgLine.className=bad?'ypp-msg bad':'ypp-msg';msgLine.textContent=text;msgLine.hidden=!text;};
  const props=k=>k.toLocaleString('en-AU')+(k===1?' Property':' Properties');
@@ -401,7 +411,7 @@ function ydProperties(main){
   const t=ydEl('table','ypp-table');const hr=ydEl('tr');
   const allCb=ydpCheck('Select All On This Page',pageRows.length&&pageRows.every(b=>st.sel.has(b.key)),on=>{pageRows.forEach(b=>{if(on)st.sel.add(b.key);else st.sel.delete(b.key);});draw();});
   allCb.id='ypp-all';
-  [[allCb,''],'Property','Type','Location','Specs','Living Status','Market Status',['Valuation / Price','r'],['Action','act']].forEach(c=>{const th=ydEl('th',Array.isArray(c)&&typeof c[0]==='string'?c[1]:'');if(Array.isArray(c)){if(c[0] instanceof Node)th.appendChild(c[0]);else th.textContent=c[0];}else th.textContent=c;hr.appendChild(th);});
+  [[allCb,'',null],['Property','','prop'],['Type','','type'],['Location','','loc'],['Specs','','specs'],['Living Status','','living'],['Market Status','','mkt'],['Valuation / Price','r','price'],['Action','act',null]].forEach(([label,cls,skey])=>{const th=ydEl('th',cls||'');if(label instanceof Node){th.appendChild(label);}else if(skey){const active=st.sort&&st.sort.col===skey;const dir=active?(st.sort.dir===-1?-1:1):0;th.setAttribute('aria-sort',active?(dir===1?'ascending':'descending'):'none');const sb=ydEl('button','ypp-sort'+(active?' active':'')+(cls==='r'?' r':''));sb.type='button';sb.dataset.sort=skey;const arrow=ydEl('span','ypp-sarr',active?(dir===1?'▲':'▼'):'⇅');arrow.setAttribute('aria-hidden','true');sb.append(ydEl('span','',label),arrow);sb.addEventListener('click',()=>{if(st.sort.col===skey)st.sort.dir=st.sort.dir===-1?1:-1;else{st.sort.col=skey;st.sort.dir=(skey==='price'?-1:1);}st.page=1;draw();});th.appendChild(sb);}else{th.textContent=label;}hr.appendChild(th);});
   t.appendChild(ydEl('thead')).appendChild(hr);const tb=t.appendChild(ydEl('tbody'));
   if(!pageRows.length){const r=ydEl('tr');const td=ydEl('td','yd-empty',!S.propsReady&&!list.length?'Loading properties in the background...':list.length?'No property matches':'No properties loaded.');td.colSpan=9;r.appendChild(td);tb.appendChild(r);}
   pageRows.forEach(b=>{
@@ -424,7 +434,7 @@ function ydProperties(main){
   const fr=ydEl('span','ypp-footr');fr.append(ydEl('span','',rows.length.toLocaleString('en-AU')+(rows.length===1?' item':' items')),ydpPager(st,pages,go));foot.appendChild(fr);
  };
  const toggle=b=>{st.key=st.key===b.key?'':b.key;st.msg='';st.bad=false;draw();};
- filt.addEventListener('click',()=>{st.type=st.pend.type;st.loc=st.pend.loc;st.living=st.pend.living;st.mkt=st.pend.mkt||'';st.page=1;ydRender();});
+ filt.addEventListener('click',()=>{st.type=st.pend.type;st.loc=st.pend.loc;st.living=st.pend.living;st.mkt=st.pend.mkt||'';st.beds=st.pend.beds||'';st.price=st.pend.price||'';st.page=1;ydRender();});
  q.addEventListener('input',()=>{st.q=q.value;st.page=1;draw();});
  apply.addEventListener('click',()=>ydpBulkApply(st,chosen,say,bulkBox,list,draw));
  say(st.bulkMsg,st.bulkBad);
