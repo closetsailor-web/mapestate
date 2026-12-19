@@ -2717,3 +2717,438 @@ function ypNotifyHook(){
   else setTimeout(start,0);
   let k=0;const t=setInterval(()=>{try{ypNotifyHook();}catch(e){} if(++k>40)clearInterval(t);},250);
 })();
+
+/* ===== Multiplayer request notifications (Connections, Share Rental, Co-ownership, Boarding) =====
+   Checks the server for incoming requests on every tab while signed in and the app is visible,
+   keeps pending requests in the bell list, and pops up a banner once per new request on this device.
+   Reads only (list RPCs). yp-cloud.js is not changed. */
+(function ypMpNotifyBoot(){
+'use strict';
+if(window.ypMpNotifyLoaded)return;window.ypMpNotifyLoaded=1;
+
+const MP_TYPES={
+  mpConnection:{label:'Connection Request',icon:'user',col:'#f47b20'},
+  mpShareRental:{label:'Share Rental Invite',icon:'dollar',col:'#164ea3'},
+  mpCoOwnership:{label:'Co-ownership Sign-Off',icon:'handshake',col:'#0b2545'},
+  mpBoarding:{label:'Boarding Invite',icon:'door',col:'#b8410a'},
+  mpConnAccepted:{label:'Connection Accepted',icon:'user',col:'#1d6b36'},
+  mpShareUpdate:{label:'Share Rental Update',icon:'dollar',col:'#164ea3'},
+  mpCoUpdate:{label:'Co-ownership Update',icon:'handshake',col:'#0b2545'},
+  mpBoardUpdate:{label:'Boarding Update',icon:'door',col:'#b8410a'}
+};
+const MP_POLL_MS=27000;
+const MP_FIRST_MS=2500;
+const MP_POP_MS=8000;
+let mpMock=null;          /* test-only data set by window.ypMpNotifyPreview */
+let mpBusy=false;
+let mpTimer=null;
+let mpLastCheck=0;
+let mpQueue=[];           /* banners waiting to show */
+let mpShowing=null;
+let mpPopTimer=null;
+const mpPending={};       /* uid -> {key: item} from the latest successful checks */
+
+function mpEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function mpCloud(){return window.ypCloud||null;}
+function mpUser(){const c=mpCloud();return c&&c.user?c.user:null;}
+function mpUid(){if(mpMock)return mpMock.uid||'preview-me';const u=mpUser();return u&&u.id?String(u.id):null;}
+function mpSignedIn(){return !!mpMock||!!mpUser();}
+function mpVisible(){return document.visibilityState==='visible';}
+function mpGameReady(){try{return typeof G!=='undefined'&&!!G;}catch(e){return false;}}
+
+function mpRegisterTypes(){
+  try{
+    if(typeof NOTIF_TYPES==='object'&&NOTIF_TYPES)Object.keys(MP_TYPES).forEach(k=>{if(!NOTIF_TYPES[k])NOTIF_TYPES[k]=Object.assign({},MP_TYPES[k]);});
+  }catch(e){}
+}
+
+/* ----- localStorage: which requests have already popped up on this device, per player ----- */
+function mpRead(key){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'?v:{};}catch(e){return {};}}
+function mpWrite(key,obj){try{localStorage.setItem(key,JSON.stringify(obj));}catch(e){}}
+function mpPoppedKey(uid){return 'yp.mpNotify.popped.'+uid;}
+function mpKnownKey(uid){return 'yp.mpNotify.pending.'+uid;}
+function mpSnapKey(uid){return 'yp.mpNotify.snap.'+uid;}      /* last seen statuses, to spot responses */
+function mpRespKey(uid){return 'yp.mpNotify.resp.'+uid;}      /* response notices already shown on this device */
+
+/* ----- fetching (read-only list calls) ----- */
+function mpRpc(name){
+  const c=mpCloud();
+  if(!c||!c.sb||typeof c.sb.rpc!=='function')return Promise.reject(new Error('no server'));
+  return Promise.resolve(c.sb.rpc(name,{})).then(r=>{if(r&&r.error)throw new Error('rpc');return Array.isArray(r&&r.data)?r.data:[];});
+}
+function mpSource(fnName,prop){
+  try{const f=window[fnName];if(typeof f==='function'){const s=f();if(s&&s.preview)return Promise.resolve(Array.isArray(s[prop])?(s.loaded===false?null:s[prop]):null);}}catch(e){}
+  return null;
+}
+function mpFetch(kind,rpcName,srcName,prop,mockProp){
+  if(mpMock){const v=mpMock[mockProp];return Promise.resolve(Array.isArray(v)?v:[]);}
+  const local=mpSource(srcName,prop);
+  if(local)return local;
+  return mpRpc(rpcName).then(v=>v,()=>null); /* null = could not check, keep what we had */
+}
+
+/* ----- turn rows into incoming items ----- */
+function mpMoney(n){return '$'+Math.round(+n||0).toLocaleString('en-AU');}
+function mpItemsFrom(conn,share,co,board,uid){
+  const out=[];
+  (conn||[]).forEach(r=>{
+    if(!r||r.status!=='pending'||r.direction!=='incoming')return;
+    const who=r.other_name||'A player';
+    out.push({key:'conn:'+r.id,type:'mpConnection',who,title:'Connection Request',msg:who+' wants to connect with you.',bell:who+' sent you a Connection request. Open Sim Connections to accept or decline.'});
+  });
+  (share||[]).forEach(d=>{
+    if(!d||d.status!=='pending'||d.my_status!=='pending')return;
+    const who=d.initiator_name||'A player';
+    const where=d.property_title||'a rental';
+    out.push({key:'share:'+d.id,type:'mpShareRental',who,title:'Share Rental Invite',msg:who+' invited you to share a rental at '+where+'.',bell:who+' invited you to share a rental at '+where+'. Open Sim Connections to accept or decline.'});
+  });
+  (co||[]).forEach(d=>{
+    if(!d||d.status==='declined'||d.status==='cancelled'||d.status==='settled')return;
+    const rounds=Array.isArray(d.rounds)?d.rounds:[];
+    const pr=rounds.find(x=>x&&x.status==='pending_approval');
+    if(!pr)return;
+    const mine=(Array.isArray(pr.approvals)?pr.approvals:[]).find(a=>a&&String(a.user_id)===String(uid));
+    if(!mine||mine.decision!=='pending')return;
+    const who=pr.proposed_by_name||'A co-owner';
+    const where=d.property_title||'a property';
+    out.push({key:'co:'+d.id+':'+pr.id,type:'mpCoOwnership',who,title:'Co-ownership Sign-Off',msg:who+' needs your sign-off on a co-ownership offer for '+where+'.',bell:'A co-ownership offer for '+where+' needs your sign-off'+(pr.proposed_by_name?' (proposed by '+pr.proposed_by_name+')':'')+'. Open Sim Connections to approve or decline.'});
+  });
+  (board||[]).forEach(r=>{
+    if(!r||r.status!=='pending'||r.my_role!=='boarder')return;
+    const who=r.host_name||'A player';
+    const where=r.property_title||'their home';
+    out.push({key:'board:'+r.id,type:'mpBoarding',who,title:'Boarding Invite',msg:who+' invited you to board at '+where+'.',bell:who+' invited you to board at '+where+'. Open Sim Connections to accept or decline.'});
+  });
+  return out;
+}
+
+
+/* ----- responses from the other end (sender / other members get told) -----
+   Each successful check saves a snapshot of statuses per player. The next check compares against it,
+   so only real changes pop up. The first check on a device only saves the snapshot (no old news). */
+function mpSnapOf(conn,share,co,board){
+  const snap={conn:{},share:{},co:{},board:{}};
+  (conn||[]).forEach(r=>{if(r&&r.id!=null)snap.conn[r.id]={s:r.status,d:r.direction,n:r.other_name||'A player'};});
+  (share||[]).forEach(d=>{
+    if(!d||d.id==null)return;
+    const mem={};(d.members||[]).forEach(m=>{if(m)mem[String(m.user_id||m.id||m.display_name||'')]=m.status;});
+    snap.share[d.id]={s:d.status,role:d.my_role,my:d.my_status,t:d.property_title||'a rental',mem,names:Object.fromEntries((d.members||[]).filter(Boolean).map(m=>[String(m.user_id||m.id||m.display_name||''),m.display_name||'A housemate']))};
+  });
+  (co||[]).forEach(d=>{
+    if(!d||d.id==null)return;
+    const rounds={};
+    (Array.isArray(d.rounds)?d.rounds:[]).forEach(r=>{
+      if(!r||r.id==null)return;
+      const ap={};(Array.isArray(r.approvals)?r.approvals:[]).forEach(a=>{if(a&&a.user_id!=null)ap[String(a.user_id)]={d:a.decision,n:a.display_name||'A co-owner'};});
+      rounds[r.id]={s:r.status,by:r.proposed_by_name||'',ap};
+    });
+    snap.co[d.id]={s:d.status,t:d.property_title||d.property_id||'a property',rounds};
+  });
+  (board||[]).forEach(r=>{if(r&&r.id!=null)snap.board[r.id]={s:r.status,role:r.my_role,bn:r.boarder_name||r.other_name||'Your boarder',t:r.property_title||'your home'};});
+  return snap;
+}
+function mpRespItem(key,type,title,msg){return {key,type,title,msg,bell:msg,resp:true};}
+function mpResponses(uid,prev,now,ok){
+  const out=[];
+  if(!prev)return out;
+  /* Connections: a request I sent is now accepted */
+  if(ok[0]&&prev.conn&&now.conn){
+    Object.keys(prev.conn).forEach(id=>{
+      const a=prev.conn[id],b=now.conn[id];
+      if(a&&a.s==='pending'&&a.d==='outgoing'&&b&&b.s==='accepted'){
+        const who=b.n||a.n;
+        out.push(mpRespItem('resp:conn:'+id+':accepted','mpConnAccepted','Connection Accepted',who+' accepted your connection request.'));
+      }
+    });
+  }
+  /* Share Rental: a housemate accepted or declined, or the deal became active */
+  if(ok[1]&&prev.share&&now.share){
+    Object.keys(prev.share).forEach(id=>{
+      const a=prev.share[id],b=now.share[id];
+      if(!a)return;
+      const where=(b&&b.t)||a.t;
+      let someone=false;
+      if(b){
+        Object.keys(a.mem||{}).forEach(k=>{
+          const was=(a.mem||{})[k],is=(b.mem||{})[k];
+          const name=(b.names||{})[k]||(a.names||{})[k]||'A housemate';
+          if(was==='pending'&&is==='accepted'){someone=true;if(b.s==='active')return;out.push(mpRespItem('resp:share:'+id+':'+k+':accepted','mpShareUpdate','Share Rental Update',name+' accepted the Share Rental at '+where+'.'));}
+          else if(was==='pending'&&(is==='declined'||is==='cancelled')){someone=true;out.push(mpRespItem('resp:share:'+id+':'+k+':declined','mpShareUpdate','Share Rental Update',name+' declined the Share Rental at '+where+'.'));}
+        });
+        if(a.s==='pending'&&b.s==='active')out.push(mpRespItem('resp:share:'+id+':active','mpShareUpdate','Share Rental Active','Everyone accepted! Your Share Rental at '+where+' is now active.'));
+        else if(a.s==='pending'&&(b.s==='declined'||b.s==='cancelled')&&!someone&&a.my!=='pending')out.push(mpRespItem('resp:share:'+id+':'+b.s,'mpShareUpdate','Share Rental Update','The Share Rental at '+where+' was '+b.s+'.'));
+      }else if(a.s==='pending'&&a.my!=='pending'){
+        /* deal no longer listed: nothing reliable to say */
+      }
+    });
+  }
+  /* Co-ownership: another co-owner approved or declined a round, or the deal settled / was declined */
+  if(ok[2]&&prev.co&&now.co){
+    Object.keys(prev.co).forEach(id=>{
+      const a=prev.co[id],b=now.co[id];
+      if(!a)return;
+      const where=(b&&b.t)||a.t;
+      if(b){
+        Object.keys(a.rounds||{}).forEach(rid=>{
+          const ra=a.rounds[rid],rb=(b.rounds||{})[rid];
+          if(!ra||!rb)return;
+          Object.keys(ra.ap||{}).forEach(u=>{
+            if(String(u)===String(uid))return; /* my own decision */
+            const was=ra.ap[u]&&ra.ap[u].d,is=rb.ap[u]&&rb.ap[u].d;
+            const name=(rb.ap[u]&&rb.ap[u].n)||(ra.ap[u]&&ra.ap[u].n)||'A co-owner';
+            const yours='the ';
+            if(was==='pending'&&is==='approved')out.push(mpRespItem('resp:co:'+id+':'+rid+':'+u+':approved','mpCoUpdate','Co-ownership Update',name+' approved '+yours+'co-ownership offer on '+where+'.'));
+            else if(was==='pending'&&is==='declined')out.push(mpRespItem('resp:co:'+id+':'+rid+':'+u+':declined','mpCoUpdate','Co-ownership Update',name+' declined '+yours+'co-ownership offer on '+where+'.'));
+          });
+        });
+        if(a.s!=='settled'&&b.s==='settled')out.push(mpRespItem('resp:co:'+id+':settled','mpCoUpdate','Co-ownership Settled','All co-owners approved and '+where+' has settled.'));
+        else if(a.s!=='declined'&&b.s==='declined')out.push(mpRespItem('resp:co:'+id+':declined','mpCoUpdate','Co-ownership Update','The co-ownership offer on '+where+' was declined.'));
+      }
+    });
+  }
+  /* Boarding: the boarder answered my invite */
+  if(ok[3]&&prev.board&&now.board){
+    Object.keys(prev.board).forEach(id=>{
+      const a=prev.board[id],b=now.board[id];
+      if(!a||a.role!=='host'||a.s!=='pending'||!b)return;
+      if(b.s==='active')out.push(mpRespItem('resp:board:'+id+':accepted','mpBoardUpdate','Boarding Update',b.bn+' accepted your Boarding invite for '+b.t+'.'));
+      else if(b.s==='declined')out.push(mpRespItem('resp:board:'+id+':declined','mpBoardUpdate','Boarding Update',b.bn+' declined your Boarding invite for '+b.t+'.'));
+    });
+  }
+  return out;
+}
+function mpSaveSnap(uid,prev,now,ok){
+  const merged=prev?JSON.parse(JSON.stringify(prev)):{conn:{},share:{},co:{},board:{}};
+  ['conn','share','co','board'].forEach((k,i)=>{if(ok[i])merged[k]=now[k];});
+  mpWrite(mpSnapKey(uid),merged);
+}
+function mpAddRespBell(uid,items){
+  if(!mpGameReady()||!items.length)return;
+  mpRegisterTypes();
+  G.notifs=Array.isArray(G.notifs)?G.notifs:[];
+  const have={};G.notifs.forEach(n=>{if(n&&n.mpResp)have[n.mpResp]=1;});
+  const add=items.filter(it=>!have[it.key]).map(it=>({type:it.type,msg:it.bell,id:null,mp:it.key,mpResp:it.key,mpUid:uid,w:G.week,t:Date.now(),read:false}));
+  if(!add.length)return;
+  G.notifs=add.reverse().concat(G.notifs);
+  if(G.notifs.length>150)G.notifs.length=150;
+  try{if(typeof badge==='function')badge();}catch(e){}
+  try{if(typeof save==='function')save();}catch(e){}
+  try{const sh=document.getElementById('sheet');if(sh&&sh.classList.contains('open')&&/Notifications/.test((sh.querySelector('h2')||{}).textContent||'')&&typeof UI==='object'&&UI&&typeof UI.notifs==='function')UI.notifs();}catch(e){}
+}
+/* ----- bell list sync ----- */
+function mpSyncBell(uid,items){
+  if(!mpGameReady())return;
+  mpRegisterTypes();
+  G.notifs=Array.isArray(G.notifs)?G.notifs:[];
+  const live={};items.forEach(it=>{live[it.key]=it;});
+  const before=G.notifs.length;
+  let changed=false;
+  G.notifs=G.notifs.filter(n=>{
+    if(!n||!n.mp)return true;
+    if(n.mpUid&&n.mpUid!==uid){changed=true;return false;}
+    if(n.mpResp)return true;
+    if(!live[n.mp]){changed=true;return false;}
+    return true;
+  });
+  const have={};G.notifs.forEach(n=>{if(n&&n.mp)have[n.mp]=n;});
+  const add=[];
+  items.forEach(it=>{
+    const ex=have[it.key];
+    if(ex){if(ex.msg!==it.bell){ex.msg=it.bell;changed=true;}return;}
+    add.push({type:it.type,msg:it.bell,id:null,mp:it.key,mpUid:uid,w:G.week,t:Date.now(),read:false});
+  });
+  if(add.length){G.notifs=add.reverse().concat(G.notifs);changed=true;}
+  if(G.notifs.length>150)G.notifs.length=150;
+  if(changed||before!==G.notifs.length){
+    try{if(typeof badge==='function')badge();}catch(e){}
+    try{if(typeof save==='function')save();}catch(e){}
+    try{const sh=document.getElementById('sheet');if(sh&&sh.classList.contains('open')&&/Notifications/.test((sh.querySelector('h2')||{}).textContent||'')&&typeof UI==='object'&&UI&&typeof UI.notifs==='function')UI.notifs();}catch(e){}
+  }
+}
+
+/* ----- banner ----- */
+function mpCss(){
+  if(document.getElementById('yp-mp-notify-css'))return;
+  const s=document.createElement('style');s.id='yp-mp-notify-css';
+  s.textContent=
+  '#yp-mp-pop{position:fixed;left:12px;right:12px;z-index:12050;max-width:520px;margin:0 auto;box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;padding:14px 12px 14px 14px;background:#fff;border:1px solid rgba(20,33,61,.08);border-left:6px solid #f47b20;border-radius:18px;box-shadow:0 14px 36px rgba(11,37,69,.28);color:#14213d;font-family:Inter,system-ui,sans-serif;cursor:pointer;opacity:0;transform:translateY(-14px);transition:opacity .22s ease,transform .22s ease}'+
+  '#yp-mp-pop.show{opacity:1;transform:translateY(0)}'+
+  '#yp-mp-pop .yp-mp-ico{flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:#fff1e2;color:#b8410a;display:flex;align-items:center;justify-content:center}'+
+  '#yp-mp-pop .yp-mp-ico svg{width:22px;height:22px}'+
+  '#yp-mp-pop .yp-mp-main{flex:1;min-width:0}'+
+  '#yp-mp-pop .yp-mp-title{margin:0 0 3px;color:#f47b20;font:800 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase}'+
+  '#yp-mp-pop .yp-mp-msg{margin:0;color:#14213d;font:600 15.5px/1.35 Inter,system-ui,sans-serif;overflow-wrap:anywhere}'+
+  '#yp-mp-pop .yp-mp-actions{display:flex;align-items:center;gap:10px;margin-top:10px}'+
+  '#yp-mp-pop .yp-mp-view{appearance:none;-webkit-appearance:none;min-height:38px;margin:0;padding:0 18px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:700 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 14px rgba(196,71,11,.25)}'+
+  '#yp-mp-pop .yp-mp-more{color:#3d4a63;font:600 13px/1.2 Inter,system-ui,sans-serif}'+
+  '#yp-mp-pop .yp-mp-x{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:36px;height:36px;margin:-4px -4px 0 0;border:0;border-radius:50%;background:#eef2f7;color:#14213d;font:700 20px/1 Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}';
+  document.head.appendChild(s);
+}
+function mpPlacePop(el){
+  let top=0;
+  try{const h=document.querySelector('header');if(h){const r=h.getBoundingClientRect();if(r.height>0&&r.bottom>0)top=r.bottom;}}catch(e){}
+  if(!top){try{top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0;top+=72;}catch(e){top=72;}}
+  el.style.top=Math.round(top+10)+'px';
+}
+function mpHidePop(then){
+  const el=document.getElementById('yp-mp-pop');
+  clearTimeout(mpPopTimer);mpPopTimer=null;
+  mpShowing=null;
+  if(!el){if(then)then();return;}
+  el.classList.remove('show');
+  setTimeout(()=>{if(el.parentNode&&!el.classList.contains('show'))el.remove();if(then)then();},240);
+}
+function mpShowNext(){
+  if(mpShowing||!mpQueue.length)return;
+  if(!mpVisible())return;
+  mpCss();
+  const it=mpQueue.shift();
+  mpShowing=it;
+  const old=document.getElementById('yp-mp-pop');if(old)old.remove();
+  const el=document.createElement('div');el.id='yp-mp-pop';
+  el.setAttribute('role','alert');el.setAttribute('aria-live','assertive');
+  el.dataset.mpKey=it.key;
+  const more=mpQueue.length?'<span class="yp-mp-more">+'+mpQueue.length+' more</span>':'';
+  el.innerHTML='<span class="yp-mp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>'+
+    '<div class="yp-mp-main"><p class="yp-mp-title">'+mpEsc(it.title)+'</p><p class="yp-mp-msg">'+mpEsc(it.msg)+'</p>'+
+    '<div class="yp-mp-actions"><button type="button" class="yp-mp-view">View</button>'+more+'</div></div>'+
+    '<button type="button" class="yp-mp-x" aria-label="Dismiss">&times;</button>';
+  document.body.appendChild(el);
+  mpPlacePop(el);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('show')));
+  el.addEventListener('click',e=>{
+    if(e.target.closest('.yp-mp-x')){e.stopPropagation();mpHidePop(mpShowNext);return;}
+    mpQueue=[];
+    mpHidePop();
+    mpOpenSimConnections();
+  });
+  mpPopTimer=setTimeout(()=>mpHidePop(mpShowNext),MP_POP_MS);
+}
+
+/* ----- jump to Simulation tab -> Sim Connections ----- */
+function mpOpenSimConnections(){
+  try{if(typeof UI==='object'&&UI&&UI.el&&UI.el.classList.contains('open')&&typeof UI.close==='function')UI.close();}catch(e){}
+  try{['yp-property-menu','yp-section-menu'].forEach(id=>{const m=document.getElementById(id);if(m)m.remove();});}catch(e){}
+  try{
+    if(typeof ypShowFeed==='function')ypShowFeed('sim');
+    else{const b=[...document.querySelectorAll('nav button')].find(x=>(x.getAttribute('aria-label')||x.textContent.trim())==='Simulation');if(b)b.click();}
+  }catch(e){}
+  let tries=0;
+  const go=()=>{
+    tries++;
+    const feed=document.getElementById('yp-feed');
+    const card=document.getElementById('yp-connections');
+    if(feed&&card&&feed.dataset.section==='sim'&&feed.contains(card)){
+      try{const top=card.getBoundingClientRect().top-feed.getBoundingClientRect().top+feed.scrollTop-8;feed.scrollTo({top:Math.max(0,top),behavior:'smooth'});}catch(e){try{card.scrollIntoView();}catch(e2){}}
+      if(tries>6)return;
+    }
+    if(tries<30)setTimeout(go,200);
+  };
+  setTimeout(go,150);
+}
+
+/* tapping a multiplayer item in the bell list opens Sim Connections */
+function mpHookBellOpen(){
+  try{
+    if(typeof openNotif==='function'&&!openNotif.__ypMp){
+      const orig=openNotif;
+      const wrapped=function(i){
+        const n=(typeof G!=='undefined'&&G&&G.notifs)?G.notifs[i]:null;
+        if(n&&n.mp){n.read=true;try{save();}catch(e){}try{badge();}catch(e){}mpOpenSimConnections();return;}
+        return orig.apply(this,arguments);
+      };
+      wrapped.__ypMp=1;openNotif=wrapped;
+    }
+  }catch(e){}
+}
+
+/* ----- the check ----- */
+function mpCheck(force){
+  if(mpBusy)return Promise.resolve();
+  if(!mpSignedIn())return Promise.resolve(); /* saved sign-in may still be loading: leave the bell alone */
+  if(!mpVisible()&&!force)return Promise.resolve();
+  const uid=mpUid();if(!uid)return Promise.resolve();
+  mpBusy=true;mpLastCheck=Date.now();
+  const prev=mpPending[uid]||{};
+  return Promise.all([
+    mpFetch('conn','yp_list_my_connections','ypConnectionsNotifySource','rows','connections'),
+    mpFetch('share','yp_list_my_share_rentals','ypShareRentalNotifySource','deals','shareRentals'),
+    mpFetch('co','yp_list_my_co_ownership_deals','ypCoOwnershipNotifySource','deals','coOwnership'),
+    mpFetch('board','yp_list_my_boarding','ypBoardingNotifySource','rows','boarding')
+  ]).then(res=>{
+    if(mpUid()!==uid)return;
+    const kinds=['conn','share','co','board'];
+    const ok=res.map(v=>v!==null);
+    if(!ok.some(Boolean))return;
+    const items=mpItemsFrom(res[0],res[1],res[2],res[3],uid);
+    /* keep earlier pending items for a source that failed this time */
+    const prefix={conn:'conn:',share:'share:',co:'co:',board:'board:'};
+    const kept=Object.keys(prev).map(k=>prev[k]).filter(it=>{
+      const i=kinds.findIndex(k=>it.key.indexOf(prefix[k])===0);
+      return i>=0&&!ok[i];
+    });
+    const all=items.concat(kept);
+    const now={};all.forEach(it=>{now[it.key]=it;});
+    mpPending[uid]=now;
+
+    mpSyncBell(uid,all);
+
+    /* responses from the other end */
+    try{
+      const snapNow=mpSnapOf(res[0],res[1],res[2],res[3]);
+      let snapPrev=null;try{const raw=localStorage.getItem(mpSnapKey(uid));snapPrev=raw?JSON.parse(raw):null;}catch(e){snapPrev=null;}
+      const resps=mpResponses(uid,snapPrev,snapNow,ok);
+      mpSaveSnap(uid,snapPrev,snapNow,ok);
+      if(resps.length){
+        const seen=mpRead(mpRespKey(uid));
+        const freshR=resps.filter(it=>!seen[it.key]);
+        if(freshR.length){
+          freshR.forEach(it=>{seen[it.key]=Date.now();mpQueue.push(it);});
+          const rk=Object.keys(seen);if(rk.length>300){rk.sort((a,b)=>seen[a]-seen[b]).slice(0,rk.length-300).forEach(k=>delete seen[k]);}
+          mpWrite(mpRespKey(uid),seen);
+          mpAddRespBell(uid,freshR);
+          mpShowNext();
+        }
+      }
+    }catch(e){}
+
+    /* pop up each new request once per device */
+    const popped=mpRead(mpPoppedKey(uid));
+    const fresh=all.filter(it=>!popped[it.key]);
+    if(fresh.length){
+      fresh.forEach(it=>{popped[it.key]=Date.now();mpQueue.push(it);});
+      const keys=Object.keys(popped);if(keys.length>300){keys.sort((a,b)=>popped[a]-popped[b]).slice(0,keys.length-300).forEach(k=>delete popped[k]);}
+      mpWrite(mpPoppedKey(uid),popped);
+      mpShowNext();
+    }
+    /* forget popped marks for requests that are no longer pending, so a re-sent request can pop again */
+    const p2=mpRead(mpPoppedKey(uid));let pruned=false;
+    Object.keys(p2).forEach(k=>{
+      const i=kinds.findIndex(kk=>k.indexOf(prefix[kk])===0);
+      if(i>=0&&ok[i]&&!now[k]){delete p2[k];pruned=true;}
+    });
+    if(pruned)mpWrite(mpPoppedKey(uid),p2);
+  }).catch(()=>{}).then(()=>{mpBusy=false;});
+}
+function mpSoon(ms){clearTimeout(mpTimer);mpTimer=setTimeout(()=>{mpCheck(false);},ms==null?400:ms);}
+
+window.ypMpNotify={check:function(){return mpCheck(true);},open:mpOpenSimConnections,pending:function(){const u=mpUid();return u?Object.keys(mpPending[u]||{}):[];}};
+/* test-only preview hook: never writes to the server */
+window.ypMpNotifyPreview=function(data){mpMock=data||null;if(!mpMock){mpQueue=[];mpHidePop();}return mpCheck(true);};
+
+function mpStart(){
+  mpRegisterTypes();mpHookBellOpen();
+  setTimeout(()=>mpCheck(false),MP_FIRST_MS);
+  setInterval(()=>{
+    mpHookBellOpen();
+    if(!mpVisible())return;
+    if(!mpSignedIn()){mpCheck(false);return;}
+    if(Date.now()-mpLastCheck>=MP_POLL_MS)mpCheck(false);
+  },3000);
+  document.addEventListener('visibilitychange',()=>{if(mpVisible()){mpSoon(600);setTimeout(mpShowNext,900);}});
+  window.addEventListener('focus',()=>mpSoon(800));
+  window.addEventListener('resize',()=>{const el=document.getElementById('yp-mp-pop');if(el)mpPlacePop(el);});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mpStart);else mpStart();
+})();
+

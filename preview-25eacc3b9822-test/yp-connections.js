@@ -126,7 +126,7 @@ function buildBody(card){
   }
 
   body.appendChild(sub('Connected Players'));var lc=list();
-  if(!g.connected.length){var be2=box();be2.appendChild(p('yp-conn-note','No connections yet. Search for a player to connect for buying, selling, renting, or boarding together.'));lc.appendChild(be2);}
+  if(!g.connected.length){var be2=box();be2.appendChild(p('yp-conn-note','Buy, sell or rent with others. Kids 13+ may board for free so you can help them save. (invite-only) You must connect first before any joint ventures begin.'));lc.appendChild(be2);}
   g.connected.forEach(function(r){var b=box();b.dataset.connId=r.id;
     if(S.confirmRemove===r.id){
       b.appendChild(p('yp-conn-text','Remove <b>'+esc(r.other_name)+'</b> from your connections?'));
@@ -284,6 +284,7 @@ window.ypOpenConnectionPicker=function(opts){
 /* ---------- preview hook for screenshots (never writes to the server) ---------- */
 window.ypConnectionsPreview=function(state){PREVIEW=state||null;S.rows=null;S.loaded=false;S.uid=null;S.results=null;S.searched=false;S.query='';S.msg='';var c=document.getElementById('yp-connections');if(c)c.remove();mount();};
 
+window.ypConnectionsNotifySource=function(){return {preview:!!PREVIEW,rows:S.rows,loaded:!!S.loaded,error:S.error||''};};
 window.ypConnections={reload:function(){return load(true).then(function(r){renderAll();return r;});},list:function(){return load(false);},mount:mount};
 
 function start(){addCss();mount();setInterval(function(){try{mount();}catch(e){}},1000);

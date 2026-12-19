@@ -651,6 +651,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else init();
 
 /* ---------- non-mutating test/screenshot preview hook ---------- */
+window.ypShareRentalNotifySource=function(){return {preview:!!PREVIEW,deals:S.deals,loaded:!!S.loaded};};
 window.ypShareRentalPreview={
   setDeals:function(deals,opts){
     opts=opts||{};
@@ -669,5 +670,25 @@ window.ypShareRentalPreview={
     var sh=document.getElementById('yp-share-rental-sheet');if(sh)sh.remove();
     renderFeedCard();
   }
+};
+/* ---------- Request-review property card (opened from a Property ID link in Sim Connections) ---------- */
+window.ypShareRentalRequestInfo=function(dealId){
+  var d=(S.deals||[]).filter(function(x){return x&&String(x.id)===String(dealId);})[0];
+  if(!d)return null;
+  var incoming=d.status==='pending'&&d.my_status==='pending';
+  var weekly=Math.round(+d.weekly_rent||0);
+  var bond=Math.round(+d.bond_amount||0)||(d.members||[]).reduce(function(s,m){return s+Math.round(+m.bond_share||0);},0)||Math.round(+d.my_bond_share||0);
+  var rentRows=[{label:'Weekly Rent',value:fmt(weekly)+'/wk'}];
+  var moveRows=[{label:'Bond (4 weeks)',value:bond?fmt(bond):fmt(Math.round(+d.my_bond_share||0))},{label:'Your Bond Share',value:fmt(d.my_bond_share)}];
+  if(+d.advance_amount>0)moveRows.push({label:'Rent In Advance',value:fmt(d.advance_amount)});
+  var mates=(d.members||[]).map(function(m){
+    var st=m.status==='accepted'?'Accepted':m.status==='declined'?'Declined':'Pending';
+    var rs=m.weekly_rent_share!=null?Math.round(+m.weekly_rent_share):Math.round(weekly*(+m.share_pct||0)/100);
+    return {label:(m.display_name||'Housemate')+(m.user_id&&m.user_id===myUid()?' (You)':''),hint:fmtPct(m.share_pct)+' share · '+st,value:fmt(rs)+'/wk'};
+  });
+  var status=incoming?'Waiting for your answer':d.status==='active'?'Active':d.my_status==='accepted'?'You accepted · waiting on housemates':String(d.status||'');
+  return {kind:'share',heading:'Share Rental',status:status,canAct:incoming&&!S.busy[d.id],approveLabel:'Accept',
+    sections:[{heading:'Weekly Rent',rows:rentRows},{heading:'Move-in Bond',rows:moveRows},{heading:'Housemates',rows:mates}],
+    act:function(decision){respondDeal(d,decision==='approve'?'accept':'decline');}};
 };
 })();

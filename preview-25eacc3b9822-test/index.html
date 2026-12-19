@@ -4380,24 +4380,24 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 </script>
 <script src="yp-paycalc.js?v=dates333"></script>
 <script src="yp-income-form.js?v=dates333"></script>
-<script src="map-preview.js?v=dates339"></script>
+<script src="map-preview.js?v=dates340"></script>
 <script src="player-market.js?v=dates333"></script>
 <script src="yp-market-cloud.js?v=dates339"></script>
 <script src="car-yard.js?v=dates333"></script>
 <script src="yp-units.js?v=dates333"></script>
 <script src="yp-admin.js?v=dates333"></script>
 <script src="overture-layer.js?v=dates333"></script>
-<script src="yp-notify.js?v=dates333"></script>
+<script src="yp-notify.js?v=dates340"></script>
 <script src="yp-career.js?v=dates333"></script>
 <script src="yp-skills.js?v=dates333"></script>
 <script src="yp-workexp.js?v=dates333"></script>
 <script src="yp-education.js?v=dates333"></script>
 <script src="yp-certs.js?v=dates333"></script>
 <script src="yp-refresh.js?v=dates333"></script>
-<script src="yp-connections.js?v=dates339"></script>
-<script src="yp-share-rental.js?v=dates339"></script>
-<script src="yp-co-ownership.js?v=dates339"></script>
-<script src="yp-boarding.js?v=dates339"></script>
+<script src="yp-connections.js?v=dates340"></script>
+<script src="yp-share-rental.js?v=dates340"></script>
+<script src="yp-co-ownership.js?v=dates340"></script>
+<script src="yp-boarding.js?v=dates340"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 <script>/* Admin, Properties, View On Map opens ./?adminmap=CODE&gid=...&lon=...&lat=... : show the map at that property, without the player Welcome / Sign-in screen. Only when adminmap is in the URL; the normal app URL is unchanged. */
 (function(){
@@ -4439,4 +4439,25 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
+<style id="yp-req-card-css">
+/* Property card picture: keep it shorter on shorter screens (e.g. iPhone Safari with its toolbars) so the Type / bedrooms / bathroom pills are never cut off by the buttons */
+@media (max-height:880px){#yp-sale-detail .card>.yp-bldg-head,#yp-rent-detail .card>.yp-bldg-head{height:clamp(110px,calc(100dvh - 700px),200px);aspect-ratio:auto}
+#yp-sale-detail .card>.yp-bldg-head>img,#yp-rent-detail .card>.yp-bldg-head>img{width:100%;height:100%;object-fit:cover}}
+/* Request-review property card (opened from a Sim Connections request) */
+#yp-sale-detail .yp-req-status,#yp-rent-detail .yp-req-status{margin:4px 0 12px;text-align:left}
+#yp-sale-detail .yp-req-pill,#yp-rent-detail .yp-req-pill{display:inline-block;padding:5px 12px;border-radius:999px;background:#fff1e6;color:#b8410a;font:700 13px/1.25 Inter,system-ui,sans-serif}
+#yp-sale-detail .yp-req-sec,#yp-rent-detail .yp-req-sec{margin:0 0 12px;text-align:left}
+#yp-sale-detail .yp-req-head,#yp-rent-detail .yp-req-head{margin:0;padding:10px 14px 6px;color:#ff8a33;font:800 16px/1.2 Inter,system-ui,sans-serif;background:#f6f8fb;border:1px solid rgba(20,33,61,.08);border-bottom:0;border-radius:16px 16px 0 0}
+#yp-sale-detail .yp-req-box,#yp-rent-detail .yp-req-box{margin:0;padding:2px 14px 8px;background:#f6f8fb;border:1px solid rgba(20,33,61,.08);border-top:0;border-radius:0 0 16px 16px}
+#yp-sale-detail .yp-req-row,#yp-rent-detail .yp-req-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px;padding:7px 0;border-top:1px solid rgba(20,33,61,.08)}
+#yp-sale-detail .yp-req-row:first-child,#yp-rent-detail .yp-req-row:first-child{border-top:0}
+#yp-sale-detail .yp-req-label,#yp-rent-detail .yp-req-label{font:600 14px/1.3 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left;min-width:0}
+#yp-sale-detail .yp-req-hint,#yp-rent-detail .yp-req-hint{display:block;margin-top:2px;font:500 12px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
+#yp-sale-detail .yp-req-value,#yp-rent-detail .yp-req-value{font:700 15px/1.3 Inter,system-ui,sans-serif;color:#14213d;text-align:right;font-variant-numeric:tabular-nums;flex:none;max-width:55%}
+#yp-sale-detail .yp-req-total .yp-req-label,#yp-sale-detail .yp-req-total .yp-req-value{font-weight:800;color:#0b2545}
+#yp-sale-detail .yp-req-actions,#yp-rent-detail .yp-req-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px;width:100%}
+#yp-sale-detail .yp-step-foot .yp-req-btn,#yp-rent-detail .yp-step-foot .yp-req-btn{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:48px;margin:0;border-radius:999px;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;padding:0 12px}
+#yp-sale-detail .yp-step-foot .yp-req-approve,#yp-rent-detail .yp-step-foot .yp-req-approve{border:0;background:#b8410a;color:#fff}
+#yp-sale-detail .yp-step-foot .yp-req-decline,#yp-rent-detail .yp-step-foot .yp-req-decline{border:0;background:#e8edf5;color:#14213d}
+</style>
 </body></html>

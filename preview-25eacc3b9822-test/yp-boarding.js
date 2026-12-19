@@ -401,6 +401,7 @@ function buildFeedCard(){
   addCss();
   if(!signedIn()&&!PREVIEW)return null;
   var g=groups(S.rows);
+  if(!g.incoming.length&&!g.active.length&&!g.sent.length&&!S.msg)return null;
   /* Rendered inside the Sim Connections card (#yp-sim-conn-boarding): no white card shell or blue title of its own. */
   var card=mk('div','yp-bd-sections');card.id='yp-boarding';
   var body=mk('div','yp-bd-body');
@@ -469,14 +470,6 @@ function buildFeedCard(){
     body.appendChild(ls);
   }
 
-  body.appendChild(mk('h3','yp-bd-sub yp-own-head-label','Invite A Boarder'));
-  var ib=mk('div','yp-bd-box');
-  if(!g.incoming.length&&!g.active.length&&!g.sent.length)ib.appendChild(mk('p','yp-bd-text','No boarding invites or boarders yet.'));
-  ib.appendChild(mk('p','yp-bd-note','Boarding is invite-only. You can only invite players in your Connections.'));
-  var ia=mk('div','yp-bd-actions');
-  ia.appendChild(btn('yp-bd-btn-primary','Invite a Connected Player to Board',function(){openBoardingInviteSheet();},'yp-bd-invite-btn'));
-  ib.appendChild(ia);
-  body.appendChild(ib);
 
   if(S.msg){var m=mk('p','yp-bd-msg'+(S.msgErr?' yp-bd-err':' yp-bd-ok'),esc(S.msg));m.id='yp-boarding-msg';m.setAttribute('role','status');body.appendChild(m);}
 
@@ -577,6 +570,7 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ---------- non-mutating test/screenshot preview hook ---------- */
+window.ypBoardingNotifySource=function(){return {preview:!!PREVIEW,rows:S.rows,loaded:!!S.loaded};};
 window.ypBoardingPreview={
   setRows:function(rows,opts){
     opts=opts||{};
@@ -599,5 +593,17 @@ window.ypBoardingPreview={
     var sh=document.getElementById('yp-boarding-sheet');if(sh)sh.remove();
     renderFeedCard();
   }
+};
+/* ---------- Request-review property card (opened from a Property ID link in Sim Connections) ---------- */
+window.ypBoardingRequestInfo=function(id){
+  var r=(S.rows||[]).filter(function(x){return x&&String(x.id)===String(id);})[0];
+  if(!r)return null;
+  var incoming=r.status==='pending'&&r.my_role==='boarder';
+  var rows=[{label:'Host',value:r.host_name||'Host'},{label:'Weekly Board',value:fmt(r.weekly_board)+'/wk'}];
+  if(r.note)rows.push({label:'Note',value:String(r.note)});
+  var status=incoming?'Waiting for your answer':r.status==='active'?'Active':r.status==='pending'?'Waiting on '+(r.boarder_name||'boarder'):String(r.status||'');
+  return {kind:'board',heading:'Boarding Invite',status:status,canAct:incoming&&!S.busy[r.id],approveLabel:'Accept',
+    sections:[{heading:'Boarding',rows:rows}],
+    act:function(decision){respond(r,decision==='approve'?'accept':'decline');}};
 };
 })();
