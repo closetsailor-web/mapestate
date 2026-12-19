@@ -378,7 +378,7 @@
   async function boot(){
     try {
       manifest = await (await fetch('data/chunk-manifest.json')).json();
-      boundary = await (await fetch('data/boundary.geojson')).json();
+      boundary = await (await fetch('data/boundary-line.geojson')).json();
       window.__ygLayer = 'manifest';
     } catch (e) { window.__ygLayer = 'manifest-fail'; return; }
     const wait = setInterval(() => { if (attach()) clearInterval(wait); }, 200);

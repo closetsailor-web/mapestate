@@ -620,7 +620,7 @@ function ydAmBaseLabels(map){
   if(!map.getSource('yp-island-labels'))map.addSource('yp-island-labels',{type:'geojson',data:'data/codes/island-labels.geojson'});
   if(!map.getSource('yp-council-labels'))map.addSource('yp-council-labels',{type:'geojson',data:'data/codes/councils.geojson'});
   if(!map.getSource('yp-suburb-labels'))map.addSource('yp-suburb-labels',{type:'geojson',data:'data/codes/labels.geojson'});
-  if(!map.getSource('yd-boundary'))map.addSource('yd-boundary',{type:'geojson',data:'data/boundary.geojson'});
+  if(!map.getSource('yd-boundary'))map.addSource('yd-boundary',{type:'geojson',data:'data/boundary-line.geojson'});
   const add=spec=>{if(map.getLayer(spec.id))return;try{map.addLayer(spec);}catch(e){}};
   add({id:'yp-mask-ocean',type:'fill',source:'yp-play-mask',filter:['==',['get','kind'],'ocean'],paint:{'fill-color':'#c9dcea','fill-opacity':1}});
   add({id:'yp-island-fill',type:'fill',source:'yp-islands',paint:{'fill-color':'#e6edda','fill-opacity':1}});
