@@ -532,6 +532,13 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     return 15;
   }
 
+  function playerExactAmount() {
+    const inc = (typeof INC === 'function' && INC()) || {};
+    const ex = +inc.exactPay;
+    if (isFinite(ex) && ex > 0) return String(ex);
+    return String(bandMidOf(playerBand()));
+  }
+
   function playerFreq() {
     const inc = (typeof INC === 'function' && INC()) || {};
     const v = String(inc.view || '').toLowerCase();
@@ -714,7 +721,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     const freqLab = (FREQS.find(f => f.key === state.freq) || FREQS[3]).label;
     const perLab = (PERIODS.find(f => f.key === state.period) || PERIODS[0]).label;
 
-    const exactFields = state.exact ? `
+    const exactFields = `
       <div class="yp-pc-exact" id="yp-pc-exact-fields">
         <div class="yp-pc-payrow">
           <div class="yp-pc-field">
@@ -739,29 +746,12 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
             <p class="yp-pc-hint" id="yp-pc-hours-hint" style="margin:8px 2px 0">Full-time is 38 hours.${r && r.yearlyGross != null ? ' That is ' + fmtMoney(state.includesSuper ? r.package : r.yearlyGross, true) + ' a year.' : ''}</p>
           </div>
         </div>` : ''}
-      </div>` : '';
+      </div>`;
 
     const summary = ypPayCalcSummaryHTML(r, sl);
 
     body.innerHTML = `
       <div class="yp-pc-one">
-        <div class="yp-pc-top">
-          <div class="yp-pc-field">
-            <label for="yp-pc-band">Yearly Income Band</label>
-            <button type="button" class="yp-pc-ctl${state.openMenu === 'band' ? ' open' : ''}" id="yp-pc-band" aria-haspopup="listbox" aria-expanded="${state.openMenu === 'band' ? 'true' : 'false'}" data-pc-menu="band"><span>${bandLabelOf(state.band)}</span>${CHEVRON}</button>
-          </div>
-          <div class="yp-pc-field">
-            <label for="yp-pc-freq">Pay Frequency</label>
-            <button type="button" class="yp-pc-ctl${state.openMenu === 'freq' ? ' open' : ''}" id="yp-pc-freq" aria-haspopup="listbox" aria-expanded="${state.openMenu === 'freq' ? 'true' : 'false'}" data-pc-menu="freq"><span>${freqLab}</span>${CHEVRON}</button>
-          </div>
-        </div>
-        ${state.openMenu === 'band' ? menuHtml('band', bands, String(state.band)) : ''}
-        ${state.openMenu === 'freq' ? menuHtml('freq', FREQS, state.freq) : ''}
-        <p class="yp-pc-hint" id="yp-pc-midhint">${hint}</p>
-        <button type="button" class="yp-pc-toggle${state.exact ? ' on' : ''}" id="yp-pc-exact" role="switch" aria-checked="${state.exact ? 'true' : 'false'}" aria-label="Use Exact Pay" data-pc-toggle="exact">
-          <div class="copy"><strong>Use Exact Pay</strong><span class="sub">Optional. Type an exact amount.</span></div>
-          <div class="yp-pc-sw" aria-hidden="true"><i></i></div>
-        </button>
         ${exactFields}
         <button type="button" class="yp-pc-toggle${state.includesSuper ? ' on' : ''}" id="yp-pc-insuper" role="switch" aria-checked="${state.includesSuper ? 'true' : 'false'}" aria-label="Pay Includes Super" data-pc-toggle="includesSuper">
           <div class="copy"><strong>Pay Includes Super</strong><span class="sub">The amount is a package. Super is not take-home.</span></div>
@@ -870,10 +860,10 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     state = {
       band: playerBand(),
       freq: playerFreq(),
-      exact: false,
+      exact: true,
       includesSuper: false,
       period: 'annually',
-      amount: '',
+      amount: playerExactAmount(),
       hours: 38,
       tab: 'summary',
       openMenu: null
@@ -934,12 +924,26 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     const body = document.createElement('div');
     body.className = 'yp-pc-body';
     card.appendChild(body);
-    if (!cardState) cardState = { band: playerBand(), freq: playerFreq(), exact: false, includesSuper: false, period: 'annually', amount: '', hours: 38, tab: 'summary', openMenu: null };
+    if (!cardState) cardState = { band: playerBand(), freq: playerFreq(), exact: true, includesSuper: false, period: 'annually', amount: playerExactAmount(), hours: 38, tab: 'summary', openMenu: null };
     const use = () => { state = cardState; host = body; };
     use();
     paint();
     body.addEventListener('focusin', use);
     body.addEventListener('input', use, true);
+    /* The feed can replace this card's contents, which drops listeners placed on the input itself.
+       Listen on the body so Yearly Pay still updates the figures. */
+    body.addEventListener('input', ev => {
+      const t = ev.target;
+      if (!t || !t.id) return;
+      use();
+      if (t.id === 'yp-pc-amt') {
+        state.amount = applyPayAmountInput(t);
+        refreshFigures();
+      } else if (t.id === 'yp-pc-hours-in') {
+        state.hours = t.value;
+        refreshFigures();
+      }
+    });
     body.addEventListener('click', ev => { use(); onClick(ev); });
     return card;
   }
