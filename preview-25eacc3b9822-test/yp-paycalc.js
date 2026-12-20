@@ -324,6 +324,9 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu button.on{background:#eef4ff;color:#1557c0;font-weight:800}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu button svg{width:18px;height:18px;color:#1557c0;flex:none}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours{margin-top:12px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-plain,:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub.yp-pc-plain{color:#3d4a63}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours .yp-pc-payrow{margin-bottom:4px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours #yp-pc-ordinary-head{margin:10px 0 6px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours .yp-pc-field{margin:0}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1.5px solid #dfe5ef;border-radius:999px;padding:3px;margin:0 0 8px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-tabs button{appearance:none;-webkit-appearance:none;border:0;background:transparent;min-height:36px;border-radius:999px;font:750 13.5px Inter,system-ui,sans-serif;color:#5a6780;cursor:pointer}
@@ -567,8 +570,9 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
       const amt = parsePayAmount(state.amount);
       if (!isFinite(amt) || amt < 0) return ypPayCalc({ yearlyGross: 0, includesSuper });
       if (state.period === 'hourly') {
-        const hours = isFinite(+state.hours) ? +state.hours : 38;
-        return ypPayCalc({ hourlyRate: amt, hoursPerWeek: hours, includesSuper });
+        const hours = state.casual && state.hours !== '' && isFinite(+state.hours) ? Math.max(0, +state.hours) : 38;
+        const weeks = state.casual && state.weeks !== '' && state.weeks != null && isFinite(+state.weeks) ? Math.max(0, +state.weeks) : 52;
+        return ypPayCalc({ hourlyRate: amt, hoursPerWeek: hours, weeksPerYear: weeks, includesSuper });
       }
       return ypPayCalc({ amount: amt, period: state.period, includesSuper });
     }
@@ -738,13 +742,37 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
         </div>
         ${menuHtml('period', PERIODS, state.period)}
         ${state.period === 'hourly' ? `<div class="yp-pc-hours" id="yp-pc-hours">
-          <div class="yp-pc-field">
-            <label for="yp-pc-hours-in">Hours Per Week</label>
-            <div class="yp-pc-ctl yp-pc-money">
-              <input id="yp-pc-hours-in" inputmode="decimal" autocomplete="off" aria-label="Hours Per Week" value="${state.hours}">
+          <button type="button" class="yp-pc-toggle${state.casual ? ' on' : ''}" id="yp-pc-casual" role="switch" aria-checked="${state.casual ? 'true' : 'false'}" aria-label="Casual Or Part-Time Hours" data-pc-toggle="casual">
+            <div class="copy"><strong>Casual Or Part-Time Hours</strong><span class="sub yp-pc-plain">${state.casual ? 'Enter casual hours below.' : 'Full Time, 38 Hours Per Week.'}</span></div>
+            <div class="yp-pc-sw" aria-hidden="true"><i></i></div>
+          </button>
+          ${state.casual ? `<h3 class="yp-own-head-label" id="yp-pc-ordinary-head">Ordinary Hours</h3>
+          <div class="yp-pc-payrow">
+            <div class="yp-pc-field">
+              <label for="yp-pc-hours-in">Hours</label>
+              <div class="yp-pc-ctl yp-pc-money">
+                <input id="yp-pc-hours-in" inputmode="decimal" autocomplete="off" aria-label="Hours" value="${state.hours}">
+              </div>
             </div>
-            <p class="yp-pc-hint" id="yp-pc-hours-hint" style="margin:8px 2px 0">Full-time is 38 hours.${r && r.yearlyGross != null ? ' That is ' + fmtMoney(state.includesSuper ? r.package : r.yearlyGross, true) + ' a year.' : ''}</p>
+            <div class="yp-pc-field">
+              <label for="yp-pc-hours-each">Each</label>
+              <div class="yp-pc-ctl" id="yp-pc-hours-each"><span>Week</span></div>
+            </div>
           </div>
+          <p class="yp-pc-hint yp-pc-plain">Set how many hours per week you work.</p>
+          <div class="yp-pc-payrow">
+            <div class="yp-pc-field">
+              <label for="yp-pc-weeks-in">Weeks</label>
+              <div class="yp-pc-ctl yp-pc-money">
+                <input id="yp-pc-weeks-in" inputmode="decimal" autocomplete="off" aria-label="Weeks" value="${state.weeks != null ? state.weeks : 52}">
+              </div>
+            </div>
+            <div class="yp-pc-field">
+              <label for="yp-pc-weeks-each">Each</label>
+              <div class="yp-pc-ctl" id="yp-pc-weeks-each"><span>Year</span></div>
+            </div>
+          </div>
+          <p class="yp-pc-hint yp-pc-plain">Number of weeks per year only applies to annual figures.</p>` : ''}
         </div>` : ''}
       </div>`;
 
@@ -777,6 +805,13 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     if (hrs) {
       hrs.addEventListener('input', ev => {
         state.hours = ev.target.value;
+        refreshFigures();
+      });
+    }
+    const wks = document.getElementById('yp-pc-weeks-in');
+    if (wks) {
+      wks.addEventListener('input', ev => {
+        state.weeks = ev.target.value;
         refreshFigures();
       });
     }
@@ -820,7 +855,18 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
       const key = t.getAttribute('data-pc-key');
       if (kind === 'band') state.band = +key;
       if (kind === 'freq') state.freq = key;
-      if (kind === 'period') state.period = key;
+      if (kind === 'period' && key !== state.period) {
+        const amt = parsePayAmount(state.amount);
+        if (isFinite(amt)) {
+          const hrs = state.casual && state.hours !== '' && isFinite(+state.hours) ? Math.max(0, +state.hours) : 38;
+          const wks = state.casual && state.weeks !== '' && state.weeks != null && isFinite(+state.weeks) ? Math.max(0, +state.weeks) : 52;
+          const perYear = per => per === 'hourly' ? hrs * wks : ({ annually: 1, monthly: 12, fortnightly: 26, weekly: 52, daily: 260 }[per] || 1);
+          const yearly = amt * perYear(state.period);
+          const next = perYear(key) > 0 ? yearly / perYear(key) : amt;
+          state.amount = String(Math.round(next * 10000) / 10000);
+        }
+        state.period = key;
+      } else if (kind === 'period') state.period = key;
       state.openMenu = null;
       paint();
       return;
@@ -838,6 +884,12 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
         }
       } else if (which === 'includesSuper') {
         state.includesSuper = !state.includesSuper;
+      } else if (which === 'casual') {
+        state.casual = !state.casual;
+        if (state.casual) {
+          if (state.hours === '' || state.hours == null) state.hours = 38;
+          if (state.weeks === '' || state.weeks == null) state.weeks = 52;
+        }
       }
       closeMenus();
       paint();
@@ -865,6 +917,8 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
       period: 'annually',
       amount: playerExactAmount(),
       hours: 38,
+      weeks: 52,
+      casual: false,
       tab: 'summary',
       openMenu: null
     };
@@ -924,7 +978,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     const body = document.createElement('div');
     body.className = 'yp-pc-body';
     card.appendChild(body);
-    if (!cardState) cardState = { band: playerBand(), freq: playerFreq(), exact: true, includesSuper: false, period: 'annually', amount: playerExactAmount(), hours: 38, tab: 'summary', openMenu: null };
+    if (!cardState) cardState = { band: playerBand(), freq: playerFreq(), exact: true, includesSuper: false, period: 'annually', amount: playerExactAmount(), hours: 38, weeks: 52, casual: false, tab: 'summary', openMenu: null };
     const use = () => { state = cardState; host = body; };
     use();
     paint();
@@ -941,6 +995,9 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
         refreshFigures();
       } else if (t.id === 'yp-pc-hours-in') {
         state.hours = t.value;
+        refreshFigures();
+      } else if (t.id === 'yp-pc-weeks-in') {
+        state.weeks = t.value;
         refreshFigures();
       }
     });
