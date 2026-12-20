@@ -92,24 +92,9 @@ function build(){
  var s=state(),f=s.f;var wrap=el('div','yp-hlc');wrap.id='yp-hlc';var cur=wrap;
  function scn(id,title){var box=el('div','yp-hlc-scn');box.dataset.scn=id;box.appendChild(scnHead(id,title));var body=el('div','yp-hlc-scnbody');body.id='yp-hlc-body-'+id;box.appendChild(body);wrap.appendChild(box);cur=body;setScn(box,isOpen(id));}
  var title=head('Home Loan Calculator');title.classList.add('yp-hlc-title');wrap.appendChild(title);
- var intro=el('p','yp-hlc-note','Scenarios filled in from your figures above, so you can see where you stand. Tap a scenario to open or close it. Change any amount, or pick from a dropdown, and the results update straight away.');wrap.appendChild(intro);
-
- /* Your figures */
- wrap.appendChild(head('Your Figures'));var b=box();
- readRow(b.dl,'Salary Before Tax',money(f.salaryYr),'A year, from Your Income.');
- readRow(b.dl,'Take-Home Pay',money(f.takeWk),'Each week, from Your Income.');
- readRow(b.dl,'Your Spending',money(f.spendWk),'Each week. Budget, bills and other debts.');
- readRow(b.dl,'Left Each Week',money(f.leftWk),'Take-home pay minus your spending.','yp-hlc-left');
- readRow(b.dl,'Personal Borrowing Power',money(f.power),'The loan amount used below.');
- readRow(b.dl,'Deposit And Costs',money(f.need),'Cash needed before a bank lends the rest.');
- readRow(b.dl,'Saved So Far',money(f.saved),'Your savings toward the deposit and costs.');
- readRow(b.dl,'Your Loan Rate',pct(f.loanRate),'The loan rate behind the Test Rate.');
- readRow(b.dl,'Test Rate',pct(f.testRate),'Your loan rate plus the safety buffer.');
- readRow(b.dl,'Loan Term',f.term+' Years','The length used below.');
- wrap.appendChild(b.list);
 
  /* Reference rates */
- wrap.appendChild(head('Reference Rates'));b=box();
+ wrap.appendChild(head('Reference Rates'));var b=box();
  wideRow(b.dl,'Loan Type',null,select('yp-hlc-ref-loan',[['owner','Owner Occupier'],['invest','Investment']],s.ref.loan));
  wideRow(b.dl,'Repayment Type',null,select('yp-hlc-ref-repay',[['pi','Principal And Interest'],['io','Interest Only']],s.ref.repay));
  readRow(b.dl,'Average Rate',pct(REF[s.ref.loan+'_'+s.ref.repay]),'Average for new home loans, '+REF.when+'.','yp-hlc-ref-rate');
@@ -155,37 +140,8 @@ function build(){
  cur.appendChild(b.list);
 
  /* 2 Amount You Could Borrow */
- scn('s4','Scenario 4: Amount You Could Borrow');b=box();
- ctlRow(b.dl,'Repayment You Can Afford','Starts from your Left Each Week.',input('yp-hlc-b-pay',fmtIn(s.b.pay,'money'),'money','$'));
- ctlRow(b.dl,'Repayment Frequency',null,freqSel('yp-hlc-b-freq',s.b.freq));
- ctlRow(b.dl,'Length Of Loan',null,select('yp-hlc-b-years',yearOpts(),s.b.years));
- ctlRow(b.dl,'Loan Fees','Taken out of each repayment.',input('yp-hlc-b-fee',fmtIn(s.b.fee,'money'),'money','$'));
- ctlRow(b.dl,'Fee Frequency',null,freqSel('yp-hlc-b-feefreq',s.b.feeFreq));
- cur.appendChild(b.list);
- b=box();b.list.classList.add('yp-hlc-results');
- readRow(b.dl,'You Could Borrow','','Based on the repayment above.','yp-hlc-b-amt');
- readRow(b.dl,'Total Paid Over The Loan','','Every repayment added together.','yp-hlc-b-total');
- readRow(b.dl,'Interest And Fees','',null,'yp-hlc-b-int');
- cur.appendChild(b.list);
- scn('s5','Scenario 5: Borrowing If Interest Rates Change');b=box();
- r1=el('div','yp-hlc-part');r1.dataset.part='rate';b.dl.appendChild(r1);
- stepRow(r1,'yp-hlc-b',s.b.shift);
- readRow(r1,'New Interest Rate','',null,'yp-hlc-b-newrate');
- readRow(r1,'You Could Borrow Then','',null,'yp-hlc-b-newamt');
- readRow(r1,'Difference','',null,'yp-hlc-b-diff');
- cur.appendChild(b.list);
- scn('s6','Scenario 6: Borrowing With Another Loan');b=box();
- a1=el('div','yp-hlc-part');a1.dataset.part='alt';b.dl.appendChild(a1);
- ctlRow(a1,'Repayment You Can Afford','Starts from your Left Each Week.',input('yp-hlc-b-altpay',fmtIn(s.b.altPay,'money'),'money','$'));
- ctlRow(a1,'Interest Rate','Starts at your Test Rate.',input('yp-hlc-b-altrate',fmtIn(s.b.altRate,'dec'),'dec',null,'%'));
- ctlRow(a1,'Repayment Frequency',null,freqSel('yp-hlc-b-altfreq',s.b.altFreq));
- ctlRow(a1,'Length Of Loan',null,select('yp-hlc-b-altyears',yearOpts(),s.b.altYears));
- readRow(a1,'Other Loan','',null,'yp-hlc-b-altamt');
- readRow(a1,'Difference','',null,'yp-hlc-b-altdiff');
- cur.appendChild(b.list);
-
  /* 3 Paying It Off Sooner */
- scn('s7','Scenario 7: Time To Repay Your Loan');b=box();
+ scn('s7','Scenario 4: Time To Repay Your Loan');b=box();
  ctlRow(b.dl,'Amount Owing','Starts from your Personal Borrowing Power.',input('yp-hlc-c-owing',fmtIn(s.c.owing,'money'),'money','$'));
  ctlRow(b.dl,'Repayment','Starts from your Left Each Week.',input('yp-hlc-c-pay',fmtIn(s.c.pay,'money'),'money','$'));
  ctlRow(b.dl,'Repayment Frequency',null,freqSel('yp-hlc-c-freq',s.c.freq));
@@ -197,29 +153,20 @@ function build(){
  readRow(b.dl,'Total Paid','','Repayments until the loan is cleared.','yp-hlc-c-total');
  readRow(b.dl,'Interest And Fees','',null,'yp-hlc-c-int');
  cur.appendChild(b.list);
- scn('s8','Scenario 8: Paying Extra');b=box();
+ scn('s8','Scenario 5: Paying Extra');b=box();
  var e1=el('div','yp-hlc-part');e1.dataset.part='extra';b.dl.appendChild(e1);
  ctlRow(e1,'Extra Each Repayment','Added on top of your repayment.',input('yp-hlc-c-extra',fmtIn(s.c.extra,'money'),'money','$'));
  readRow(e1,'Time With Extra','',null,'yp-hlc-c-extratime');
  readRow(e1,'Time Saved','',null,'yp-hlc-c-saved');
  readRow(e1,'Interest And Fees Saved','',null,'yp-hlc-c-intsaved');
  cur.appendChild(b.list);
- scn('s9','Scenario 9: Paying It Off At A Different Rate');b=box();
+ scn('s9','Scenario 6: Paying It Off At A Different Rate');b=box();
  r1=el('div','yp-hlc-part');r1.dataset.part='rate';b.dl.appendChild(r1);
  stepRow(r1,'yp-hlc-c',s.c.shift);
  readRow(r1,'New Interest Rate','',null,'yp-hlc-c-newrate');
  readRow(r1,'Time At New Rate','',null,'yp-hlc-c-newtime');
  readRow(r1,'Difference','',null,'yp-hlc-c-diff');
  cur.appendChild(b.list);
- scn('s10','Scenario 10: A Different Repayment');b=box();
- a1=el('div','yp-hlc-part');a1.dataset.part='alt';b.dl.appendChild(a1);
- ctlRow(a1,'Repayment','Starts from your Left Each Week.',input('yp-hlc-c-altpay',fmtIn(s.c.altPay,'money'),'money','$'));
- ctlRow(a1,'Interest Rate','Starts at your Test Rate.',input('yp-hlc-c-altrate',fmtIn(s.c.altRate,'dec'),'dec',null,'%'));
- ctlRow(a1,'Repayment Frequency',null,freqSel('yp-hlc-c-altfreq',s.c.altFreq));
- readRow(a1,'Time With Other Repayment','',null,'yp-hlc-c-alttime');
- readRow(a1,'Difference','',null,'yp-hlc-c-altdiff');
- cur.appendChild(b.list);
- wrap.appendChild(el('p','yp-hlc-note yp-hlc-end','These results are estimates. They assume the interest rate stays the same and leave out upfront costs.'));
 
  wrap.addEventListener('click',function(e){e.stopPropagation();});
  wrap.addEventListener('input',onEdit);
