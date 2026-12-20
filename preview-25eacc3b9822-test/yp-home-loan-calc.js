@@ -97,15 +97,11 @@ function build(){
  wrap.appendChild(head('Reference Rates'));var b=box();
  wideRow(b.dl,'Loan Type',null,select('yp-hlc-ref-loan',[['owner','Owner Occupier'],['invest','Investment']],s.ref.loan));
  wideRow(b.dl,'Repayment Type',null,select('yp-hlc-ref-repay',[['pi','Principal And Interest'],['io','Interest Only']],s.ref.repay));
+ wideRow(b.dl,'Interest Rate','Used in every scenario below.',select('yp-hlc-rate',rateOptions(s).map(function(o){return [o[0],o[1]+(o[0]==='custom'?'':' ('+pct(o[2])+')')];}),s.rateChoice));
+ var cr=ctlRow(b.dl,'My Own Rate',null,input('yp-hlc-custom',fmtIn(s.customRate,'dec'),'dec',null,'%'));cr.id='yp-hlc-custom-row';if(s.rateChoice!=='custom')cr.hidden=true;
  readRow(b.dl,'Average Rate',pct(REF[s.ref.loan+'_'+s.ref.repay]),'Average for new home loans, '+REF.when+'.','yp-hlc-ref-rate');
  wrap.appendChild(b.list);
  wrap.appendChild(el('p','yp-hlc-note','Interest only averages are shown for reference. The estimates below assume each repayment covers interest and pays down the loan.'));
-
- /* Shared rate choice */
- wrap.appendChild(head('Interest Rate Used'));b=box();
- wideRow(b.dl,'Interest Rate','Used in every scenario below.',select('yp-hlc-rate',rateOptions(s).map(function(o){return [o[0],o[1]+(o[0]==='custom'?'':' ('+pct(o[2])+')')];}),s.rateChoice));
- var cr=ctlRow(b.dl,'My Own Rate',null,input('yp-hlc-custom',fmtIn(s.customRate,'dec'),'dec',null,'%'));cr.id='yp-hlc-custom-row';if(s.rateChoice!=='custom')cr.hidden=true;
- wrap.appendChild(b.list);
 
  /* 1 Repayment Estimate */
  scn('s1','Scenario 1: Repayment Estimate');b=box();
