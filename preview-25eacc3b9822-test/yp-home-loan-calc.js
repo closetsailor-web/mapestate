@@ -30,7 +30,19 @@ function figures(){
  var P=null,T=null;try{P=typeof ypBorrowParts==='function'?ypBorrowParts():null;}catch(e){}
  try{T=typeof ypAssessTerms==='function'?ypAssessTerms():null;}catch(e){}
  var f={ok:!!P,salaryYr:0,takeWk:0,spendWk:0,leftWk:0,power:0,need:0,saved:0,loanRate:6.72,testRate:9.72,term:30,homeLoan:0};
- if(P){f.salaryYr=+P.salaryYr||0;f.takeWk=+P.takeWk||0;f.spendWk=(+P.takeWk||0)-(+P.leftWk||0);f.leftWk=Math.max(0,+P.leftWk||0);f.power=+P.power||0;f.need=+P.need||0;f.saved=+P.savings||0;f.term=+P.termY||30;if(P.home)f.homeLoan=+P.home.loan||0;}
+ if(P){f.salaryYr=+P.salaryYr||0;f.takeWk=+P.takeWk||0;f.spendWk=(+P.takeWk||0)-(+P.leftWk||0);f.leftWk=+P.leftWk||0;f.debtWk=Math.max(0,+P.debtWk||0);f.mortgageWk=0;f.debtPayWk=0;f.power=+P.power||0;f.need=+P.need||0;f.saved=+P.savings||0;f.term=+P.termY||30;if(P.home)f.homeLoan=+P.home.loan||0;}
+ try{
+  var exG=(typeof G!=='undefined'&&G&&G.income&&typeof ypBudgetEnsureEx==='function')?ypBudgetEnsureEx(G):null;
+  if(exG&&typeof ypBudgetActiveItems==='function'){
+   ypBudgetActiveItems(exG).forEach(function(it){
+    if(!it||it.isSavings||!(it.weekly>0))return;
+    var id=String(it.billKey||it.id||'');
+    if(id==='mortgage'||/^mortgage/i.test(String(it.name||'')))f.mortgageWk+=+it.weekly;
+    else if(it.groupId==='debt-payments'||id==='car-loan')f.debtPayWk+=+it.weekly;
+   });
+  }
+ }catch(e){}
+ f.debtPayWk+=f.debtWk;
  if(T){f.loanRate=Math.round((+T.base||0)*10000)/100;f.testRate=Math.round((+T.rate||0)*10000)/100;f.term=+T.termY||f.term;}
  else if(P){f.testRate=Math.round((+P.rate||0)*10000)/100;f.loanRate=Math.round((f.testRate-(+P.buffer||0)*100)*100)/100;}
  return f;
@@ -50,7 +62,7 @@ function fresh(){
   c:{owing:amount,pay:leftMo,freq:12,fee:0,feeFreq:12,extra:0,shift:2,mode:'extra',altPay:leftMo,altRate:f.testRate,altFreq:12}
  };
 }
-function figKey(f){return [f.salaryYr,f.takeWk,f.leftWk,f.power,f.need,f.loanRate,f.testRate,f.term].join('|');}
+function figKey(f){return [f.salaryYr,f.takeWk,f.leftWk,f.power,f.need,f.loanRate,f.testRate,f.term,f.mortgageWk,f.debtPayWk].join('|');}
 function state(){var f=figures();if(!S||S.key!==figKey(f))S=fresh();else S.f=f;return S;}
 function rateOptions(s){var f=s.f;return [
  ['loan','Your Loan Rate',f.loanRate],
@@ -119,6 +131,11 @@ function build(){
  ctlRow(inputs,'Extra Each Repayment','Added on top of each repayment.',input('yp-hlc-c-extra',fmtIn(s.c.extra,'money'),'money','$'));
  readRow(b.dl,'Time To Repay','','With the extra repayment included.','yp-hlc-c-time');
  readRow(b.dl,'Time Saved By Extra','',null,'yp-hlc-c-saved');
+ readRow(b.dl,'Existing Mortgage','','Each week, from Mortgage in your budget.','yp-hlc-a-s1-mortgage');
+ readRow(b.dl,'Other Debt Payments','','Each week, from Debt Payments and other loans in your budget.','yp-hlc-a-s1-debts');
+ readRow(b.dl,'Money You Have Left','','Income minus your spending, including existing mortgage and debt payments.','yp-hlc-a-s1-left');
+ readRow(b.dl,'Could You Afford It?','',null,'yp-hlc-a-s1-afford');
+ readRow(b.dl,'Difference','',null,'yp-hlc-a-s1-diff');
 
  cur.appendChild(head('If Interest Rates Change'));b=box();
  var r1=el('div','yp-hlc-part');r1.dataset.part='rate';b.dl.appendChild(r1);
@@ -136,7 +153,9 @@ function build(){
  ctlRow(a1,'Repayment Frequency',null,freqSel('yp-hlc-a-altfreq',s.a.altFreq));
  ctlRow(a1,'Length Of Loan',null,select('yp-hlc-a-altyears',yearOpts(),s.a.altYears));
  readRow(a1,'Repayment','',null,'yp-hlc-a-altpmt');
- readRow(a1,'Money You Have Left','','From Left Each Week, after your spending.','yp-hlc-a-afford-left');
+ readRow(a1,'Existing Mortgage','','Each week, from Mortgage in your budget.','yp-hlc-a-alt-mortgage');
+ readRow(a1,'Other Debt Payments','','Each week, from Debt Payments and other loans in your budget.','yp-hlc-a-alt-debts');
+ readRow(a1,'Money You Have Left','','Income minus your spending, including existing mortgage and debt payments.','yp-hlc-a-afford-left');
  readRow(a1,'Could You Afford It?','',null,'yp-hlc-a-afford');
  readRow(a1,'Difference','',null,'yp-hlc-a-afford-diff');
  cur.appendChild(b.list);
@@ -204,6 +223,16 @@ function calc(w){
  /* 1 */
  var A=+a.amount||0,P1=loanRepay(A,rate,a.freq,a.years,a.fee,a.feeFreq),T1=P1*a.freq*a.years;
  if(A>0){set(w,'yp-hlc-a-pmt',money(P1)+' A '+cap(PER[a.freq]));set(w,'yp-hlc-a-total',money(T1));set(w,'yp-hlc-a-int',money(T1-A));}else{['yp-hlc-a-pmt','yp-hlc-a-total','yp-hlc-a-int'].forEach(function(i){set(w,i,'\u2013');});}
+ var s1Pay=P1+(+c.extra||0);
+ var s1Left=s.f.leftWk*52/a.freq;
+ set(w,'yp-hlc-a-s1-mortgage',money(s.f.mortgageWk)+' A Week');
+ set(w,'yp-hlc-a-s1-debts',money(s.f.debtPayWk)+' A Week');
+ set(w,'yp-hlc-a-s1-left',money(s1Left)+' A '+cap(PER[a.freq]));
+ var s1Gap=s1Left-s1Pay;
+ if(A>0){
+  set(w,'yp-hlc-a-s1-afford',s1Gap>=0?'Yes':'No');
+  set(w,'yp-hlc-a-s1-diff',Math.abs(s1Gap)<0.5?'No Difference':money(Math.abs(s1Gap))+(s1Gap>=0?' Left Over':' Short')+' A '+cap(PER[a.freq]));
+ }else{set(w,'yp-hlc-a-s1-afford','\u2013');set(w,'yp-hlc-a-s1-diff','\u2013');}
  var nr=Math.max(0,rate+a.shift);var NP=loanRepay(A,nr,a.freq,a.years,a.fee,a.feeFreq);
  set(w,'yp-hlc-a-shift',shiftText(a.shift));
  set(w,'yp-hlc-a-newrate',pct(nr));set(w,'yp-hlc-a-newpmt',A>0?money(NP)+' A '+cap(PER[a.freq]):'\u2013');
@@ -211,6 +240,8 @@ function calc(w){
  var AA=+a.altAmount||0,AP=loanRepay(AA,a.altRate,a.altFreq,a.altYears,a.fee,a.feeFreq),AT=AP*a.altFreq*a.altYears;
  var leftPer=s.f.leftWk*52/a.altFreq;
  set(w,'yp-hlc-a-altpmt',AA>0?money(AP)+' A '+cap(PER[a.altFreq]):'\u2013');
+ set(w,'yp-hlc-a-alt-mortgage',money(s.f.mortgageWk)+' A Week');
+ set(w,'yp-hlc-a-alt-debts',money(s.f.debtPayWk)+' A Week');
  set(w,'yp-hlc-a-afford-left',money(leftPer)+' A '+cap(PER[a.altFreq]));
  var gap=leftPer-AP;
  if(AA>0){
