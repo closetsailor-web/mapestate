@@ -2157,7 +2157,7 @@ function ypRenderAllResults(){
  const bits=[];
  const top=el('div','yp-allres-top');
  const back=el('button','yp-allres-back');back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Filters</span>';back.type='button';back.id='yp-allres-filters';back.addEventListener('click',ypAllBackToFilters);
- const mapb=el('button','yp-allres-map','Map View');mapb.type='button';mapb.id='yp-allres-map';mapb.addEventListener('click',ypAllOpenMap);
+ const mapb=el('button','yp-allres-map');mapb.innerHTML='<span class="yp-allres-map-img" aria-hidden="true"></span><span class="yp-allres-map-cap">Map</span>';mapb.type='button';mapb.id='yp-allres-map';mapb.addEventListener('click',ypAllOpenMap);
  top.append(back,mapb);bits.push(top);
  const h=el('h1','yp-week-title yp-listings-h',kind==='sale'?'For Sale':'For Rent');h.id='yp-listings-title';bits.push(h);
  const loading=!!res.pending&&ypAllListTries<40;
@@ -2213,7 +2213,7 @@ function ypMountListViewBtn(){
  let b=document.getElementById('yp-listview-btn');
  const a=window.__ypAllResults;const on=!!(a&&a.on);
  if(!on){if(b)b.remove();return;}
- if(!b){b=document.createElement('button');b.type='button';b.id='yp-listview-btn';b.textContent='List View';b.setAttribute('aria-label','Show the results as a list');b.addEventListener('click',ypAllBackToList);host.appendChild(b);}
+ if(!b){b=document.createElement('button');b.type='button';b.id='yp-listview-btn';b.innerHTML='<span id="yp-listview-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></svg></span><span id="yp-listview-cap">List</span>';b.setAttribute('aria-label','Show the results as a list');b.addEventListener('click',ypAllBackToList);host.appendChild(b);}
 }
 function ypListingsSearch(){const kind=ypListingsState().tab;const flt=ypListingsFilter(kind);const panel=document.getElementById('yp-listings');if(panel)panel.remove();if(kind==='room'){window.__ypRoomFilter=flt;if(typeof listOpen==='function')listOpen('room');return;}ypAllResultsSearch(kind,flt);}
 function ypListingsAfterPlace(){if(window.__ypListingsPending)ypListingsShowResults();}
@@ -2438,7 +2438,7 @@ function ypWireWhere(){
  if(!ypLocalPlaces)ypLoadLocalPlaces().then(()=>{if(input.isConnected&&input.value.trim())run();});
 }
 /* The search bar at the top of each Listings map. It opens the shared Choose location card. */
-function ypMountListSearch(){const host=document.getElementById('map');if(!host)return;if(!document.getElementById('yp-filters-btn')){const f=document.createElement('button');f.type='button';f.id='yp-filters-btn';f.textContent='Filters';f.setAttribute('aria-label','Filter the listings');f.addEventListener('click',()=>ypOpenListingsScreen());host.appendChild(f);}setTimeout(ypLoadLocalPlaces,0);}
+function ypMountListSearch(){const host=document.getElementById('map');if(!host)return;if(!document.getElementById('yp-filters-btn')){const f=document.createElement('button');f.type='button';f.id='yp-filters-btn';f.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Filters</span>';f.setAttribute('aria-label','Filter the listings');f.addEventListener('click',()=>ypOpenListingsScreen());host.appendChild(f);}setTimeout(ypLoadLocalPlaces,0);}
 function ypCentreChosen(){
  const p=window.__ypListCentre||window.__ypPlace;
  if(!p||!ypMap||!Number.isFinite(+p.lon)||!Number.isFinite(+p.lat))return false;
