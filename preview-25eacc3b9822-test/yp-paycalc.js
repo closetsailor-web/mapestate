@@ -325,6 +325,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-menu button svg{width:18px;height:18px;color:#1557c0;flex:none}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours{margin-top:12px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-plain,:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub.yp-pc-plain{color:#3d4a63}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-sumfreq{margin:6px 0 10px;max-width:calc(50% - 4px)}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours .yp-pc-payrow{margin-bottom:4px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours #yp-pc-ordinary-head{margin:10px 0 6px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hours .yp-pc-field{margin:0}
@@ -572,6 +573,8 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
       if (state.period === 'hourly') {
         const hours = state.casual && state.hours !== '' && isFinite(+state.hours) ? Math.max(0, +state.hours) : 38;
         const weeks = state.casual && state.weeks !== '' && state.weeks != null && isFinite(+state.weeks) ? Math.max(0, +state.weeks) : 52;
+        /* Weekly, fortnightly, monthly and daily figures are for a period that is worked, so they use a full 52 weeks. */
+        state.periodResult = ypPayCalc({ hourlyRate: amt, hoursPerWeek: hours, weeksPerYear: 52, includesSuper });
         return ypPayCalc({ hourlyRate: amt, hoursPerWeek: hours, weeksPerYear: weeks, includesSuper });
       }
       return ypPayCalc({ amount: amt, period: state.period, includesSuper });
@@ -581,6 +584,10 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 
   function sliceOf(r) {
     if (!r) return null;
+    /* The number of weeks per year only applies to annual figures. */
+    if (state.freq !== 'annually' && state.period === 'hourly' && state.casual && state.periodResult) {
+      return state.periodResult[state.freq] || state.periodResult.weekly;
+    }
     return r[state.freq] || r.weekly;
   }
 
@@ -789,7 +796,12 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
           <button type="button" role="tab" class="${state.tab === 'summary' ? 'on' : ''}" id="yp-pc-tab-summary" aria-selected="${state.tab === 'summary' ? 'true' : 'false'}" data-pc-tab="summary">Summary</button>
           <button type="button" role="tab" class="${state.tab === 'tax' ? 'on' : ''}" id="yp-pc-tab-tax" aria-selected="${state.tab === 'tax' ? 'true' : 'false'}" data-pc-tab="tax">Tax Band</button>
         </div>
-        ${state.tab === 'summary' ? summary : taxBandHtml(r)}
+        ${state.tab === 'summary' ? `<div class="yp-pc-field yp-pc-sumfreq">
+          <label for="yp-pc-freq">Pay Frequency</label>
+          <button type="button" class="yp-pc-ctl${state.openMenu === 'freq' ? ' open' : ''}" id="yp-pc-freq" aria-haspopup="listbox" aria-expanded="${state.openMenu === 'freq' ? 'true' : 'false'}" data-pc-menu="freq"><span>${freqLab}</span>${CHEVRON}</button>
+        </div>
+        ${menuHtml('freq', FREQS, state.freq)}
+        ${summary}` : taxBandHtml(r)}
       </div>
       <p class="yp-pc-footnote" id="yp-pc-footnote">This is an estimate for the 2026–27 tax year. It does not include tax offsets or extra deductions.</p>`;
 
@@ -867,6 +879,10 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
         }
         state.period = key;
       } else if (kind === 'period') state.period = key;
+      if (kind === 'period') {
+        /* The Summary follows the Period chosen at the top. Hourly pay shows as weekly. */
+        state.freq = key === 'hourly' ? 'weekly' : key;
+      }
       state.openMenu = null;
       paint();
       return;
@@ -911,7 +927,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     document.getElementById('yp-paycalc')?.remove();
     state = {
       band: playerBand(),
-      freq: playerFreq(),
+      freq: 'annually',
       exact: true,
       includesSuper: false,
       period: 'annually',
@@ -978,7 +994,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
     const body = document.createElement('div');
     body.className = 'yp-pc-body';
     card.appendChild(body);
-    if (!cardState) cardState = { band: playerBand(), freq: playerFreq(), exact: true, includesSuper: false, period: 'annually', amount: playerExactAmount(), hours: 38, weeks: 52, casual: false, tab: 'summary', openMenu: null };
+    if (!cardState) cardState = { band: playerBand(), freq: 'annually', exact: true, includesSuper: false, period: 'annually', amount: playerExactAmount(), hours: 38, weeks: 52, casual: false, tab: 'summary', openMenu: null };
     const use = () => { state = cardState; host = body; };
     use();
     paint();

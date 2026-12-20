@@ -117,24 +117,17 @@ function build(){
 
  /* 1 Repayment Estimate */
  scn('s1','Scenario 1: Repayment Estimate');b=box();var inputs=b.dl;
- ctlRow(b.dl,'Amount Borrowed','Starts from your Personal Borrowing Power.',input('yp-hlc-a-amount',fmtIn(s.a.amount,'money'),'money','$'));
+ ctlRow(b.dl,'Amount Borrowed','Current Borrowing Power',input('yp-hlc-a-amount',fmtIn(s.a.amount,'money'),'money','$'));
  ctlRow(b.dl,'Repayment Frequency',null,freqSel('yp-hlc-a-freq',s.a.freq));
  ctlRow(b.dl,'Length Of Loan',null,select('yp-hlc-a-years',yearOpts(),s.a.years));
- ctlRow(b.dl,'Loan Fees','Optional ongoing fee.',input('yp-hlc-a-fee',fmtIn(s.a.fee,'money'),'money','$'));
- ctlRow(b.dl,'Fee Frequency',null,freqSel('yp-hlc-a-feefreq',s.a.feeFreq));
+ var standout=readRow(inputs,'Each Repayment','',null,'yp-hlc-a-pmt');
+ standout.parentNode.classList.add('yp-hlc-standout');
  cur.appendChild(b.list);
  b=box();b.list.classList.add('yp-hlc-results');
- readRow(b.dl,'Each Repayment','','Including fees.','yp-hlc-a-pmt');
- readRow(b.dl,'Total Paid Over The Loan','','Every repayment added together.','yp-hlc-a-total');
- readRow(b.dl,'Interest And Fees','','Total paid minus the amount borrowed.','yp-hlc-a-int');
  cur.appendChild(b.list);
- ctlRow(inputs,'Extra Each Repayment','Added on top of each repayment.',input('yp-hlc-c-extra',fmtIn(s.c.extra,'money'),'money','$'));
- readRow(b.dl,'Time To Repay','','With the extra repayment included.','yp-hlc-c-time');
- readRow(b.dl,'Time Saved By Extra','',null,'yp-hlc-c-saved');
  readRow(b.dl,'Existing Mortgage','','Each week, from Mortgage in your budget.','yp-hlc-a-s1-mortgage');
  readRow(b.dl,'Other Debt Payments','','Each week, from Debt Payments and other loans in your budget.','yp-hlc-a-s1-debts');
  readRow(b.dl,'Money You Have Left','','Income minus your spending, including existing mortgage and debt payments.','yp-hlc-a-s1-left');
- readRow(b.dl,'Could You Afford It?','',null,'yp-hlc-a-s1-afford');
  readRow(b.dl,'Difference','',null,'yp-hlc-a-s1-diff');
 
  cur.appendChild(head('If Interest Rates Change'));b=box();
@@ -292,10 +285,14 @@ function css(){
  '#yp-hlc .yp-hlc-fix{color:#5a6780;font:600 14px Inter,system-ui,sans-serif;flex:none}',
  '#yp-hlc .yp-hlc-in input{flex:1;min-width:0;width:100%;border:0;background:transparent;padding:0;margin:0;text-align:right;font:700 16px/1.2 Inter,system-ui,sans-serif;color:#14213d}',
  '#yp-hlc .yp-hlc-in input:focus{outline:none}',
+ '#yp-hlc .yp-hlc-in:has(#yp-hlc-a-amount),#yp-hlc .yp-hlc-in:has(#yp-hlc-a-altamount){width:176px}',
  '#yp-hlc select{width:176px;max-width:100%;min-height:38px;margin:0;padding:0 26px 0 10px;border:1.5px solid #d5ddea;border-radius:12px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27><path d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%233d4a63%27 stroke-width=%272%27/></svg>") no-repeat right 10px center;color:#14213d;font:650 14px/1.2 Inter,system-ui,sans-serif;-webkit-appearance:none;appearance:none;box-sizing:border-box;text-overflow:ellipsis}',
  '#yp-hlc select:focus{outline:none;border-color:#1e40af}',
  '#yp-hlc .yp-hlc-results .yp-own-fig dd{color:#0b2545;font-weight:800}',
  '#yp-hlc .yp-hlc-results article{background:#eef3fb;border-color:#d9e2f1}',
+ '#yp-hlc .yp-hlc-standout{margin:6px -6px 4px;padding:12px 12px;border-radius:14px;background:#eef3fb;border-top:0}',
+ '#yp-hlc .yp-hlc-standout dt{font-size:16px;font-weight:800;color:#0b2545}',
+ '#yp-hlc .yp-hlc-standout dd{font-size:22px;font-weight:800;color:#1557c0}',
  '#yp-hlc .yp-hlc-segrow{display:block;padding:8px 0 10px}',
  '#yp-hlc .yp-hlc-seg{display:flex;gap:4px;padding:4px;background:#e6ebf3;border-radius:14px}',
  '#yp-hlc .yp-hlc-seg button{flex:1;min-height:36px;margin:0;padding:0 6px;border:0;border-radius:11px;background:transparent;color:#3d4a63;font:700 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}',
