@@ -104,7 +104,7 @@ function build(){
  wrap.appendChild(el('p','yp-hlc-note','Interest only averages are shown for reference. The estimates below assume each repayment covers interest and pays down the loan.'));
 
  /* 1 Repayment Estimate */
- scn('s1','Scenario 1: Repayment Estimate');b=box();
+ scn('s1','Scenario 1: Repayment Estimate');b=box();var inputs=b.dl;
  ctlRow(b.dl,'Amount Borrowed','Starts from your Personal Borrowing Power.',input('yp-hlc-a-amount',fmtIn(s.a.amount,'money'),'money','$'));
  ctlRow(b.dl,'Repayment Frequency',null,freqSel('yp-hlc-a-freq',s.a.freq));
  ctlRow(b.dl,'Length Of Loan',null,select('yp-hlc-a-years',yearOpts(),s.a.years));
@@ -116,52 +116,29 @@ function build(){
  readRow(b.dl,'Total Paid Over The Loan','','Every repayment added together.','yp-hlc-a-total');
  readRow(b.dl,'Interest And Fees','','Total paid minus the amount borrowed.','yp-hlc-a-int');
  cur.appendChild(b.list);
- scn('s2','Scenario 2: If Interest Rates Change');b=box();
+ ctlRow(inputs,'Extra Each Repayment','Added on top of each repayment.',input('yp-hlc-c-extra',fmtIn(s.c.extra,'money'),'money','$'));
+ readRow(b.dl,'Time To Repay','','With the extra repayment included.','yp-hlc-c-time');
+ readRow(b.dl,'Time Saved By Extra','',null,'yp-hlc-c-saved');
+
+ cur.appendChild(head('If Interest Rates Change'));b=box();
  var r1=el('div','yp-hlc-part');r1.dataset.part='rate';b.dl.appendChild(r1);
  stepRow(r1,'yp-hlc-a',s.a.shift);
  readRow(r1,'New Interest Rate','',null,'yp-hlc-a-newrate');
  readRow(r1,'Repayment At New Rate','',null,'yp-hlc-a-newpmt');
  readRow(r1,'Difference Each Repayment','',null,'yp-hlc-a-diff');
+ readRow(r1,'Time To Repay At New Rate','',null,'yp-hlc-c-newtime');
  cur.appendChild(b.list);
- scn('s3','Scenario 3: Compare Another Loan');b=box();
+
+ scn('s3','Scenario 2: Compare Another Loan');b=box();
  var a1=el('div','yp-hlc-part');a1.dataset.part='alt';b.dl.appendChild(a1);
  ctlRow(a1,'Amount Borrowed','Starts the same as Scenario 1.',input('yp-hlc-a-altamount',fmtIn(s.a.altAmount,'money'),'money','$'));
  ctlRow(a1,'Interest Rate','Starts at your Test Rate.',input('yp-hlc-a-altrate',fmtIn(s.a.altRate,'dec'),'dec',null,'%'));
  ctlRow(a1,'Repayment Frequency',null,freqSel('yp-hlc-a-altfreq',s.a.altFreq));
  ctlRow(a1,'Length Of Loan',null,select('yp-hlc-a-altyears',yearOpts(),s.a.altYears));
- readRow(a1,'This Loan','',null,'yp-hlc-a-thispmt');
- readRow(a1,'Other Loan','',null,'yp-hlc-a-altpmt');
- readRow(a1,'Other Loan Total Paid','',null,'yp-hlc-a-alttotal');
- readRow(a1,'Difference In Total Paid','',null,'yp-hlc-a-altdiff');
- cur.appendChild(b.list);
-
- /* 2 Amount You Could Borrow */
- /* 3 Paying It Off Sooner */
- scn('s7','Scenario 4: Time To Repay Your Loan');b=box();
- ctlRow(b.dl,'Amount Owing','Starts from your Personal Borrowing Power.',input('yp-hlc-c-owing',fmtIn(s.c.owing,'money'),'money','$'));
- ctlRow(b.dl,'Repayment','Starts from your Left Each Week.',input('yp-hlc-c-pay',fmtIn(s.c.pay,'money'),'money','$'));
- ctlRow(b.dl,'Repayment Frequency',null,freqSel('yp-hlc-c-freq',s.c.freq));
- ctlRow(b.dl,'Loan Fees','Taken out of each repayment.',input('yp-hlc-c-fee',fmtIn(s.c.fee,'money'),'money','$'));
- ctlRow(b.dl,'Fee Frequency',null,freqSel('yp-hlc-c-feefreq',s.c.feeFreq));
- cur.appendChild(b.list);
- b=box();b.list.classList.add('yp-hlc-results');
- readRow(b.dl,'Time To Repay','',null,'yp-hlc-c-time');
- readRow(b.dl,'Total Paid','','Repayments until the loan is cleared.','yp-hlc-c-total');
- readRow(b.dl,'Interest And Fees','',null,'yp-hlc-c-int');
- cur.appendChild(b.list);
- scn('s8','Scenario 5: Paying Extra');b=box();
- var e1=el('div','yp-hlc-part');e1.dataset.part='extra';b.dl.appendChild(e1);
- ctlRow(e1,'Extra Each Repayment','Added on top of your repayment.',input('yp-hlc-c-extra',fmtIn(s.c.extra,'money'),'money','$'));
- readRow(e1,'Time With Extra','',null,'yp-hlc-c-extratime');
- readRow(e1,'Time Saved','',null,'yp-hlc-c-saved');
- readRow(e1,'Interest And Fees Saved','',null,'yp-hlc-c-intsaved');
- cur.appendChild(b.list);
- scn('s9','Scenario 6: Paying It Off At A Different Rate');b=box();
- r1=el('div','yp-hlc-part');r1.dataset.part='rate';b.dl.appendChild(r1);
- stepRow(r1,'yp-hlc-c',s.c.shift);
- readRow(r1,'New Interest Rate','',null,'yp-hlc-c-newrate');
- readRow(r1,'Time At New Rate','',null,'yp-hlc-c-newtime');
- readRow(r1,'Difference','',null,'yp-hlc-c-diff');
+ readRow(a1,'Repayment','',null,'yp-hlc-a-altpmt');
+ readRow(a1,'Money You Have Left','','From Left Each Week, after your spending.','yp-hlc-a-afford-left');
+ readRow(a1,'Could You Afford It?','',null,'yp-hlc-a-afford');
+ readRow(a1,'Difference','',null,'yp-hlc-a-afford-diff');
  cur.appendChild(b.list);
 
  wrap.addEventListener('click',function(e){e.stopPropagation();});
@@ -232,11 +209,14 @@ function calc(w){
  set(w,'yp-hlc-a-newrate',pct(nr));set(w,'yp-hlc-a-newpmt',A>0?money(NP)+' A '+cap(PER[a.freq]):'\u2013');
  var dd=NP-P1;set(w,'yp-hlc-a-diff',A>0?(Math.abs(dd)<0.5?'No Change':money(Math.abs(dd))+(dd>0?' More':' Less')):'\u2013');
  var AA=+a.altAmount||0,AP=loanRepay(AA,a.altRate,a.altFreq,a.altYears,a.fee,a.feeFreq),AT=AP*a.altFreq*a.altYears;
- var thisSame=loanRepay(A,rate,a.altFreq,a.years,a.fee,a.feeFreq);
- set(w,'yp-hlc-a-thispmt',A>0?money(thisSame)+' A '+cap(PER[a.altFreq])+', '+money(T1)+' In Total':'\u2013');
+ var leftPer=s.f.leftWk*52/a.altFreq;
  set(w,'yp-hlc-a-altpmt',AA>0?money(AP)+' A '+cap(PER[a.altFreq]):'\u2013');
- set(w,'yp-hlc-a-alttotal',AA>0?money(AT):'\u2013');
- set(w,'yp-hlc-a-altdiff',A>0&&AA>0?(Math.abs(AT-T1)<0.5?'No Change':money(Math.abs(AT-T1))+(AT>T1?' More':' Less')):'\u2013');
+ set(w,'yp-hlc-a-afford-left',money(leftPer)+' A '+cap(PER[a.altFreq]));
+ var gap=leftPer-AP;
+ if(AA>0){
+  set(w,'yp-hlc-a-afford',gap>=0?'Yes':'No');
+  set(w,'yp-hlc-a-afford-diff',Math.abs(gap)<0.5?'No Difference':money(Math.abs(gap))+(gap>=0?' Left Over':' Short')+' A '+cap(PER[a.altFreq]));
+ } else {set(w,'yp-hlc-a-afford','\u2013');set(w,'yp-hlc-a-afford-diff','\u2013');}
  /* 2 */
  var BP=borrowable(b.pay,rate,b.freq,b.years,b.fee,b.feeFreq);var BT=(+b.pay||0)*b.freq*b.years;
  var feesB=(+b.fee||0)*b.feeFreq*b.years;
@@ -249,22 +229,14 @@ function calc(w){
  var BAP=borrowable(b.altPay,b.altRate,b.altFreq,b.altYears,b.fee,b.feeFreq);
  set(w,'yp-hlc-b-altamt',BAP>0?money(BAP):'Repayment Too Low');
  set(w,'yp-hlc-b-altdiff',BP>0&&BAP>0?(Math.abs(BAP-BP)<0.5?'No Change':money(Math.abs(BAP-BP))+(BAP>BP?' More':' Less')):'\u2013');
- /* 3 */
- var CO=+c.owing||0,CP=+c.pay||0;var CN=CO>0?periodsToPay(CO,CP,rate,c.freq,c.fee,c.feeFreq):NaN;
- var cfee=feeEach(c.fee,c.feeFreq,c.freq);
- function totalFor(n,pay){return isFinite(n)?pay*n:NaN;}
- if(CO>0&&isFinite(CN)){set(w,'yp-hlc-c-time',timeText(CN,c.freq));var CT=totalFor(CN,CP);set(w,'yp-hlc-c-total',money(CT));set(w,'yp-hlc-c-int',money(CT-CO));}
- else if(CO>0){set(w,'yp-hlc-c-time','Repayment Too Low');set(w,'yp-hlc-c-total','\u2013');set(w,'yp-hlc-c-int','\u2013');}
- else{['yp-hlc-c-time','yp-hlc-c-total','yp-hlc-c-int'].forEach(function(i){set(w,i,'\u2013');});}
- var EX=+c.extra||0;var EN=CO>0?periodsToPay(CO,CP+EX,rate,c.freq,c.fee,c.feeFreq):NaN;
- if(CO>0&&isFinite(EN)){set(w,'yp-hlc-c-extratime',timeText(EN,c.freq));
-  var sv=monthsOf(CN,c.freq)-monthsOf(EN,c.freq);set(w,'yp-hlc-c-saved',isFinite(CN)?(sv>0?timeText(sv,12):'None'):'\u2013');
-  var baseInt=totalFor(CN,CP)-CO,exInt=(CP+EX)*EN-CO;set(w,'yp-hlc-c-intsaved',isFinite(CN)?money(Math.max(0,baseInt-exInt)):'\u2013');}
- else{set(w,'yp-hlc-c-extratime',CO>0?'Repayment Too Low':'\u2013');set(w,'yp-hlc-c-saved','\u2013');set(w,'yp-hlc-c-intsaved','\u2013');}
- var cnr=Math.max(0,rate+c.shift),CNN=CO>0?periodsToPay(CO,CP,cnr,c.freq,c.fee,c.feeFreq):NaN;
- set(w,'yp-hlc-c-shift',shiftText(c.shift));
- set(w,'yp-hlc-c-newrate',pct(cnr));set(w,'yp-hlc-c-newtime',CO>0?timeText(CNN,c.freq):'\u2013');
- set(w,'yp-hlc-c-diff',CO>0&&isFinite(CNN)&&isFinite(CN)?diffMonths(monthsOf(CNN,c.freq)-monthsOf(CN,c.freq)):'\u2013');
+ /* 3: time to repay uses the same loan, its calculated repayment, and any extra */
+ var CO=A,CP=P1;var CN=CO>0?periodsToPay(CO,CP,rate,a.freq,a.fee,a.feeFreq):NaN;
+ var EX=+c.extra||0;var EN=CO>0?periodsToPay(CO,CP+EX,rate,a.freq,a.fee,a.feeFreq):NaN;
+ if(CO>0&&isFinite(EN)){set(w,'yp-hlc-c-time',timeText(EN,a.freq));
+  var sv=monthsOf(CN,a.freq)-monthsOf(EN,a.freq);set(w,'yp-hlc-c-saved',isFinite(CN)?(sv>0?timeText(sv,12):(EX>0?'None':'No Extra Added')):'\u2013');}
+ else{set(w,'yp-hlc-c-time',CO>0?'Repayment Too Low':'\u2013');set(w,'yp-hlc-c-saved','\u2013');}
+ var CNN=CO>0?periodsToPay(CO,NP+EX,nr,a.freq,a.fee,a.feeFreq):NaN;
+ set(w,'yp-hlc-c-newtime',CO>0?timeText(CNN,a.freq):'\u2013');
  var CAN=CO>0?periodsToPay(CO,c.altPay,c.altRate,c.altFreq,c.fee,c.feeFreq):NaN;
  set(w,'yp-hlc-c-alttime',CO>0?timeText(CAN,c.altFreq):'\u2013');
  set(w,'yp-hlc-c-altdiff',CO>0&&isFinite(CAN)&&isFinite(CN)?diffMonths(monthsOf(CAN,c.altFreq)-monthsOf(CN,c.freq)):'\u2013');
