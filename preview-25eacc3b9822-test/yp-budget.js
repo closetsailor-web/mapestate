@@ -357,8 +357,13 @@ function normalizeV2(ex){
 /* Real-life only: keep Rent as the first Housing item at $0 for existing saves, unless the player deleted it. Game rent is separate. */
 function ensureHousingRent(ex){
   if(!ex || !Array.isArray(ex.groups)) return ex;
-  const housing = ex.groups.find(g=>g && g.id==='housing');
-  if(!housing) return ex;
+  ex.deleted = (Array.isArray(ex.deleted) ? ex.deleted : []).filter(id=>id !== 'rent' && id !== 'room-share');
+  let housing = ex.groups.find(g=>g && g.id==='housing');
+  if(!housing){
+    const defH = YP_BUDGET_CATS.find(g=>g.id === 'housing');
+    housing = { id:'housing', name:defH.name, icon:defH.icon, color:defH.color, custom:false, items:[] };
+    ex.groups.unshift(housing);
+  }
   housing.items = Array.isArray(housing.items) ? housing.items : [];
   const deleted = Array.isArray(ex.deleted) ? ex.deleted : [];
   const idx = housing.items.findIndex(it=>it && it.id==='rent');
@@ -383,7 +388,9 @@ function ensureHousingRent(ex){
 
 /* Savings always opens with House Deposit (never deleted, brought back if missing), then Car Deposit at $0 unless the player deleted it. Values are kept. */
 const YP_BUDGET_KEEP_ITEM = 'house-deposit';
-function ypBudgetCanDelete(it){ return !(it && !it.custom && it.id === YP_BUDGET_KEEP_ITEM); }
+/* House Deposit (Savings), Rent and Room Share (Housing) are fixed built-in lines: never deleted, brought back at $0 if an older save deleted them. */
+const YP_BUDGET_KEEP_ITEMS = [YP_BUDGET_KEEP_ITEM, 'rent', 'room-share'];
+function ypBudgetCanDelete(it){ return !(it && !it.custom && YP_BUDGET_KEEP_ITEMS.includes(it.id)); }
 function ensureSavingsTop(ex){
   if(!ex || !Array.isArray(ex.groups)) return ex;
   const def = YP_BUDGET_CATS.find(g=>g.id === 'savings');
