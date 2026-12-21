@@ -388,8 +388,8 @@ function ensureHousingRent(ex){
 
 /* Savings always opens with House Deposit (never deleted, brought back if missing), then Car Deposit at $0 unless the player deleted it. Values are kept. */
 const YP_BUDGET_KEEP_ITEM = 'house-deposit';
-/* House Deposit (Savings), Rent and Room Share (Housing) are fixed built-in lines: never deleted, brought back at $0 if an older save deleted them. */
-const YP_BUDGET_KEEP_ITEMS = [YP_BUDGET_KEEP_ITEM, 'rent', 'room-share'];
+/* House Deposit (Savings), Rent, Room Share and Mortgage (Housing) are fixed built-in lines: never deleted, brought back at $0 if an older save deleted them. */
+const YP_BUDGET_KEEP_ITEMS = [YP_BUDGET_KEEP_ITEM, 'rent', 'room-share', 'mortgage'];
 function ypBudgetCanDelete(it){ return !(it && !it.custom && YP_BUDGET_KEEP_ITEMS.includes(it.id)); }
 function ensureSavingsTop(ex){
   if(!ex || !Array.isArray(ex.groups)) return ex;
@@ -434,7 +434,30 @@ function ensureHousingRoomShare(ex){
   return ex;
 }
 
-function ensureFixedLines(ex){ return ensureSavingsTop(ensureHousingRoomShare(ensureHousingRent(ex))); }
+/* Real-life only: Mortgage is a fixed Housing line, straight after Rent and Room Share. If an older save deleted it, bring it back at $0. */
+function ensureHousingMortgage(ex){
+  if(!ex || !Array.isArray(ex.groups)) return ex;
+  ex.deleted = (Array.isArray(ex.deleted) ? ex.deleted : []).filter(id=>id !== 'mortgage');
+  const housing = ex.groups.find(g=>g && g.id==='housing');
+  if(!housing) return ex;
+  housing.items = Array.isArray(housing.items) ? housing.items : [];
+  if(housing.items.some(it=>it && !it.custom && it.id==='mortgage')) return ex;
+  const rsIdx = housing.items.findIndex(it=>it && it.id==='room-share');
+  const rentIdx = housing.items.findIndex(it=>it && it.id==='rent');
+  const at = rsIdx >= 0 ? rsIdx+1 : (rentIdx >= 0 ? rentIdx+1 : 0);
+  housing.items.splice(at, 0, {
+    id: 'mortgage',
+    billKey: 'mortgage',
+    name: 'Mortgage',
+    icon: 'home',
+    amount: 0,
+    period: 'week',
+    custom: false
+  });
+  return ex;
+}
+
+function ensureFixedLines(ex){ return ensureSavingsTop(ensureHousingMortgage(ensureHousingRoomShare(ensureHousingRent(ex)))); }
 
 function ypBudgetMigrateEx(rawEx, fallbackMonthlyExp){
   if(rawEx && rawEx.v === 2 && Array.isArray(rawEx.groups)){
