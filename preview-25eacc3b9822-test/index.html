@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates368";
+window.YP_BUILD="dates369";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -2410,7 +2410,7 @@ function ypOperatingCash(n,part){n=+n||0;if(!n)return;if(typeof window!=='undefi
 function weekTick(){const ypApplyCash=!!(typeof G!=='undefined'&&G&&(G.homeChosen||G.clockOn));let ypWeekInc=0,ypWeekExp=0,ypWeekLeft=0;if(ypApplyCash&&typeof ypWeekMoneyParts==='function'){try{const P=ypWeekMoneyParts();ypWeekInc=Math.round(+P.incTot||0);ypWeekExp=Math.round((+P.expTot||0)-(+P.prepaid||0));ypWeekLeft=Math.round(Number.isFinite(+P.left)?+P.left:ypWeekInc-ypWeekExp);}catch(e){}}if(typeof window!=='undefined')window.__ypWeekBudgetCash=1;G.week++;const w=G.week;
   try{if(typeof ypChargeBuyWeek==='function')ypChargeBuyWeek();}catch(e){}try{if(typeof ypChargeCarLoans==='function')ypChargeCarLoans();}catch(e){}try{if(typeof ypTickMarket==='function')ypTickMarket();}catch(e){}
   if(w%4===0){const top=allProps().find(([i,p])=>p.status==='leased');if(G._rent>0)notify('rent',`Rent received (last 4 wks): ${fmt(G._rent)} after management fees`,top&&top[0],true);if(G._rep>0||G._hold>0)notify('repay',`Paid (last 4 wks): loan repayments ${fmt(G._rep||0)}; rates, water, insurance and maintenance ${fmt(G._hold||0)}`,top&&top[0],true);G._rent=G._rep=G._hold=0;}if(G.started){
-  if(housing()==='rent'&&G.homeChosen){const L=ensureLease();if(!L.m2m&&w>=L.end){L.m2m=1;notify('info',`🔑 Your ${L.months}-month lease at ${L.addr} has ended. It now continues Week By Week at the same rent (${fmt(L.rent)}/wk).`);}}
+  if(housing()==='rent'&&G.homeChosen){const L=ensureLease();if(!L.m2m&&w>=L.end){L.m2m=1;notify('info',`🔑 Your ${L.months}-month lease at ${L.addr} has ended. You need to sign a new lease to stay. Open Renew Your Lease on the Simulation screen.`);}}
   const applyCash=ypApplyCash;if(applyCash){G.cash=(+G.cash||0)+ypWeekLeft;ypNoteCatch('income',ypWeekInc);ypNoteCatch('expense',ypWeekExp);}if(G.started&&G.homeChosen)tip('week','Saved this week: '+fmt(ypWeekLeft)+'. Profile shows the breakdown.');G.lastWeek={saved:ypWeekLeft,take:ypWeekInc,income:ypWeekInc,exp:ypWeekExp};G.savedTotal=(G.savedTotal||0)+(applyCash?ypWeekLeft:0);if(applyCash&&w%4===0)log(`💼 Last 4 weeks: you brought in ${fmt(ypWeekInc*4)} and spent ${fmt(ypWeekExp*4)}`,ypWeekLeft*4);
   if(applyCash&&ypWeekLeft<0&&w%4===0)notify('info',`⚠️ You're spending more than you earn: ${fmt(-ypWeekLeft)} a week going backwards. Cheaper rent or a smaller budget would help.`);}
   if(w%26===0)for(const[cid,c]of Object.entries(CS)){const own=Object.keys(c.props);const base=own.length?own[Math.floor(Math.random()*own.length)]:GEN[cid].lots.find(l=>segOf(l)===c.start)?.id;if(base)openNeighbours(base);}
@@ -4404,11 +4404,11 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 </script>
 <script src="yp-paycalc.js?v=dates359"></script>
 <script src="yp-income-form.js?v=dates348"></script>
-<script src="map-preview.js?v=dates366"></script>
+<script src="map-preview.js?v=dates369"></script>
 <script src="player-market.js?v=dates333"></script>
 <script src="yp-market-cloud.js?v=dates339"></script>
 <script src="car-yard.js?v=dates333"></script>
-<script src="yp-units.js?v=dates344"></script>
+<script src="yp-units.js?v=dates369"></script>
 <script src="yp-admin.js?v=dates333"></script>
 <script src="overture-layer.js?v=dates349"></script>
 <script src="yp-notify.js?v=dates348"></script>
@@ -4419,9 +4419,9 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 <script src="yp-certs.js?v=dates333"></script>
 <script src="yp-refresh.js?v=dates333"></script>
 <script src="yp-connections.js?v=dates341"></script>
-<script src="yp-share-rental.js?v=dates368"></script>
-<script src="yp-co-ownership.js?v=dates368"></script>
-<script src="yp-boarding.js?v=dates368"></script>
+<script src="yp-share-rental.js?v=dates369"></script>
+<script src="yp-co-ownership.js?v=dates369"></script>
+<script src="yp-boarding.js?v=dates369"></script>
 <script src="yp-home-loan-calc.js?v=dates364"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>
 <script>/* Admin, Properties, View On Map opens ./?adminmap=CODE&gid=...&lon=...&lat=... : show the map at that property, without the player Welcome / Sign-in screen. Only when adminmap is in the URL; the normal app URL is unchanged. */

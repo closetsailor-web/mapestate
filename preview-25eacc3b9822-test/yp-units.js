@@ -424,7 +424,7 @@ function ypuWire(sec){
   const render=ypRenderFeed;ypRenderFeed=function(){const r=render.apply(this,arguments);if(V.on&&!document.getElementById('ub-b-card'))ypuMount();return r;};
   const show=ypShowFeed;ypShowFeed=function(){if(!V.internal&&V.on)ypuClose();return show.apply(this,arguments);};
   if(typeof ypUseMap==='function'){const use=ypUseMap;ypUseMap=function(){if(V.on)ypuClose();return use.apply(this,arguments);};}
-  if(typeof ypOpenProperty==='function'){const open=ypOpenProperty;ypOpenProperty=function(id,opts){const u=ypUnitOf(id);if(u){ypuOpenUnit(u,opts);return true;}return open.apply(this,arguments);};}
+  if(typeof ypOpenProperty==='function'){const open=ypOpenProperty;ypOpenProperty=function(id,opts){const u=ypUnitOf(id);if(u){/* A rented apartment the player lives in (fixed lease or Week By Week) opens the full rental sheet, like a rented house. */try{const cur=typeof ypCurrentPlayerLease==='function'?ypCurrentPlayerLease():(typeof ypActivePlayerLease==='function'?ypActivePlayerLease():null);const r=cur&&cur.rental;if(r&&typeof ypOpenRentalDetail==='function'){const rid=String(r.footprintId||''),rr=String(r.id||''),lid=String((cur.lease&&cur.lease.id)||''),uid=String(u.id);const same=x=>!!x&&(x===uid||(typeof ypIdsSameProperty==='function'&&ypIdsSameProperty(x,uid)));if(same(rid)||(!rid&&same(rr))||same(lid)){if(V.on)ypuClose();ypOpenRentalDetail(r.id);return true;}}}catch(e){console.warn('rented unit',e);}ypuOpenUnit(u,opts);return true;}return open.apply(this,arguments);};}
   if(typeof YP_FEED_TYPES==='object'&&YP_FEED_TYPES&&!YP_FEED_TYPES.commercial)YP_FEED_TYPES.commercial='Commercial';
 })();
 /* Map house/property card: drawn picture header in place of the old house photo. */

@@ -155,7 +155,7 @@ var CSS=''+
 '#yp-boarding-sheet .yp-bd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}'+
 '#yp-boarding-sheet .yp-bd-head h2{margin:0;font:600 20px/1.2 Inter,system-ui,sans-serif;color:#1e40af}'+
 '#yp-boarding-sheet .yp-bd-close{appearance:none;width:36px;height:36px;border:0;border-radius:999px;background:#e6ebf3;color:#14213d;font:700 20px/1 Inter,system-ui,sans-serif;cursor:pointer}'+
-'#yp-boarding-sheet .yp-bd-input,#yp-boarding-sheet .yp-bd-select{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0;padding:0 12px;border:1px solid rgba(20,33,61,.16);border-radius:12px;background:#fff;color:#14213d;font:600 15px/1.2 Inter,system-ui,sans-serif}'+
+'#yp-boarding-sheet .yp-bd-input,#yp-boarding-sheet .yp-bd-select{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0 0;padding:0 12px;border:1px solid rgba(20,33,61,.16);border-radius:12px;background:#fff;color:#14213d;font:600 16px/1.2 Inter,system-ui,sans-serif}'+
 '#yp-boarding-sheet .yp-bd-money{display:flex;align-items:center;gap:8px;margin:8px 0 0}'+
 '#yp-boarding-sheet .yp-bd-money span{font:700 16px/1 Inter,system-ui,sans-serif;color:#14213d}'+
 '#yp-boarding-sheet .yp-bd-money .yp-bd-input{margin:0;flex:1}'+
@@ -292,6 +292,77 @@ function load(force){
   return S.loading;
 }
 
+/* Keep this sheet above the iPhone keyboard. iPhone Safari draws the keyboard OVER the page: the layout
+   stays full height and only window.visualViewport shrinks, so a position:fixed;inset:0 overlay keeps its
+   bottom half (and the box being typed in) hidden under the keyboard. While the keyboard is up, fit the
+   overlay to the visible area and scroll the focused box into the middle of the dialog. */
+function ypSheetFitKeyboard(wrap,dlg){
+  var vv=window.visualViewport;
+  if(!vv||!wrap||!dlg)return function(){};
+  var timers=[],off=false,kbWas=false;
+  var savedPad=dlg.style.paddingBottom;
+  function isField(el){return !!el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|button|submit|range|hidden)$/.test(el.type||'');}
+  function kbUp(){return (window.innerHeight-(vv.offsetTop+vv.height))>100||(vv.height<window.innerHeight-100);}
+  function place(){
+    if(off)return;
+    if(!wrap.isConnected){stop();return;}
+    var kb=kbUp();
+    if(kb){
+      wrap.style.top=vv.offsetTop+'px';
+      wrap.style.height=vv.height+'px';
+      wrap.style.bottom='auto';
+      wrap.style.alignItems='flex-start';
+      dlg.style.maxHeight=Math.max(200,Math.floor(vv.height-24))+'px';
+      dlg.style.paddingBottom='48px';
+      kbWas=true;
+    }else if(kbWas){
+      wrap.style.top='';wrap.style.height='';wrap.style.bottom='';wrap.style.alignItems='';
+      dlg.style.maxHeight='';dlg.style.paddingBottom=savedPad;
+      kbWas=false;
+    }
+  }
+  function reveal(el){
+    if(off||!el||!dlg.contains(el)||!wrap.isConnected)return;
+    place();
+    if(!kbUp())return;
+    var dr=dlg.getBoundingClientRect(),er=el.getBoundingClientRect();
+    var visTop=Math.max(dr.top,vv.offsetTop)+12,visBottom=Math.min(dr.bottom,vv.offsetTop+vv.height)-12;
+    /* a sticky button bar pinned to the bottom of the dialog covers anything behind it */
+    var sticky=dlg.querySelector('.yp-sr-sticky,.yp-bd-sticky,.yp-co-sticky');
+    if(sticky){var stk=sticky.getBoundingClientRect();if(stk.height>0&&stk.top<visBottom&&stk.bottom>visTop)visBottom=Math.max(visTop+60,stk.top-8);}
+    if(er.top>=visTop&&er.bottom<=visBottom)return; /* already in view: leave the dialog where it is */
+    /* scroll just enough to bring the box fully into the visible part of the dialog */
+    var delta=er.bottom>visBottom?Math.ceil(er.bottom-visBottom):Math.floor(er.top-visTop);
+    var before=dlg.scrollTop;
+    dlg.scrollTop=before+delta;
+    if(delta>0&&dlg.scrollTop<before+delta-2){
+      /* not enough room below yet: add padding so the box can move up */
+      dlg.style.paddingBottom=(parseFloat(getComputedStyle(dlg).paddingBottom)||0)+(before+delta-dlg.scrollTop)+24+'px';
+      dlg.scrollTop=before+delta;
+    }
+  }
+  function onVv(){
+    place();
+    var a=document.activeElement;
+    if(isField(a)&&dlg.contains(a))reveal(a);
+  }
+  function onFocus(e){
+    var el=e.target;
+    if(!isField(el))return;
+    [60,300,600].forEach(function(ms){timers.push(setTimeout(function(){if(document.activeElement===el)reveal(el);},ms));});
+  }
+  function onBlur(){timers.push(setTimeout(place,150));timers.push(setTimeout(place,450));}
+  function stop(){
+    if(off)return;off=true;
+    vv.removeEventListener('resize',onVv);vv.removeEventListener('scroll',onVv);
+    dlg.removeEventListener('focusin',onFocus);dlg.removeEventListener('focusout',onBlur);
+    timers.forEach(clearTimeout);timers=[];
+  }
+  vv.addEventListener('resize',onVv);vv.addEventListener('scroll',onVv);
+  dlg.addEventListener('focusin',onFocus);dlg.addEventListener('focusout',onBlur);
+  return stop;
+}
+
 /* ---------- Invite Boarder sheet ---------- */
 function openBoardingInviteSheet(prop,preset){
   addCss();
@@ -303,7 +374,8 @@ function openBoardingInviteSheet(prop,preset){
   var wrap=mk('div','');wrap.id='yp-boarding-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','yp-boarding-sheet-title');
   var dlg=mk('div','yp-bd-dialog');wrap.appendChild(dlg);
   wrap.addEventListener('click',function(e){if(e.target===wrap)close();});
-  function close(){wrap.remove();}
+  var kbOff=function(){};
+  function close(){kbOff();wrap.remove();}
   function chosenHome(){return homes.filter(function(h){return String(h.id)===String(st.homeId);})[0]||null;}
 
   function draw(){
@@ -402,6 +474,7 @@ function openBoardingInviteSheet(prop,preset){
     dlg.appendChild(acts);
   }
   document.body.appendChild(wrap);
+  kbOff=ypSheetFitKeyboard(wrap,dlg);
   draw();
 }
 window.ypOpenBoardingInviteSheet=openBoardingInviteSheet;

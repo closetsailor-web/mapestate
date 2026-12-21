@@ -84,7 +84,7 @@ var CSS=''+
 '#yp-share-rental-sheet .yp-sr-preset{appearance:none;padding:7px 13px;border:1px solid rgba(20,33,61,.12);border-radius:999px;background:#fff;color:#14213d;font:700 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}'+
 '#yp-share-rental-sheet .yp-sr-preset.on{background:#fff1e4;border-color:#ff8a33;color:#b8410a}'+
 '#yp-share-rental-sheet .yp-sr-pct-wrap{display:flex;align-items:center;gap:6px;flex:0 0 auto}'+
-'#yp-share-rental-sheet .yp-sr-pct{width:76px;height:36px;padding:0 10px;border:1px solid rgba(20,33,61,.18);border-radius:10px;background:#fff;color:#14213d;font:700 15px/1 Inter,system-ui,sans-serif;text-align:right;box-sizing:border-box;-moz-appearance:textfield;appearance:textfield}'+
+'#yp-share-rental-sheet .yp-sr-pct{width:76px;height:36px;padding:0 10px;border:1px solid rgba(20,33,61,.18);border-radius:10px;background:#fff;color:#14213d;font:700 16px/1 Inter,system-ui,sans-serif;text-align:right;box-sizing:border-box;-moz-appearance:textfield;appearance:textfield}'+
 '#yp-share-rental-sheet .yp-sr-pct::-webkit-outer-spin-button,#yp-share-rental-sheet .yp-sr-pct::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'+
 '#yp-share-rental-sheet .yp-sr-sticky{position:sticky;bottom:-20px;margin:14px -18px -20px;padding:12px 18px calc(16px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid rgba(20,33,61,.08)}'+
 '#yp-share-rental-sheet .yp-sr-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 0;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#14213d}'+
@@ -231,6 +231,91 @@ function load(force){
   return S.loading;
 }
 
+/* Keep this sheet above the iPhone keyboard. iPhone Safari draws the keyboard OVER the page: the layout
+   stays full height and only window.visualViewport shrinks, so a position:fixed;inset:0 overlay keeps its
+   bottom half (and the box being typed in) hidden under the keyboard. While the keyboard is up, fit the
+   overlay to the visible area and scroll the focused box into the middle of the dialog. */
+function ypSheetFitKeyboard(wrap,dlg){
+  var vv=window.visualViewport;
+  if(!vv||!wrap||!dlg)return function(){};
+  var timers=[],off=false,kbWas=false;
+  var savedPad=dlg.style.paddingBottom;
+  function isField(el){return !!el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|button|submit|range|hidden)$/.test(el.type||'');}
+  function kbUp(){return (window.innerHeight-(vv.offsetTop+vv.height))>100||(vv.height<window.innerHeight-100);}
+  function place(){
+    if(off)return;
+    if(!wrap.isConnected){stop();return;}
+    var kb=kbUp();
+    if(kb){
+      wrap.style.top=vv.offsetTop+'px';
+      wrap.style.height=vv.height+'px';
+      wrap.style.bottom='auto';
+      wrap.style.alignItems='flex-start';
+      dlg.style.maxHeight=Math.max(200,Math.floor(vv.height-24))+'px';
+      dlg.style.paddingBottom='48px';
+      kbWas=true;
+    }else if(kbWas){
+      wrap.style.top='';wrap.style.height='';wrap.style.bottom='';wrap.style.alignItems='';
+      dlg.style.maxHeight='';dlg.style.paddingBottom=savedPad;
+      kbWas=false;
+    }
+  }
+  function reveal(el){
+    if(off||!el||!dlg.contains(el)||!wrap.isConnected)return;
+    place();
+    if(!kbUp())return;
+    var dr=dlg.getBoundingClientRect(),er=el.getBoundingClientRect();
+    var visTop=Math.max(dr.top,vv.offsetTop)+12,visBottom=Math.min(dr.bottom,vv.offsetTop+vv.height)-12;
+    /* a sticky button bar pinned to the bottom of the dialog covers anything behind it */
+    var sticky=dlg.querySelector('.yp-sr-sticky,.yp-bd-sticky,.yp-co-sticky');
+    if(sticky){var stk=sticky.getBoundingClientRect();if(stk.height>0&&stk.top<visBottom&&stk.bottom>visTop)visBottom=Math.max(visTop+60,stk.top-8);}
+    if(er.top>=visTop&&er.bottom<=visBottom)return; /* already in view: leave the dialog where it is */
+    /* scroll just enough to bring the box fully into the visible part of the dialog */
+    var delta=er.bottom>visBottom?Math.ceil(er.bottom-visBottom):Math.floor(er.top-visTop);
+    var before=dlg.scrollTop;
+    dlg.scrollTop=before+delta;
+    if(delta>0&&dlg.scrollTop<before+delta-2){
+      /* not enough room below yet: add padding so the box can move up */
+      dlg.style.paddingBottom=(parseFloat(getComputedStyle(dlg).paddingBottom)||0)+(before+delta-dlg.scrollTop)+24+'px';
+      dlg.scrollTop=before+delta;
+    }
+  }
+  function onVv(){
+    place();
+    var a=document.activeElement;
+    if(isField(a)&&dlg.contains(a))reveal(a);
+  }
+  function onFocus(e){
+    var el=e.target;
+    if(!isField(el))return;
+    [60,300,600].forEach(function(ms){timers.push(setTimeout(function(){if(document.activeElement===el)reveal(el);},ms));});
+  }
+  function onBlur(){timers.push(setTimeout(place,150));timers.push(setTimeout(place,450));}
+  function stop(){
+    if(off)return;off=true;
+    vv.removeEventListener('resize',onVv);vv.removeEventListener('scroll',onVv);
+    dlg.removeEventListener('focusin',onFocus);dlg.removeEventListener('focusout',onBlur);
+    timers.forEach(clearTimeout);timers=[];
+  }
+  vv.addEventListener('resize',onVv);vv.addEventListener('scroll',onVv);
+  dlg.addEventListener('focusin',onFocus);dlg.addEventListener('focusout',onBlur);
+  return stop;
+}
+/* Percent boxes: decimal keypad, select the current number on tap so it is easy to replace,
+   and never redraw while the player is still typing. */
+function ypPctField(inp){
+  inp.type='text';
+  inp.setAttribute('inputmode','decimal');
+  inp.setAttribute('autocomplete','off');
+  inp.setAttribute('enterkeyhint','done');
+  inp.addEventListener('focus',function(){setTimeout(function(){try{if(document.activeElement===inp)inp.select();}catch(e){}},0);});
+  inp.addEventListener('input',function(){
+    var v=inp.value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');
+    if(v!==inp.value)inp.value=v;
+  });
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur();}});
+}
+
 /* ---------- Share Rental Setup Sheet ---------- */
 function openShareRentalSheet(prop,initHousemates){
   addCss();
@@ -265,7 +350,8 @@ function openShareRentalSheet(prop,initHousemates){
   var dlg=mk('div','yp-sr-dialog');
   wrap.appendChild(dlg);
 
-  function close(){wrap.remove();}
+  var kbOff=function(){};
+  function close(){kbOff();wrap.remove();}
   wrap.addEventListener('click',function(e){if(e.target===wrap)close();});
 
   function draw(){
@@ -345,7 +431,7 @@ function openShareRentalSheet(prop,initHousemates){
         row.appendChild(mk('p','yp-sr-text','<b>'+esc(person.name)+'</b>'+(person.isMe?' <span class="yp-sr-pill yp-sr-pill-on">Initiator</span>':'')));
         var pw=mk('div','yp-sr-pct-wrap');
         var inp=document.createElement('input');
-        inp.type='number';inp.step='0.5';inp.min='1';inp.max='99';
+        ypPctField(inp);
         inp.className='yp-sr-pct';
         inp.id='yp-sr-pct-'+idx;
         inp.setAttribute('aria-label',person.name+' percentage share');
@@ -435,6 +521,7 @@ function openShareRentalSheet(prop,initHousemates){
   }
 
   document.body.appendChild(wrap);
+  kbOff=ypSheetFitKeyboard(wrap,dlg);
   draw();
 }
 
@@ -782,7 +869,8 @@ function openFellowRenterSheet(prop){
   wrap.dataset.ypExistingRental='1';
   wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','Invite Fellow Renter');
   var dlg=mk('div','yp-sr-dialog');wrap.appendChild(dlg);
-  function close(){wrap.remove();}
+  var kbOff=function(){};
+  function close(){kbOff();wrap.remove();}
   wrap.addEventListener('click',function(e){if(e.target===wrap&&!st.busy)close();});
 
   function draw(){
@@ -865,7 +953,7 @@ function openFellowRenterSheet(prop){
       if(!person.isMe){
         var pw=mk('div','yp-sr-pct-wrap');
         var inp=document.createElement('input');
-        inp.type='number';inp.step='0.5';inp.min='1';inp.max='99';inp.className='yp-sr-pct';
+        ypPctField(inp);inp.className='yp-sr-pct';
         inp.setAttribute('aria-label',person.name+' percentage share');
         inp.value=String(st.pcts[idx]);
         inp.addEventListener('change',function(){st.pcts[idx]=Math.round((+inp.value||0)*100)/100;st.preset='custom';st.err='';draw();});
@@ -925,6 +1013,7 @@ function openFellowRenterSheet(prop){
     dlg.appendChild(acts);
   }
   document.body.appendChild(wrap);
+  kbOff=ypSheetFitKeyboard(wrap,dlg);
   draw();
 }
 window.ypOpenFellowRenterSheet=openFellowRenterSheet;

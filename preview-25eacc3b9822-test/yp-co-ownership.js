@@ -223,9 +223,9 @@ var CSS=''+
 '.yp-co-msg{margin:10px 0 0;font:600 13.5px/1.4 Inter,system-ui,sans-serif;color:#14213d;min-height:0}'+
 '.yp-co-msg-bad{color:#a61b1b}'+
 '.yp-co-msg-ok{color:#1d6b36}'+
-'.yp-co-input{width:100%;box-sizing:border-box;min-height:42px;padding:0 12px;border:1px solid rgba(20,33,61,.16);border-radius:12px;background:#fff;color:#14213d;font:700 15px/1.2 Inter,system-ui,sans-serif}'+
+'.yp-co-input{width:100%;box-sizing:border-box;min-height:42px;padding:0 12px;border:1px solid rgba(20,33,61,.16);border-radius:12px;background:#fff;color:#14213d;font:700 16px/1.2 Inter,system-ui,sans-serif}'+
 '.yp-co-pct-input::-webkit-inner-spin-button,.yp-co-pct-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}'+
-'.yp-co-pct-input{width:78px !important;flex:0 0 78px !important;box-sizing:border-box;min-height:36px;padding:0 8px;border:1px solid rgba(20,33,61,.16);border-radius:10px;background:#fff;color:#14213d;font:700 14px/1.2 Inter,system-ui,sans-serif;text-align:right}'+
+'.yp-co-pct-input{width:78px !important;flex:0 0 78px !important;box-sizing:border-box;min-height:36px;padding:0 8px;border:1px solid rgba(20,33,61,.16);border-radius:10px;background:#fff;color:#14213d;font:700 16px/1.2 Inter,system-ui,sans-serif;text-align:right}'+
 '.yp-co-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}'+
 '.yp-co-chip{appearance:none;-webkit-appearance:none;padding:6px 12px;border:1px solid rgba(20,33,61,.12);border-radius:999px;background:#fff;color:#14213d;font:700 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer}'+
 '.yp-co-chip-on{background:#14213d;color:#fff;border-color:#14213d}'+
@@ -342,6 +342,91 @@ function load(force){
   return S.loading;
 }
 
+/* Keep this sheet above the iPhone keyboard. iPhone Safari draws the keyboard OVER the page: the layout
+   stays full height and only window.visualViewport shrinks, so a position:fixed;inset:0 overlay keeps its
+   bottom half (and the box being typed in) hidden under the keyboard. While the keyboard is up, fit the
+   overlay to the visible area and scroll the focused box into the middle of the dialog. */
+function ypSheetFitKeyboard(wrap,dlg){
+  var vv=window.visualViewport;
+  if(!vv||!wrap||!dlg)return function(){};
+  var timers=[],off=false,kbWas=false;
+  var savedPad=dlg.style.paddingBottom;
+  function isField(el){return !!el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|button|submit|range|hidden)$/.test(el.type||'');}
+  function kbUp(){return (window.innerHeight-(vv.offsetTop+vv.height))>100||(vv.height<window.innerHeight-100);}
+  function place(){
+    if(off)return;
+    if(!wrap.isConnected){stop();return;}
+    var kb=kbUp();
+    if(kb){
+      wrap.style.top=vv.offsetTop+'px';
+      wrap.style.height=vv.height+'px';
+      wrap.style.bottom='auto';
+      wrap.style.alignItems='flex-start';
+      dlg.style.maxHeight=Math.max(200,Math.floor(vv.height-24))+'px';
+      dlg.style.paddingBottom='48px';
+      kbWas=true;
+    }else if(kbWas){
+      wrap.style.top='';wrap.style.height='';wrap.style.bottom='';wrap.style.alignItems='';
+      dlg.style.maxHeight='';dlg.style.paddingBottom=savedPad;
+      kbWas=false;
+    }
+  }
+  function reveal(el){
+    if(off||!el||!dlg.contains(el)||!wrap.isConnected)return;
+    place();
+    if(!kbUp())return;
+    var dr=dlg.getBoundingClientRect(),er=el.getBoundingClientRect();
+    var visTop=Math.max(dr.top,vv.offsetTop)+12,visBottom=Math.min(dr.bottom,vv.offsetTop+vv.height)-12;
+    /* a sticky button bar pinned to the bottom of the dialog covers anything behind it */
+    var sticky=dlg.querySelector('.yp-sr-sticky,.yp-bd-sticky,.yp-co-sticky');
+    if(sticky){var stk=sticky.getBoundingClientRect();if(stk.height>0&&stk.top<visBottom&&stk.bottom>visTop)visBottom=Math.max(visTop+60,stk.top-8);}
+    if(er.top>=visTop&&er.bottom<=visBottom)return; /* already in view: leave the dialog where it is */
+    /* scroll just enough to bring the box fully into the visible part of the dialog */
+    var delta=er.bottom>visBottom?Math.ceil(er.bottom-visBottom):Math.floor(er.top-visTop);
+    var before=dlg.scrollTop;
+    dlg.scrollTop=before+delta;
+    if(delta>0&&dlg.scrollTop<before+delta-2){
+      /* not enough room below yet: add padding so the box can move up */
+      dlg.style.paddingBottom=(parseFloat(getComputedStyle(dlg).paddingBottom)||0)+(before+delta-dlg.scrollTop)+24+'px';
+      dlg.scrollTop=before+delta;
+    }
+  }
+  function onVv(){
+    place();
+    var a=document.activeElement;
+    if(isField(a)&&dlg.contains(a))reveal(a);
+  }
+  function onFocus(e){
+    var el=e.target;
+    if(!isField(el))return;
+    [60,300,600].forEach(function(ms){timers.push(setTimeout(function(){if(document.activeElement===el)reveal(el);},ms));});
+  }
+  function onBlur(){timers.push(setTimeout(place,150));timers.push(setTimeout(place,450));}
+  function stop(){
+    if(off)return;off=true;
+    vv.removeEventListener('resize',onVv);vv.removeEventListener('scroll',onVv);
+    dlg.removeEventListener('focusin',onFocus);dlg.removeEventListener('focusout',onBlur);
+    timers.forEach(clearTimeout);timers=[];
+  }
+  vv.addEventListener('resize',onVv);vv.addEventListener('scroll',onVv);
+  dlg.addEventListener('focusin',onFocus);dlg.addEventListener('focusout',onBlur);
+  return stop;
+}
+/* Percent boxes: decimal keypad, select the current number on tap so it is easy to replace,
+   and never redraw while the player is still typing. */
+function ypPctField(inp){
+  inp.type='text';
+  inp.setAttribute('inputmode','decimal');
+  inp.setAttribute('autocomplete','off');
+  inp.setAttribute('enterkeyhint','done');
+  inp.addEventListener('focus',function(){setTimeout(function(){try{if(document.activeElement===inp)inp.select();}catch(e){}},0);});
+  inp.addEventListener('input',function(){
+    var v=inp.value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');
+    if(v!==inp.value)inp.value=v;
+  });
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur();}});
+}
+
 /* ---------- Invite Co-owner Setup Sheet ---------- */
 /* Price inputs show thousands separators (e.g. 441,000). Stored/sent values stay plain numbers. */
 function priceDigits(v){return String(v==null?'':v).replace(/[^\d]/g,'');}
@@ -400,7 +485,8 @@ function openCoOwnerSheet(prop,preselectedCoOwners,opts){
   var dlg=mk('div','yp-co-dialog');
   wrap.appendChild(dlg);
 
-  function close(){wrap.remove();}
+  var kbOff=function(){};
+  function close(){kbOff();wrap.remove();}
   wrap.addEventListener('click',function(e){if(e.target===wrap&&!st.submitting)close();});
 
   function draw(){
@@ -470,7 +556,7 @@ function openCoOwnerSheet(prop,preselectedCoOwners,opts){
       row.appendChild(left);
 
       var pctInp=document.createElement('input');
-      pctInp.type='number';pctInp.min='1';pctInp.max='99';pctInp.step='0.01';
+      ypPctField(pctInp);
       pctInp.className='yp-co-pct-input';
       pctInp.value=String(st.pcts[idx]);
       pctInp.setAttribute('aria-label',person.display_name+' share %');
@@ -631,6 +717,7 @@ function openCoOwnerSheet(prop,preselectedCoOwners,opts){
 
   draw();
   document.body.appendChild(wrap);
+  kbOff=ypSheetFitKeyboard(wrap,dlg);
 }
 window.ypOpenCoOwnerSheet=openCoOwnerSheet;
 
@@ -1178,7 +1265,8 @@ function openOwnedCoOwnerSheet(prop){
   wrap.setAttribute('aria-label','Invite Co-owner');
   var dlg=mk('div','yp-co-dialog');
   wrap.appendChild(dlg);
-  function close(){wrap.remove();}
+  var kbOff=function(){};
+  function close(){kbOff();wrap.remove();}
   wrap.addEventListener('click',function(e){if(e.target===wrap&&!st.submitting)close();});
 
   function draw(){
@@ -1225,7 +1313,7 @@ function openOwnedCoOwnerSheet(prop){
       left.appendChild(mk('p','yp-co-text','<b>'+esc(person.display_name)+'</b>'+(person.isMe?' (Owner)':'')));
       row.appendChild(left);
       var pctInp=document.createElement('input');
-      pctInp.type='number';pctInp.min='1';pctInp.max='99';pctInp.step='0.01';
+      ypPctField(pctInp);
       pctInp.className='yp-co-pct-input';
       pctInp.value=String(st.pcts[idx]);
       pctInp.setAttribute('aria-label',person.display_name+' share %');
@@ -1309,6 +1397,7 @@ function openOwnedCoOwnerSheet(prop){
   }
   draw();
   document.body.appendChild(wrap);
+  kbOff=ypSheetFitKeyboard(wrap,dlg);
 }
 window.ypOpenOwnedCoOwnerSheet=openOwnedCoOwnerSheet;
 
