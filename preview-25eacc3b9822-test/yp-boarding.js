@@ -46,11 +46,70 @@ function readMyMoney(){
 /* ---------- homes the host can offer ---------- */
 function placeOf(id){try{return typeof ypPropPlace==='function'?(ypPropPlace(id)||''):'';}catch(e){return '';}}
 function titleOf(id,fallback){try{if(typeof pname==='function'){var t=pname(id);if(t)return String(t);}}catch(e){}return fallback||('Property '+(id||''));}
+/* Boarding needs a spare bedroom, the same rule as Room Share: a home with only 1 bedroom (spare rooms = bedrooms - 1) cannot take a boarder. */
+function bedsOfHome(id){
+  id=String(id||'');if(!id)return 0;
+  var bid=id,item=null;
+  try{var r=typeof ypRentByAny==='function'?ypRentByAny(id):null;if(r){item=r;bid=String(r.footprintId||r.id||id);}}catch(e){}
+  if(!item){try{item=(typeof ypBuyFor==='function'?ypBuyFor(bid):null)||{};}catch(e){item={};}}
+  try{if(typeof ypBedsOf==='function')return ypBedsOf(bid,item)|0;}catch(e){}
+  try{if(typeof ypHomeBeds==='function')return ypHomeBeds(bid,item)|0;}catch(e){}
+  return 0;
+}
+/* Boarding is only for a home the player actually lives in: their owned residence (intent 'live', not an investment), or their active rental. */
+function buyRecOf(id){try{return id&&typeof ypBuyFor==='function'?ypBuyFor(id):null;}catch(e){return null;}}
+function isInvestmentHome(id){
+  var rec=buyRecOf(id);
+  if(rec&&rec.intent==='invest')return true;
+  try{if(typeof ypIsInvestment==='function'&&ypIsInvestment(id))return true;}catch(e){}
+  try{if(rec&&rec.id&&typeof ypIsInvestment==='function'&&ypIsInvestment(rec.id))return true;}catch(e){}
+  return false;
+}
+function sameHomeId(a,b){
+  a=String(a||'');b=String(b||'');
+  if(!a||!b)return false;
+  if(a===b)return true;
+  try{if(typeof ypPropertyIdCode==='function'){var ca=ypPropertyIdCode(a),cb=ypPropertyIdCode(b);if(ca&&cb&&ca===cb)return true;}}catch(e){}
+  try{var ra=typeof ypRentByAny==='function'?ypRentByAny(a):null,rb=typeof ypRentByAny==='function'?ypRentByAny(b):null;
+    if(ra&&rb&&String(ra.id)===String(rb.id))return true;
+    if(ra&&String(ra.footprintId||'')===b)return true;
+    if(rb&&String(rb.footprintId||'')===a)return true;}catch(e){}
+  try{var ba=buyRecOf(a),bb=buyRecOf(b);if(ba&&bb&&String(ba.id)===String(bb.id))return true;}catch(e){}
+  return false;
+}
+function isMyActiveRental(id){
+  try{
+    if(typeof G==='undefined'||!G||!G.homeChosen||!G.lease||G.lease.broken||!G.lease.id)return false;
+    if(typeof housing==='function'&&housing()!=='rent')return false;
+    return sameHomeId(G.lease.id,id);
+  }catch(e){return false;}
+}
+function livesInHome(id){
+  if(!id)return false;
+  if(isMyActiveRental(id))return true;
+  var rec=buyRecOf(id);
+  if(!rec||rec.status!=='owned')return false;
+  if(rec.intent!=='live')return false;
+  return !isInvestmentHome(id);
+}
+function canBoardAt(id){return bedsOfHome(id)>1&&livesInHome(id);}
+function hasAnyHome(){
+  try{if(typeof ypLiveOwnedId==='function'&&ypLiveOwnedId())return true;}catch(e){}
+  try{var buys=(typeof ypReadBuys==='function'?ypReadBuys().buys:null)||{};if(Object.keys(buys).some(function(k){return buys[k]&&buys[k].status==='owned';}))return true;}catch(e){}
+  try{if(typeof G!=='undefined'&&G&&G.homeChosen&&G.lease&&G.lease.id&&!G.lease.broken)return true;}catch(e){}
+  return false;
+}
+function saleDetailId(sale){
+  var id=sale.dataset.ypId||sale.dataset.id||'';
+  if(!id){try{var c=sale.querySelector('[data-yp-code]');id=c?String(c.dataset.ypCode||''):'';}catch(e){}}
+  return id;
+}
 function hostHomes(){
   if(PREVIEW&&PREVIEW.homes)return PREVIEW.homes.slice();
   var out=[],seen={};
   function add(id,kind,title){
     id=String(id||'');if(!id||seen[id])return;seen[id]=1;
+    if(!canBoardAt(id))return; /* 1 bedroom, or not a home the player lives in (e.g. an investment property) */
     out.push({id:id,title:title||titleOf(id),suburb:placeOf(id),kind:kind});
   }
   try{
@@ -59,7 +118,7 @@ function hostHomes(){
   }catch(e){}
   try{
     var buys=(typeof ypReadBuys==='function'?ypReadBuys().buys:null)||{};
-    Object.keys(buys).forEach(function(k){var b=buys[k];if(b&&b.status==='owned')add(b.id||k,'owned');});
+    Object.keys(buys).forEach(function(k){var b=buys[k];if(b&&b.status==='owned'&&b.intent==='live')add(b.id||k,'owned');}); /* investment properties are left out */
   }catch(e){}
   try{
     if(typeof G!=='undefined'&&G&&G.homeChosen&&G.lease&&G.lease.id&&!G.lease.broken)add(G.lease.id,'rent',G.lease.addr?('Your Rental, '+G.lease.addr):'Your Rental');
@@ -238,6 +297,7 @@ function openBoardingInviteSheet(prop,preset){
   addCss();
   var old=document.getElementById('yp-boarding-sheet');if(old)old.remove();
   var homes=hostHomes();
+  if(prop&&prop.id&&!canBoardAt(prop.id))prop=null;
   if(prop&&prop.id&&!homes.some(function(h){return String(h.id)===String(prop.id);}))homes.unshift({id:String(prop.id),title:prop.title||titleOf(prop.id),suburb:prop.suburb||placeOf(prop.id),kind:'pick'});
   var st={homeId:prop&&prop.id?String(prop.id):(homes[0]?homes[0].id:''),player:preset||null,amount:'',note:'',busy:false,err:'',okMsg:''};
   var wrap=mk('div','');wrap.id='yp-boarding-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','yp-boarding-sheet-title');
@@ -257,7 +317,7 @@ function openBoardingInviteSheet(prop,preset){
     dlg.appendChild(mk('h3','yp-bd-sub','Property'));
     var pbox=mk('div','yp-bd-box');
     if(!homes.length){
-      pbox.appendChild(mk('p','yp-bd-note','You need a home to live in before you can invite a boarder. Move into a home you own or rent, then come back.'));
+      pbox.appendChild(mk('p','yp-bd-note',hasAnyHome()?'Boarding needs a spare bedroom, so a home with only 1 bedroom cannot take a boarder.':'You need a home to live in before you can invite a boarder. Move into a home you own or rent, then come back.'));
     }else if(homes.length===1){
       var h0=homes[0];
       pbox.appendChild(mk('p','yp-bd-text','<b>'+esc(h0.title)+'</b>'+(h0.suburb?' &middot; '+esc(h0.suburb):'')));
@@ -325,6 +385,8 @@ function openBoardingInviteSheet(prop,preset){
         if(!signedIn()){st.err='Session not ready. Try again.';draw();return;}
         var home=chosenHome();
         if(!home){st.err='Choose the home the boarder would live in.';draw();return;}
+        if(!livesInHome(home.id)){st.err='Boarding is only for a home you live in, so an investment property cannot take a boarder.';draw();return;}
+        if(!canBoardAt(home.id)){st.err='This home has only 1 bedroom, so there is no spare room for a boarder.';draw();return;}
         if(!st.player){st.err='Choose a connected player to invite.';draw();return;}
         var wk=Math.round(+st.amount||0);
         if(!(wk>0)){st.err='Enter a weekly board amount greater than $0.';draw();return;}
@@ -516,14 +578,17 @@ function mountPropButtons(){
   if(!signedIn())return;
   addCss();
   var sale=document.getElementById('yp-sale-detail');
-  if(sale&&!sale.querySelector('.yp-bd-prop-btn')){
+  if(sale){
     var card=sale.firstElementChild;
     var owned=sale.querySelector('.yp-own-actions,#yp-list-sale,#yp-list-rent,#yp-offer-room-btn');
     var id=sale.dataset.ypId||sale.dataset.id||'';
     if(!id){try{var rec=card&&card.querySelector('[data-yp-prop]');id=rec?rec.dataset.ypProp:'';}catch(e){}}
     var isOwned=false;
     try{var b=id&&typeof ypBuyFor==='function'?ypBuyFor(id):null;isOwned=!!(b&&(b.status==='owned'||b.status==='contract'));}catch(e){}
-    if(card&&owned){
+    var saleId=saleDetailId(sale);
+    var saleOk=!saleId||canBoardAt(saleId);
+    if(card&&!saleOk){var stale=sale.querySelector('#yp-owned-board-invite');if(stale)stale.remove();}
+    if(card&&owned&&saleOk&&!sale.querySelector('.yp-bd-prop-btn')){
       var bt=document.createElement('button');bt.type='button';bt.className='hwx yp-bd-prop-btn';bt.id='yp-owned-board-invite';bt.textContent='Invite Boarder';
       bt.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openBoardingInviteSheet(null);});
       var ownBox=card.querySelector('.yp-step-foot .yp-own-actions')||card.querySelector('.yp-own-actions');
@@ -533,9 +598,11 @@ function mountPropButtons(){
     }
   }
   var rent=document.getElementById('yp-rent-detail');
-  if(rent&&!rent.querySelector('#yp-rent-board-invite-btn')){
+  if(rent){
     var show=rent.querySelector('#yp-rent-showmap');
-    if(show&&rent.dataset.ypId){
+    if(show&&rent.dataset.ypId&&!canBoardAt(rent.dataset.ypId)){
+      var staleR=rent.querySelector('#yp-rent-board-invite-btn');if(staleR)staleR.remove();
+    }else if(show&&rent.dataset.ypId&&isMyActiveRental(rent.dataset.ypId)&&!rent.querySelector('#yp-rent-board-invite-btn')){
       var rb=document.createElement('button');rb.type='button';rb.className='hwx yp-bd-prop-btn';rb.id='yp-rent-board-invite-btn';rb.textContent='Invite Boarder';
       var rid=rent.dataset.ypId;
       rb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openBoardingInviteSheet({id:rid,title:'Your Rental'});});

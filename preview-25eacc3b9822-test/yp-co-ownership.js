@@ -202,6 +202,9 @@ var CSS=''+
 '#yp-co-ownership .yp-co-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 0;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#14213d}'+
 '#yp-co-ownership .yp-co-kv span{color:#3d4a63}'+
 '#yp-co-ownership .yp-co-kv b{font-weight:700;text-align:right;color:#14213d}'+
+'#yp-co-sheet .yp-co-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 0;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#14213d}'+
+'#yp-co-sheet .yp-co-kv span{color:#3d4a63}'+
+'#yp-co-sheet .yp-co-kv b{font-weight:700;text-align:right;color:#14213d}'+
 '#yp-co-ownership .yp-money-toggle .yp-week-title{white-space:nowrap}'+
 '#yp-co-ownership .yp-co-actions,#yp-co-sheet .yp-co-actions{display:flex;gap:10px;margin:12px 0 0}'+
 '.yp-co-btn{appearance:none;-webkit-appearance:none;flex:1;min-height:44px;margin:0;padding:0 16px;border:0;border-radius:999px;font:700 15px/1.2 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}'+
@@ -267,12 +270,27 @@ function applySettledDeals(deals){
       G.ypCoOwnershipApplied=G.ypCoOwnershipApplied||{};
       var alreadyLocal=!!G.ypCoOwnershipApplied[d.id];
       if(!alreadyLocal){
-        var cashOut=Math.round((+d.my_deposit_share||0)+(+d.my_upfront_share||0));
+        var existingHome=isExistingHomeCoDeal(d);
+        var cashOut=existingHome?0:Math.round((+d.my_deposit_share||0)+(+d.my_upfront_share||0));
         var sharePct=+d.my_share_pct||0;
         var valShare=Math.round((+d.current_offer_price||0)*sharePct/100);
         var loanShare=Math.round(+d.my_loan_share||0);
         var equityShare=Math.max(0,valShare-loanShare);
         G.cash=Math.max(0,(+G.cash||0)-cashOut);
+        if(existingHome){
+          /* Existing-home co-owner invite: each invited co-owner buys their share of the equity from the owner. */
+          var equityTotal=Math.max(0,Math.round(+d.current_offer_price||0)-Math.round(+d.loan_total||0));
+          if(d.my_role==='initiator'||iOwnProperty(d.property_id)){
+            var paidIn=0;
+            (d.members||[]).forEach(function(m){
+              if(!m||m.side==='seller'||m.role==='initiator')return;
+              paidIn+=Math.round(equityTotal*(+m.share_pct||0)/100);
+            });
+            G.cash=(+G.cash||0)+paidIn;
+          }else{
+            G.cash=Math.max(0,(+G.cash||0)-Math.round(equityTotal*sharePct/100));
+          }
+        }
         G.coOwnedProps=G.coOwnedProps||{};
         G.coOwnedProps[d.id]={
           dealId:d.id,
@@ -961,6 +979,7 @@ function watchFeed(){
 }
 
 var mo=new MutationObserver(function(){
+  try{mountOwnedCoOwnerButton();}catch(e){}
   var feed=document.getElementById('yp-feed');
   if(!feed)return;
   var co=document.getElementById('yp-co-ownership');
@@ -974,8 +993,10 @@ function init(){
   setInterval(function(){
     var id=myUid();
     if(id!==S.uid){S.uid=id;S.loaded=false;S.deals=null;watchFeed();}
+    try{mountOwnedCoOwnerButton();}catch(e){}
   },1500);
   watchFeed();
+  try{mountOwnedCoOwnerButton();}catch(e){}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -1076,4 +1097,254 @@ window.ypCoOwnershipRequestInfo=function(dealId){
     act:function(decision){if(pr)respondRound(d,pr,decision==='approve'?'approved':'declined');}
   };
 };
+
+/* ---------- Invite Co-owner on a property you already own (Your Residence / owned homes) ----------
+   Connections only, up to 3 co-owners total. Reuses yp_create_co_ownership_deal with the property's current value as
+   asking and offer price (so it settles once every co-owner signs off), the loan still owing, and deposit 0 / upfront 0.
+   Deposit 0 + upfront 0 on a simulation-seller deal marks it as an existing-home co-owner invite, so settling does not
+   charge anyone a new purchase deposit. */
+function samePropertyId(a,b){
+  a=String(a||'');b=String(b||'');
+  if(!a||!b)return false;
+  if(a===b)return true;
+  var ca=publicCode(a),cb=publicCode(b);
+  if(ca&&cb&&ca===cb)return true;
+  try{var ra=typeof ypBuyFor==='function'?ypBuyFor(a):null;var rb=typeof ypBuyFor==='function'?ypBuyFor(b):null;if(ra&&rb&&String(ra.id)===String(rb.id))return true;}catch(e){}
+  return false;
+}
+function isExistingHomeCoDeal(d){
+  return !!d&&d.seller_type!=='player'&&Math.round(+d.deposit_total||0)===0&&Math.round(+d.upfront_costs_total||0)===0;
+}
+function ownedRecFor(id){
+  try{var b=id&&typeof ypBuyFor==='function'?ypBuyFor(id):null;return b&&b.status==='owned'?b:null;}catch(e){return null;}
+}
+function iOwnProperty(id){return !!ownedRecFor(id);}
+function bedsOfProperty(id){
+  id=String(id||'');if(!id)return 0;
+  var bid=id,item=null;
+  try{var r=typeof ypRentByAny==='function'?ypRentByAny(id):null;if(r){item=r;bid=String(r.footprintId||r.id||id);}}catch(e){}
+  if(!item){try{item=(typeof ypBuyFor==='function'?ypBuyFor(bid):null)||{};}catch(e){item={};}}
+  try{if(typeof ypBedsOf==='function')return ypBedsOf(bid,item)|0;}catch(e){}
+  try{if(typeof ypHomeBeds==='function')return ypHomeBeds(bid,item)|0;}catch(e){}
+  return 0;
+}
+function placeOfProperty(id){try{return typeof ypPropPlace==='function'?(ypPropPlace(id)||''):'';}catch(e){return '';}}
+/* Current owners already on this property (you count as 1), from open or settled co-ownership deals. */
+function coOwnerCountFor(id){
+  var n=1;
+  (S.deals||[]).forEach(function(d){
+    if(!d||d.status==='declined'||d.status==='cancelled')return;
+    if(!samePropertyId(d.property_id,id))return;
+    var buyers=(d.members||[]).filter(function(m){return m&&(!m.side||m.side==='buyer');}).length;
+    if(buyers>n)n=buyers;
+  });
+  return n;
+}
+function ownedHomeMoney(rec){
+  var value=Math.round(+(rec&&(rec.estimate||rec.price||rec.agreed))||0);
+  try{if(typeof ypGuideSale==='function'){var g=Math.round(+ypGuideSale(rec.id,rec)||0);if(g>0)value=g;}}catch(e){}
+  if(!(value>0))value=Math.round(+(rec&&(rec.price||rec.agreed))||0);
+  var loan=Math.max(0,Math.round(+(rec&&rec.loan)||0));
+  var repay=0;
+  try{if(typeof ypWeeklyRepay==='function')repay=Math.max(0,Math.round(+ypWeeklyRepay(rec)||0));}catch(e){}
+  if(!repay&&loan>0)repay=calcRepayWk(loan,(typeof CFG!=='undefined'&&CFG&&CFG.rateIP)?CFG.rateIP:0.0672);
+  return {value:value,loan:loan,repay:repay,equity:Math.max(0,value-loan)};
+}
+
+function openOwnedCoOwnerSheet(prop){
+  addCss();
+  var old=document.getElementById('yp-co-sheet');if(old)old.remove();
+  var propId=String(prop&&prop.id||'');
+  var rec=ownedRecFor(propId)||{};
+  var propTitle=propIdLabel(propId,prop&&prop.title);
+  var propSuburb=String((prop&&prop.suburb)||placeOfProperty(propId)||'');
+  var beds=(prop&&prop.beds!=null)?(+prop.beds||0):bedsOfProperty(propId);
+  var hm=ownedHomeMoney(rec.id?rec:{id:propId});
+  if(prop&&+prop.value>0)hm.value=Math.round(+prop.value);
+  if(prop&&prop.loan!=null)hm.loan=Math.max(0,Math.round(+prop.loan));
+  hm.equity=Math.max(0,hm.value-hm.loan);
+  var already=Math.max(1,coOwnerCountFor(propId));
+  var maxPick=Math.max(0,Math.min(2,3-already));
+  var rate=(typeof CFG!=='undefined'&&CFG&&CFG.rateIP)?CFG.rateIP:0.0672;
+
+  var st={coOwners:[],pcts:[100],msg:'',msgBad:false,submitting:false,sent:false};
+  function resetEqualPcts(){st.pcts=equalPcts(1+st.coOwners.length);}
+
+  var wrap=document.createElement('div');
+  wrap.id='yp-co-sheet';
+  wrap.dataset.ypExistingHome='1';
+  wrap.setAttribute('role','dialog');
+  wrap.setAttribute('aria-modal','true');
+  wrap.setAttribute('aria-label','Invite Co-owner');
+  var dlg=mk('div','yp-co-dialog');
+  wrap.appendChild(dlg);
+  function close(){wrap.remove();}
+  wrap.addEventListener('click',function(e){if(e.target===wrap&&!st.submitting)close();});
+
+  function draw(){
+    dlg.innerHTML='';
+    var money=myLiveMoney();
+    var totalCount=already+st.coOwners.length;
+    if(st.pcts.length!==1+st.coOwners.length)resetEqualPcts();
+    var pctSum=st.pcts.reduce(function(a,b){return a+(+b||0);},0);
+    var pctValid=Math.abs(pctSum-100)<=0.02&&st.pcts.every(function(x){return (+x||0)>0&&(+x||0)<=100;});
+
+    var head=mk('div','yp-co-head');
+    head.appendChild(mk('h2','yp-co-title','Invite Co-owner'));
+    var x=mk('button','yp-co-close','&times;');x.type='button';x.setAttribute('aria-label','Close');
+    x.addEventListener('click',close);head.appendChild(x);
+    dlg.appendChild(head);
+
+    dlg.appendChild(mk('h3','yp-co-sub','Your Property'));
+    var pbox=mk('div','yp-co-box');
+    pbox.appendChild(mk('p','yp-co-text','<b>'+esc(propTitle)+'</b>'+(propSuburb?' &middot; '+esc(propSuburb):'')));
+    pbox.appendChild(kvRow('Current Value',fmt(hm.value)));
+    pbox.appendChild(kvRow('Loan Still Owing',fmt(hm.loan)));
+    pbox.appendChild(kvRow('Your Equity',fmt(hm.equity)));
+    pbox.appendChild(mk('p','yp-co-note','Invite a Connection to own a share of this property and its loan with you. Up to 3 co-owners total, Connections only.'));
+    dlg.appendChild(pbox);
+
+    if(beds===1){
+      var nbox=mk('div','yp-co-box yp-co-share-room');
+      nbox.style.marginTop='10px';
+      nbox.appendChild(mk('p','yp-co-note','This is a 1-bedroom home, so you\'ll be sharing a room.'));
+      dlg.appendChild(nbox);
+    }
+
+    dlg.appendChild(mk('h3','yp-co-sub','Co-owners &amp; Ownership Split'));
+    var cbox=mk('div','yp-co-box');
+    var topPick=mk('div','yp-co-row');
+    topPick.appendChild(mk('p','yp-co-note','<b>'+totalCount+' of 3 co-owners</b> &middot; Connections only'));
+    if(st.coOwners.length)topPick.appendChild(btn('yp-co-btn-soft yp-co-btn-small','Equal Split',function(){resetEqualPcts();draw();}));
+    cbox.appendChild(topPick);
+
+    var allPeople=[{user_id:myUid()||'me',display_name:'You',isMe:true}].concat(st.coOwners);
+    allPeople.forEach(function(person,idx){
+      var row=mk('div','yp-co-row');row.style.marginTop='8px';
+      var left=mk('div','');left.style.flex='1';left.style.minWidth='0';
+      left.appendChild(mk('p','yp-co-text','<b>'+esc(person.display_name)+'</b>'+(person.isMe?' (Owner)':'')));
+      row.appendChild(left);
+      var pctInp=document.createElement('input');
+      pctInp.type='number';pctInp.min='1';pctInp.max='99';pctInp.step='0.01';
+      pctInp.className='yp-co-pct-input';
+      pctInp.value=String(st.pcts[idx]);
+      pctInp.setAttribute('aria-label',person.display_name+' share %');
+      pctInp.addEventListener('change',function(){
+        st.pcts[idx]=Math.max(0.01,Math.min(100,Math.round((+pctInp.value||0)*100)/100));
+        st.msg='';draw();
+      });
+      var pctSpan=mk('span','yp-co-note','%');pctSpan.style.margin='0';
+      row.append(pctInp,pctSpan);
+      if(!person.isMe){
+        var rm=btn('yp-co-btn-soft yp-co-btn-small','Remove',function(){st.coOwners.splice(idx-1,1);resetEqualPcts();st.msg='';draw();});
+        rm.style.padding='0 10px';rm.style.minHeight='32px';rm.style.fontSize='12px';
+        row.appendChild(rm);
+      }
+      cbox.appendChild(row);
+      var pct=+st.pcts[idx]||0;
+      cbox.appendChild(mk('p','yp-co-note','Share Of Value: <b>'+fmt(Math.round(hm.value*pct/100))+'</b> &middot; Loan Share: <b>'+fmt(Math.round(hm.loan*pct/100))+'</b> &middot; Repay: <b>'+fmt(Math.round(hm.repay*pct/100))+'/wk</b>'));
+    });
+    if(!pctValid)cbox.appendChild(mk('div','yp-co-check yp-co-check-bad','Shares currently add up to '+fmtPct(pctSum)+'. They must total 100%.'));
+
+    if(maxPick<1){
+      cbox.appendChild(mk('p','yp-co-note','This property already has 3 co-owners, which is the most allowed.'));
+    }else{
+      var pickActions=mk('div','yp-co-actions');
+      pickActions.appendChild(btn('yp-co-btn-soft',(st.coOwners.length?'Change':'Choose')+' Co-owners (up to '+maxPick+')',function(){
+        if(typeof window.ypOpenConnectionPicker!=='function'){st.msg='Connections picker is not ready yet.';st.msgBad=true;draw();return;}
+        window.ypOpenConnectionPicker({
+          title:'Choose Co-owners (up to '+maxPick+')',
+          maxPick:maxPick,
+          onSelect:function(picked){
+            if(!Array.isArray(picked))return;
+            st.coOwners=picked.slice(0,maxPick).map(function(c){
+              return {user_id:c.user_id||c.id,display_name:c.display_name||c.name||'Connection',borrowing_power:c.borrowing_power!=null?+c.borrowing_power:null,cash:c.cash!=null?+c.cash:null};
+            });
+            resetEqualPcts();st.msg='';draw();
+          }
+        });
+      },'yp-co-pick-btn',st.submitting));
+      cbox.appendChild(pickActions);
+    }
+    if(!st.coOwners.length&&maxPick>=1)cbox.appendChild(mk('p','yp-co-note','Pick 1 or '+maxPick+' players from your Connections. Each co-owner gets the invite in Sim Connections to sign off.'));
+    dlg.appendChild(cbox);
+
+    if(st.msg)dlg.appendChild(mk('p','yp-co-msg '+(st.msgBad?'yp-co-msg-bad':'yp-co-msg-ok'),esc(st.msg)));
+
+    var foot=mk('div','yp-co-actions');
+    foot.appendChild(btn('yp-co-btn-soft yp-co-btn-small','Cancel',close,'yp-co-owned-cancel',st.submitting));
+    var canSend=!st.submitting&&!st.sent&&st.coOwners.length>=1&&pctValid&&maxPick>=1&&hm.value>0;
+    foot.appendChild(btn('yp-co-btn-primary',st.submitting?'Sending...':'Send Co-owner Invite',function(){
+      if(!signedIn()){st.msg='Session not ready. Try again.';st.msgBad=true;draw();return;}
+      if(!iOwnProperty(propId)&&!PREVIEW){st.msg='You can only invite a co-owner to a property you own.';st.msgBad=true;draw();return;}
+      st.submitting=true;st.msg='';st.msgBad=false;draw();
+      var buyers=[{user_id:myUid(),share_pct:+st.pcts[0],borrowing_power:money.borrowingPower,cash:money.cash,income_wk:money.incomeWk,expense_wk:money.expenseWk}]
+        .concat(st.coOwners.map(function(c,i){return {user_id:c.user_id,share_pct:+st.pcts[i+1],borrowing_power:c.borrowing_power,cash:c.cash};}));
+      rpc('yp_create_co_ownership_deal',{
+        p_property_id:propId,
+        p_property_title:propTitle,
+        p_property_suburb:propSuburb,
+        p_asking_price:hm.value,
+        p_offer_price:hm.value,
+        p_deposit_total:0,
+        p_upfront_costs_total:0,
+        p_loan_total:hm.loan,
+        p_interest_rate:rate,
+        p_weekly_repayment_total:hm.repay,
+        p_buyers:buyers,
+        p_seller_type:'simulation',
+        p_seller_deal_id:null,
+        p_seller_user_ids:null
+      }).then(function(res){
+        st.submitting=false;
+        if(res&&res.ok===false){st.msg=res.why||'Could not send the co-owner invite.';st.msgBad=true;draw();return;}
+        st.sent=true;
+        st.msg='Co-owner invite sent for '+propTitle+'. Waiting for '+st.coOwners.map(function(c){return c.display_name;}).join(' and ')+' to sign off.';
+        draw();
+        load(true);
+        setTimeout(function(){if(document.getElementById('yp-co-sheet')===wrap)close();},1800);
+      },function(err){st.submitting=false;st.msg=niceErr(err);st.msgBad=true;draw();});
+    },'yp-co-owned-submit-btn',!canSend));
+    dlg.appendChild(foot);
+  }
+  draw();
+  document.body.appendChild(wrap);
+}
+window.ypOpenOwnedCoOwnerSheet=openOwnedCoOwnerSheet;
+
+/* Button on owned property sheets, placed like Invite Boarder (after the owned actions). */
+function saleSheetPropertyId(sale){
+  var id=sale.dataset.ypId||sale.dataset.id||'';
+  if(!id){try{var c=sale.querySelector('[data-yp-code]');id=c?String(c.dataset.ypCode||''):'';}catch(e){}}
+  if(!id){try{var r=sale.firstElementChild&&sale.firstElementChild.querySelector('[data-yp-prop]');id=r?String(r.dataset.ypProp||''):'';}catch(e){}}
+  return id;
+}
+function mountOwnedCoOwnerButton(){
+  var sale=document.getElementById('yp-sale-detail');
+  if(!sale)return;
+  var existing=sale.querySelector('#yp-owned-co-owner-invite');
+  if(!signedIn()){if(existing)existing.remove();return;}
+  var card=sale.firstElementChild;
+  if(!card)return;
+  var ownedBox=card.querySelector('.yp-own-actions')||card.querySelector('#yp-list-sale,#yp-offer-room-btn');
+  var id=saleSheetPropertyId(sale);
+  var rec=ownedRecFor(id);
+  var ok=!!ownedBox&&!!rec&&coOwnerCountFor(id)<3;
+  if(!ok){if(existing)existing.remove();return;}
+  if(existing)return;
+  addCss();
+  var bt=document.createElement('button');
+  bt.type='button';bt.className='hwx yp-co-owned-btn';bt.id='yp-owned-co-owner-invite';bt.textContent='Invite Co-owner';
+  bt.style.marginTop='8px';
+  var pid=(rec&&rec.id)||id;
+  bt.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openOwnedCoOwnerSheet({id:pid});});
+  var board=card.querySelector('#yp-owned-board-invite');
+  var ownBox=card.querySelector('.yp-step-foot .yp-own-actions')||card.querySelector('.yp-own-actions');
+  var back=card.querySelector('#yp-sale-back');
+  if(board&&board.parentNode)board.parentNode.insertBefore(bt,board.nextSibling);
+  else if(ownBox&&ownBox.parentNode)ownBox.parentNode.insertBefore(bt,ownBox.nextSibling);
+  else if(back&&back.parentNode)back.parentNode.insertBefore(bt,back);
+  else card.appendChild(bt);
+}
+
 })();
