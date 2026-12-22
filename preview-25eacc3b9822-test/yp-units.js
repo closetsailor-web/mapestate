@@ -468,6 +468,37 @@ function ypLandPicFile(x,id){
   const v=YP_LAND_VAR[String(id||'')];
   if(!v||v==='land')return 'land';
   return v;}
+/* Building picture pools (images/buildings): each building kind keeps its original photo plus the new day-b2 photos.
+   One building keeps one stable photo everywhere, picked by hashing its building id.
+   Coastal glass photos are only used for buildings near the water; inland buildings on the glass profile use inland apartment photos. */
+const YPU_PIC_POOLS={
+  'walkup-3-level':['walkup-3-level','apt-walkup-01','apt-walkup-02','apt-walkup-03','apt-walkup-04'],
+  'apartment-block-5-level':['apartment-block-5-level','apt-midrise-01','apt-midrise-02','apt-midrise-03','apt-midrise-04'],
+  'coastal-glass-apartments':['coastal-glass-apartments','apt-coastal-01','apt-coastal-02','apt-coastal-03','apt-coastal-04'],
+  'high-rise-tower':['high-rise-tower','apt-highrise-01','apt-highrise-02','apt-highrise-03'],
+  'old-brick-duplex':['old-brick-duplex','new-duplex-townhouse','duplex-01','duplex-02','duplex-03','duplex-04','duplex-05'],
+  'new-duplex-townhouse':['new-duplex-townhouse','townhouse-01','townhouse-02','townhouse-03','townhouse-04','townhouse-05'],
+  'villa-row':['villa-row','villa-01','villa-02','villa-03','villa-04','villa-05']};
+function ypuNearWater(x,id){
+  try{if(typeof ypWaterInfo!=='function')return false;const w=ypWaterInfo(id,x&&typeof x==='object'?x:null)||{};return w.band==='beachfront'||w.band==='near';}catch(e){return false;}}
+function ypuPicKey(x,id,rec){
+  let k=String(id||'');
+  try{const u=typeof ypuParse==='function'?ypuParse(k):null;if(u&&u.gid)k=String(u.gid);}catch(e){}
+  if(rec&&rec.gid12)return rec.gid12;
+  const m=/(?:ypb-)?([0-9a-f]{12})/.exec(k);if(m)return m[1];
+  return k;}
+function ypuVaryPic(file,x,id,rec){
+  if(!YPU_PIC_POOLS[file])return file;
+  const key=ypuPicKey(x,id,rec);let pool=YPU_PIC_POOLS[file];
+  if(file==='coastal-glass-apartments'&&!ypuNearWater(x,key))pool=YPU_PIC_POOLS['apartment-block-5-level'].concat(YPU_PIC_POOLS['walkup-3-level']);
+  if(file==='high-rise-tower'){const ix=ypuHighriseIndex(key);if(ix>=0)return pool[ix%pool.length];}
+  return pool[ypuHash('pic:'+key)%pool.length];}
+/* High-rise towers are few, so each tower takes its place in the sorted list of towers and gets the next high-rise picture in turn. Every high-rise picture is used once there are at least as many towers as pictures. */
+function ypuHighriseIndex(key){
+  try{const keys=new Set();for(const r of YPU.blocks.values()){if(!r||Array.isArray(r)||r.t!=='U')continue;if(ypuProfileFor(r.lv,r.n).pic==='high-rise-tower')keys.add(r.gid12);}
+    if(rec0Highrise(key))keys.add(key);
+    return [...keys].sort().indexOf(key);}catch(e){return -1;}}
+function rec0Highrise(key){const r=YPU.blocks.get(key);return !!(r&&!Array.isArray(r)&&r.t==='U'&&ypuProfileFor(r.lv,r.n).pic==='high-rise-tower');}
 /* The building picture and type tag. Plain houses return null, so the card and the feed rows use the varied house photos (ypFeedHouseSrc). */
 function ypBuildingPic(x){
   const rec=ypBuildingRecOf(x);const id=ypBuildingPicId(x);let file='',tag='';
@@ -481,6 +512,7 @@ function ypBuildingPic(x){
     else if(ov==='Commercial')file='walkup-3-level';
     else if(ov==='Land')file=ypLandPicFile(x,id);
     else return null;
+    file=ypuVaryPic(file,x,id,rec);
     return {src:'images/buildings/'+file+'.webp',tag:ov,type:rec?rec.t:'H',name:file};}
   if(rec&&rec.t==='U'){file=ypuProfileFor(rec.lv,rec.n).pic;tag=ypuKindLabel(rec);}
   else if(rec&&ypuIsVilla(rec)){file='villa-row';tag='Villa';}
@@ -489,6 +521,7 @@ function ypBuildingPic(x){
   else if(rec){return null;}
   else if(YP_LAND_TONES.includes(ypBuildingTone(x,id))&&ypuTypeKey(null,ypBuildingTone(x,id),id)==='Land'){file=ypLandPicFile(x,id);tag='Land';}
   else return null;
+  file=ypuVaryPic(file,x,id,rec);
   return {src:'images/buildings/'+file+'.webp',tag,type:rec?rec.t:'H',name:file};}
 function ypBuildingHead(x){
   ypuCss();const p=ypBuildingPic(x);const h=document.createElement('div');h.className='yp-bldg-head';
