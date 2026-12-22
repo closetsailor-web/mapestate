@@ -93,6 +93,47 @@ function livesInHome(id){
   return !isInvestmentHome(id);
 }
 function canBoardAt(id){return bedsOfHome(id)>1&&livesInHome(id);}
+/* Household limit (Dec 22 2026): boarders share the home's cap with everyone else living there (ypMaxHouseholdFor in yp-share-rental.js),
+   and boarding uses spare bedrooms only (at most bedrooms - 1 boarders). */
+function sameBoardHome(a,b){return sameHomeId(a,b);}
+function boardersAtHome(id){
+  var n=0,seen={};
+  (S.rows||[]).forEach(function(r){
+    if(!r||r.my_role!=='host'||(r.status!=='active'&&r.status!=='pending'))return;
+    if(!sameBoardHome(r.property_id,id))return;
+    if(!seen['c'+r.id]){seen['c'+r.id]=1;n++;}
+  });
+  try{if(typeof G!=='undefined'&&G&&G.ypConnBoarding){Object.keys(G.ypConnBoarding).forEach(function(k){var x=G.ypConnBoarding[k];if(!x||x.role!=='host'||(x.status!=='active'&&x.status!=='pending'))return;if(!sameBoardHome(x.propertyId,id))return;if(!seen['c'+k]){seen['c'+k]=1;n++;}});}}catch(e){}
+  try{var L=typeof ypBoardListing==='function'?ypBoardListing(id):null;(L&&L.boarders||[]).forEach(function(b,i){if(b&&!b.endedWeek)n++;});}catch(e){}
+  return n;
+}
+function rentersAtHome(id){
+  var n=1;
+  try{
+    var deals=(window.ypShareRentalNotifySource&&window.ypShareRentalNotifySource().deals)||[];
+    deals.forEach(function(d){if(!d||(d.status!=='pending'&&d.status!=='active'))return;if(!sameBoardHome(d.property_id,id))return;var c=(d.members||[]).length;if(c>n)n=c;});
+  }catch(e){}
+  return n;
+}
+function maxHouseholdAt(id){
+  try{if(typeof window.ypMaxHouseholdFor==='function')return window.ypMaxHouseholdFor(id,{beds:bedsOfHome(id)})|0;}catch(e){}
+  return 3;
+}
+/* Boarders still allowed at this home: spare bedrooms, and room left under the household cap. */
+function boarderSpotsLeft(id){
+  var beds=bedsOfHome(id);
+  if(!(beds>1))return 0;
+  var boarders=boardersAtHome(id);
+  var bySpare=Math.max(0,(beds-1)-boarders);
+  var byCap=Math.max(0,maxHouseholdAt(id)-(rentersAtHome(id)+boarders));
+  return Math.min(bySpare,byCap);
+}
+function canInviteBoarderAt(id){return canBoardAt(id)&&boarderSpotsLeft(id)>0;}
+function boardFullWhy(id){
+  var beds=bedsOfHome(id),max=maxHouseholdAt(id);
+  if(rentersAtHome(id)+boardersAtHome(id)>=max)return 'This home already has '+max+' people living there, which is the most allowed for a '+beds+'-bedroom home.';
+  return 'Every spare bedroom in this home already has a boarder.';
+}
 function hasAnyHome(){
   try{if(typeof ypLiveOwnedId==='function'&&ypLiveOwnedId())return true;}catch(e){}
   try{var buys=(typeof ypReadBuys==='function'?ypReadBuys().buys:null)||{};if(Object.keys(buys).some(function(k){return buys[k]&&buys[k].status==='owned';}))return true;}catch(e){}
@@ -109,7 +150,7 @@ function hostHomes(){
   var out=[],seen={};
   function add(id,kind,title){
     id=String(id||'');if(!id||seen[id])return;seen[id]=1;
-    if(!canBoardAt(id))return; /* 1 bedroom, or not a home the player lives in (e.g. an investment property) */
+    if(!canInviteBoarderAt(id))return; /* 1 bedroom, full home, or not a home the player lives in (e.g. an investment property) */
     out.push({id:id,title:title||titleOf(id),suburb:placeOf(id),kind:kind});
   }
   try{
@@ -368,7 +409,7 @@ function openBoardingInviteSheet(prop,preset){
   addCss();
   var old=document.getElementById('yp-boarding-sheet');if(old)old.remove();
   var homes=hostHomes();
-  if(prop&&prop.id&&!canBoardAt(prop.id))prop=null;
+  if(prop&&prop.id&&!canInviteBoarderAt(prop.id))prop=null;
   if(prop&&prop.id&&!homes.some(function(h){return String(h.id)===String(prop.id);}))homes.unshift({id:String(prop.id),title:prop.title||titleOf(prop.id),suburb:prop.suburb||placeOf(prop.id),kind:'pick'});
   var st={homeId:prop&&prop.id?String(prop.id):(homes[0]?homes[0].id:''),player:preset||null,amount:'',note:'',busy:false,err:'',okMsg:''};
   var wrap=mk('div','');wrap.id='yp-boarding-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','yp-boarding-sheet-title');
@@ -459,6 +500,7 @@ function openBoardingInviteSheet(prop,preset){
         if(!home){st.err='Choose the home the boarder would live in.';draw();return;}
         if(!livesInHome(home.id)){st.err='Boarding is only for a home you live in, so an investment property cannot take a boarder.';draw();return;}
         if(!canBoardAt(home.id)){st.err='This home has only 1 bedroom, so there is no spare room for a boarder.';draw();return;}
+        if(boarderSpotsLeft(home.id)<1){st.err=boardFullWhy(home.id);draw();return;}
         if(!st.player){st.err='Choose a connected player to invite.';draw();return;}
         var wk=Math.round(+st.amount||0);
         if(!(wk>0)){st.err='Enter a weekly board amount greater than $0.';draw();return;}
@@ -659,7 +701,7 @@ function mountPropButtons(){
     var isOwned=false;
     try{var b=id&&typeof ypBuyFor==='function'?ypBuyFor(id):null;isOwned=!!(b&&(b.status==='owned'||b.status==='contract'));}catch(e){}
     var saleId=saleDetailId(sale);
-    var saleOk=!saleId||canBoardAt(saleId);
+    var saleOk=!saleId||canInviteBoarderAt(saleId);
     if(card&&!saleOk){var stale=sale.querySelector('#yp-owned-board-invite');if(stale)stale.remove();}
     if(card&&owned&&saleOk&&!sale.querySelector('.yp-bd-prop-btn')){
       var bt=document.createElement('button');bt.type='button';bt.className='hwx yp-bd-prop-btn';bt.id='yp-owned-board-invite';bt.textContent='Invite Boarder';
@@ -673,7 +715,7 @@ function mountPropButtons(){
   var rent=document.getElementById('yp-rent-detail');
   if(rent){
     var show=rent.querySelector('#yp-rent-showmap');
-    if(show&&rent.dataset.ypId&&!canBoardAt(rent.dataset.ypId)){
+    if(show&&rent.dataset.ypId&&!canInviteBoarderAt(rent.dataset.ypId)){
       var staleR=rent.querySelector('#yp-rent-board-invite-btn');if(staleR)staleR.remove();
     }else if(show&&rent.dataset.ypId&&isMyActiveRental(rent.dataset.ypId)&&!rent.querySelector('#yp-rent-board-invite-btn')){
       var rb=document.createElement('button');rb.type='button';rb.className='hwx yp-bd-prop-btn';rb.id='yp-rent-board-invite-btn';rb.textContent='Invite Boarder';

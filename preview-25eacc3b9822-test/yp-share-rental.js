@@ -1,5 +1,5 @@
 /* Your Plot Share Rental (Step 2).
-   Lets players split a For Rent property with 1 or 2 Connections (max 3 people total).
+   Lets players split a For Rent property with Connections. Household limit depends on the home: apartments/units bedrooms + 1, houses 2 per bedroom up to 6 (window.ypMaxHouseholdFor).
    Backed by test Supabase tables share_rental_deals / share_rental_members and yp_*_share_rental* RPCs.
    yp-cloud.js is untouched: this file only reads window.ypCloud.sb / window.ypCloud.user. */
 (function(){
@@ -117,11 +117,95 @@ function btn(cls,label,fn,id,dis){
   return b;
 }
 
+/* ---------- shared household capacity (Dec 22 2026 rules) ----------
+   Apartments & Units: bedrooms + 1 (1 bed = 2, 2 bed = 3, 3 bed = 4).
+   Houses (and Townhouses / Villas): 2 per bedroom, capped at 6 (2 bed = 4, 3 to 5 bed = 6).
+   Everyone living there (owners, fellow renters, housemates, boarders, room sharers) shares this one cap.
+   Beds unknown: 3. Max 3 owners on any property is enforced separately in yp-co-ownership.js. */
+function ypHouseholdIds(id,prop){
+  var ids=[],add=function(v){v=String(v==null?'':v).trim();if(v&&ids.indexOf(v)<0)ids.push(v);};
+  add(id);
+  if(prop&&typeof prop==='object'){add(prop.footprintId);add(prop.id);add(prop.gameId);}
+  ids.slice().forEach(function(x){try{var r=typeof ypRentByAny==='function'?ypRentByAny(x):null;if(r){add(r.footprintId);add(r.id);}}catch(e){}});
+  return ids;
+}
+function ypHouseholdTypeOf(id,prop){
+  var ids=ypHouseholdIds(id,prop),t='';
+  if(prop&&typeof prop==='object'&&prop.type)t=String(prop.type);
+  if(!t){for(var i=0;i<ids.length&&!t;i++){try{if(typeof ypTypeOverride==='function')t=String(ypTypeOverride(ids[i])||'');}catch(e){}}}
+  if(!t){for(var j=0;j<ids.length&&!t;j++){try{var u=typeof ypUnitOf==='function'?ypUnitOf(ids[j]):null;if(u&&typeof ypuTypeOf==='function')t=String(ypuTypeOf(u.rec,u.id)||'');else if(u)t='Unit';}catch(e){}}}
+  if(!t){for(var k=0;k<ids.length;k++){if(/-u\d+$/.test(ids[k])||/^[A-Z]{3}-\d{3,4}-\d{1,4}$/.test(ids[k])){t='Unit';break;}}}
+  return t||'House';
+}
+function ypHouseholdBedsOf(id,prop){
+  if(prop&&typeof prop==='object'&&prop.beds!=null&&+prop.beds>0)return +prop.beds|0;
+  var ids=ypHouseholdIds(id,prop);
+  for(var i=0;i<ids.length;i++){
+    var bid=ids[i],item=null;
+    try{var r=typeof ypRentByAny==='function'?ypRentByAny(bid):null;if(r)item=r;}catch(e){}
+    if(!item){try{item=(typeof ypBuyFor==='function'?ypBuyFor(bid):null)||{};}catch(e){item={};}}
+    /* ypHomeBeds answers 3 when the building outline is unknown, so only trust it when the outline is known (or the id is a unit / has a bedroom fix). */
+    try{
+      if(typeof ypHomeBeds==='function'){
+        var known=false;
+        try{known=!!(typeof ypUnitOf==='function'&&ypUnitOf(bid));}catch(e){}
+        try{if(!known&&typeof ypuFixBeds==='function'&&ypuFixBeds(bid)>0)known=true;}catch(e){}
+        try{if(!known&&typeof ypFeedHouseGeometry==='function'&&typeof ypFeedHouseArea==='function')known=ypFeedHouseArea(ypFeedHouseGeometry(bid,item))>0;}catch(e){}
+        if(known){var h=ypHomeBeds(bid,item)|0;if(h>0)return h;}
+      }
+    }catch(e){}
+  }
+  return 0;
+}
+function ypMaxHouseholdFor(id,prop){
+  var beds=ypHouseholdBedsOf(id,prop);
+  if(!(beds>0))return 3;
+  var t=ypHouseholdTypeOf(id,prop);
+  if(t==='Apartment'||t==='Unit')return beds+1;
+  return Math.min(6,Math.max(2,beds*2));
+}
+window.ypMaxHouseholdFor=ypMaxHouseholdFor;
+window.ypHouseholdTypeOf=ypHouseholdTypeOf;
+/* Other people already living in this home besides the renters on the lease: connection boarders (active or invited) and room share boarders. */
+function ypHouseholdBoardersAt(id,prop){
+  var ids=ypHouseholdIds(id,prop),n=0,seen={};
+  var match=function(pid){pid=String(pid||'');if(!pid)return false;if(ids.indexOf(pid)>=0)return true;for(var i=0;i<ids.length;i++){try{if(sameRentalId(ids[i],pid))return true;}catch(e){}}return false;};
+  try{
+    var rows=(window.ypBoardingNotifySource&&window.ypBoardingNotifySource().rows)||[];
+    rows.forEach(function(r){if(!r||r.my_role!=='host'||(r.status!=='active'&&r.status!=='pending'))return;if(!match(r.property_id))return;var k='c:'+r.id;if(!seen[k]){seen[k]=1;n++;}});
+  }catch(e){}
+  try{
+    if(typeof G!=='undefined'&&G&&G.ypConnBoarding){Object.keys(G.ypConnBoarding).forEach(function(k){var x=G.ypConnBoarding[k];if(!x||x.role!=='host'||(x.status!=='active'&&x.status!=='pending'))return;if(!match(x.propertyId))return;var kk='c:'+k;if(!seen[kk]){seen[kk]=1;n++;}});}
+  }catch(e){}
+  ids.forEach(function(x){
+    try{var L=typeof ypBoardListing==='function'?ypBoardListing(x):null;(L&&L.boarders||[]).forEach(function(b,i){if(!b||b.endedWeek)return;var kk='m:'+x+':'+(b.id||b.who||i);if(!seen[kk]){seen[kk]=1;n++;}});}catch(e){}
+  });
+  return n;
+}
+
 /* ---------- split math ---------- */
 function equalPcts(n){
+  n=Math.max(1,Math.round(+n||1));
   if(n<=1)return [100];
-  if(n===2)return [50,50];
-  return [33.34,33.33,33.33];
+  /* Split 100.00 into n shares of 2 decimals; the first share takes the rounding difference so the total is exactly 100.00. */
+  var each=Math.floor(10000/n)/100,out=[],rest=0;
+  for(var i=1;i<n;i++){out.push(each);rest+=each;}
+  out.unshift(Math.round((100-rest)*100)/100);
+  return out;
+}
+/* Rent split presets for 2 to 6 people. */
+function splitPresets(n){
+  if(n===2)return [{k:'equal',label:'50 / 50',v:[50,50]},{k:'6040',label:'60 / 40',v:[60,40]},{k:'7030',label:'70 / 30',v:[70,30]}];
+  if(n===3)return [{k:'equal',label:'Equal',v:[33.34,33.33,33.33]},{k:'5025',label:'50 / 25 / 25',v:[50,25,25]},{k:'4030',label:'40 / 30 / 30',v:[40,30,30]}];
+  var out=[{k:'equal',label:'Equal',v:equalPcts(n)}];
+  if(n>3){
+    /* You pay 40%, everyone else shares the other 60% equally. */
+    var each=Math.floor(6000/(n-1))/100,v=[40],sum=40;
+    for(var i=1;i<n-1;i++){v.push(each);sum+=each;}
+    v.push(Math.round((100-sum)*100)/100);
+    out.push({k:'you40',label:'You 40 / Others Equal',v:v});
+  }
+  return out;
 }
 function computeShares(pcts,weeklyRent,bondAmount){
   var rentTotal=Math.round(+weeklyRent||0);
@@ -326,9 +410,12 @@ function openShareRentalSheet(prop,initHousemates){
   var bondAmount=Math.round(prop.bond!=null?+prop.bond:(weeklyRent*4));
   var leaseWeeks=Math.max(4,Math.round(+prop.leaseWeeks||52));
   var myMoney=readMyMoney();
+  var beds=ypHouseholdBedsOf(prop.id,prop);
+  var maxTotal=ypMaxHouseholdFor(prop.id,prop);
+  var maxPick=Math.max(1,maxTotal-1);
 
   var st={
-    housemates:Array.isArray(initHousemates)?initHousemates.slice(0,2):[],
+    housemates:Array.isArray(initHousemates)?initHousemates.slice(0,maxPick):[],
     pcts:[],
     preset:'equal',
     busy:false,
@@ -373,22 +460,27 @@ function openShareRentalSheet(prop,initHousemates){
     var kv3=mk('div','yp-sr-kv','<span>Lease term</span><b>'+leaseWeeks+' simulation weeks</b>');
     pbox.append(kv1,kv2,kv3);
     dlg.appendChild(pbox);
+    if(beds===1){
+      var nbox=mk('div','yp-sr-box yp-sr-share-room');nbox.style.marginTop='10px';
+      nbox.appendChild(mk('p','yp-sr-note',"This is a 1-bedroom home, so you'll be sharing a room."));
+      dlg.appendChild(nbox);
+    }
 
     /* Housemates */
-    dlg.appendChild(mk('h3','yp-sr-sub','Housemates (max 3 total)'));
+    dlg.appendChild(mk('h3','yp-sr-sub',maxTotal===2?'Housemate (max 2 total)':('Housemates (max '+maxTotal+' total)')));
     var chooseWrap=mk('div','yp-sr-actions');
     chooseWrap.style.marginTop='0';
     chooseWrap.style.marginBottom='10px';
-    chooseWrap.appendChild(btn('yp-sr-btn-soft',st.housemates.length?'Change Housemates ('+(1+st.housemates.length)+' of 3)':'Choose Housemates',function(){
+    chooseWrap.appendChild(btn('yp-sr-btn-soft',st.housemates.length?('Change '+(maxPick===1?'Housemate':'Housemates')+' ('+(1+st.housemates.length)+' of '+maxTotal+')'):('Choose '+(maxPick===1?'Housemate':'Housemates')),function(){
       if(typeof window.ypOpenConnectionPicker!=='function'){
         st.err='Connections picker is not ready yet.';draw();return;
       }
       window.ypOpenConnectionPicker({
-        title:'Choose Housemates (up to 2)',
-        maxPick:2,
+        title:maxPick===1?'Choose Housemate (1)':('Choose Housemates (up to '+maxPick+')'),
+        maxPick:maxPick,
         onSelect:function(picked){
           if(!Array.isArray(picked))return;
-          st.housemates=picked.slice(0,2);
+          st.housemates=picked.slice(0,maxPick);
           st.err='';st.okMsg='';
           resetPcts();
           draw();
@@ -403,13 +495,11 @@ function openShareRentalSheet(prop,initHousemates){
 
     if(st.housemates.length===0){
       var empty=mk('div','yp-sr-box');
-      empty.appendChild(mk('p','yp-sr-note','Pick 1 or 2 players from your Connections to split the rent and bond. If someone is not connected yet, you can search and send a connection request inside the picker.'));
+      empty.appendChild(mk('p','yp-sr-note',(maxPick===1?'Pick 1 player from your Connections to split the rent and bond.':'Pick 1 to '+maxPick+' players from your Connections to split the rent and bond.')+' If someone is not connected yet, you can search and send a connection request inside the picker.'));
       dlg.appendChild(empty);
     }else{
       /* Presets */
-      var presets=people.length===2
-        ? [{k:'equal',label:'50 / 50',v:[50,50]},{k:'6040',label:'60 / 40',v:[60,40]},{k:'7030',label:'70 / 30',v:[70,30]}]
-        : [{k:'equal',label:'Equal',v:[33.34,33.33,33.33]},{k:'5025',label:'50 / 25 / 25',v:[50,25,25]},{k:'4030',label:'40 / 30 / 30',v:[40,30,30]}];
+      var presets=splitPresets(people.length);
       var prow=mk('div','yp-sr-presets');
       presets.forEach(function(pr){
         var pb=mk('button','yp-sr-preset'+(st.preset===pr.k?' on':''),esc(pr.label));
@@ -546,6 +636,8 @@ window.ypMountShareRentalBtn=function(card,rental,detail){
       suburb:suburb,
       weeklyRent:weeklyRent,
       bond:bond,
+      beds:rentalBeds(rental),
+      footprintId:rental.footprintId||'',
       leaseWeeks:52
     });
   });
@@ -806,7 +898,7 @@ window.ypShareRentalRequestInfo=function(dealId){
 };
 
 /* ---------- Invite Fellow Renter on a rental you already live in (active rentals) ----------
-   Connections only, up to 3 people total. Reuses yp_create_share_rental with the current weekly rent and bond 0
+   Connections only, up to the home's household limit (ypMaxHouseholdFor). Reuses yp_create_share_rental with the current weekly rent and bond 0
    (the bond was already paid when the lease started). Bond 0 marks the deal as an existing-rental invite, so when it
    becomes active the renter who invited keeps their lease and simply pays their new rent share. */
 var PID_RE_SR=/^[A-Z]{3}-\d{3,4}(?:-\d{1,4})?$/;
@@ -856,9 +948,10 @@ function openFellowRenterSheet(prop){
   addCss();
   var old=document.getElementById('yp-share-rental-sheet');if(old)old.remove();
   var weeklyRent=Math.round(+prop.weeklyRent||0);
-  var beds=prop.beds!=null?(+prop.beds||0):0;
-  var already=Math.max(1,+prop.housemates||1);
-  var maxPick=Math.max(0,Math.min(2,3-already));
+  var beds=prop.beds!=null&&+prop.beds>0?(+prop.beds||0):ypHouseholdBedsOf(prop.id,prop);
+  var maxTotal=ypMaxHouseholdFor(prop.id,Object.assign({},prop,{beds:beds}));
+  var already=Math.max(1,+prop.housemates||1)+ypHouseholdBoardersAt(prop.id,prop);
+  var maxPick=Math.max(0,maxTotal-already);
   var leaseWeeks=Math.max(4,Math.min(260,Math.round(+prop.leaseWeeks||52)));
   var myMoney=readMyMoney();
   var st={housemates:[],pcts:[100],preset:'equal',busy:false,err:'',okMsg:''};
@@ -884,7 +977,7 @@ function openFellowRenterSheet(prop){
     var pbox=mk('div','yp-sr-box');
     pbox.appendChild(mk('p','yp-sr-text','<b>'+esc(prop.title||prop.id)+'</b>'+(prop.suburb?' &middot; '+esc(prop.suburb):'')));
     pbox.appendChild(mk('div','yp-sr-kv','<span>Total weekly rent</span><b>'+fmt(weeklyRent)+' / wk</b>'));
-    pbox.appendChild(mk('p','yp-sr-note','Invite a Connection to move in and share the lease and weekly rent with you. Up to 3 people total, Connections only.'));
+    pbox.appendChild(mk('p','yp-sr-note','Invite a Connection to move in and share the lease and weekly rent with you. Up to '+maxTotal+' people total, Connections only.'));
     dlg.appendChild(pbox);
 
     if(beds===1){
@@ -893,17 +986,18 @@ function openFellowRenterSheet(prop){
       dlg.appendChild(nbox);
     }
 
-    dlg.appendChild(mk('h3','yp-sr-sub','Fellow Renters (max 3 total)'));
+    dlg.appendChild(mk('h3','yp-sr-sub',maxTotal===2?'Fellow Renter (max 2 total)':('Fellow Renters (max '+maxTotal+' total)')));
     if(maxPick<1){
       var full=mk('div','yp-sr-box');
-      full.appendChild(mk('p','yp-sr-note','This rental already has 3 housemates, which is the most allowed.'));
+      full.appendChild(mk('p','yp-sr-note','This rental already has '+maxTotal+' housemates, which is the most allowed.'));
       dlg.appendChild(full);
     }else{
       var chooseWrap=mk('div','yp-sr-actions');chooseWrap.style.marginTop='0';chooseWrap.style.marginBottom='10px';
-      chooseWrap.appendChild(btn('yp-sr-btn-soft',st.housemates.length?'Change Fellow Renters ('+(already+st.housemates.length)+' of 3)':'Choose Fellow Renters (Connections Only)',function(){
+      var fellowWord=maxPick===1?'Fellow Renter':'Fellow Renters';
+      chooseWrap.appendChild(btn('yp-sr-btn-soft',st.housemates.length?('Change '+fellowWord+' ('+(already+st.housemates.length)+' of '+maxTotal+')'):('Choose '+fellowWord+' (Connections Only)'),function(){
         if(typeof window.ypOpenConnectionPicker!=='function'){st.err='Connections picker is not ready yet.';draw();return;}
         window.ypOpenConnectionPicker({
-          title:'Choose Fellow Renters (up to '+maxPick+')',
+          title:maxPick===1?'Choose Fellow Renter (1)':('Choose Fellow Renters (up to '+maxPick+')'),
           maxPick:maxPick,
           onSelect:function(picked){
             if(!Array.isArray(picked))return;
@@ -920,7 +1014,7 @@ function openFellowRenterSheet(prop){
     if(st.housemates.length===0){
       if(maxPick>=1){
         var empty=mk('div','yp-sr-box');
-        empty.appendChild(mk('p','yp-sr-note','Pick '+(maxPick>1?'1 or '+maxPick:'1')+' player'+(maxPick>1?'s':'')+' from your Connections to share the rent. Each one gets the invite in Sim Connections to accept.'));
+        empty.appendChild(mk('p','yp-sr-note',maxPick===1?'Pick 1 player from your Connections to share the rent. They get the invite in Sim Connections to accept.':'Pick 1 to '+maxPick+' players from your Connections to share the rent. Each one gets the invite in Sim Connections to accept.'));
         dlg.appendChild(empty);
       }
       if(st.err)dlg.appendChild(mk('p','yp-sr-msg yp-sr-err',esc(st.err)));
@@ -930,9 +1024,7 @@ function openFellowRenterSheet(prop){
       return;
     }
 
-    var presets=people.length===2
-      ? [{k:'equal',label:'50 / 50',v:[50,50]},{k:'6040',label:'60 / 40',v:[60,40]},{k:'7030',label:'70 / 30',v:[70,30]}]
-      : [{k:'equal',label:'Equal',v:[33.34,33.33,33.33]},{k:'5025',label:'50 / 25 / 25',v:[50,25,25]},{k:'4030',label:'40 / 30 / 30',v:[40,30,30]}];
+    var presets=splitPresets(people.length);
     var prow=mk('div','yp-sr-presets');
     presets.forEach(function(pr){
       var pb=mk('button','yp-sr-preset'+(st.preset===pr.k?' on':''),esc(pr.label));pb.type='button';
@@ -1031,7 +1123,9 @@ function mountFellowRenterButton(){
   try{rental=(typeof ypRentByAny==='function'?ypRentByAny(rid):null)||(ypReadStock().rentals||[]).find(function(r){return r&&r.id===rid;})||null;}catch(e){}
   var mine=false;
   try{mine=!!rental&&typeof ypIsCurrentTenancy==='function'&&ypIsCurrentTenancy(rental);}catch(e){}
-  if(!rental||!mine||housemateCountFor(rental)>=3){if(existing)existing.remove();return;}
+  var fellowFull=false;
+  if(rental){var fid=String(rental.footprintId||rental.id||rid);fellowFull=housemateCountFor(rental)+ypHouseholdBoardersAt(fid,rental)>=ypMaxHouseholdFor(fid,rental);}
+  if(!rental||!mine||fellowFull){if(existing)existing.remove();return;}
   if(existing)return;
   addCss();
   var rb=document.createElement('button');
