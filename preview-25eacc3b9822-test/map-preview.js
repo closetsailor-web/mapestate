@@ -2198,6 +2198,69 @@ function ypAllShowList(){
  ypRenderAllResults();
 }
 function ypAllBackToFilters(){clearTimeout(ypAllListTimer);const panel=document.getElementById('yp-listings');if(panel)panel.classList.remove('yp-allres');ypOpenListingsScreen();}
+/* Listings results: keep the same picture from showing again within the next 5 cards. Each house keeps its own picture (nothing about the picture changes); only the order of the results moves a little, staying as close as possible to cheapest first. The same picture under a different sky counts as the same picture. */
+const YP_LIST_PIC_GAP=5;
+const ypListPicKeyCache=new Map();
+function ypListPicKey(d){
+ const ck=String(d.kind||'')+'|'+String(d.id||'');
+ if(ypListPicKeyCache.has(ck))return ypListPicKeyCache.get(ck);
+ let key='';
+ try{
+  /* Same picture the card shows (ypResultCard -> ypDotDeal -> ypFeedHouseSrc), without building the full deal. */
+  const id=d.kind==='sale'?d.id:((d.raw&&d.raw.footprintId)||d.id);
+  const src=ypFeedHouseSrc({id,footprintId:id,geometry:d.geometry,feature:d.raw&&d.raw.feature})||'';
+  key=String(src).replace(/-(puffy|clear|morning)\.webp$/i,'.webp');
+ }catch(e){key='';}
+ if(key)ypListPicKeyCache.set(ck,key);
+ return key;
+}
+/* Greedy, one pass: for each place take the cheapest house still waiting whose picture is not among the last K placed; if every waiting house would repeat, allow the smallest gap. O(n*n) at worst with tiny constants. */
+function ypSpreadFrom(prefixKeys,pool,K){
+ const keys=pool.map(ypListPicKey);
+ const waiting=pool.map((_,i)=>i),order=[];
+ const placed=prefixKeys.slice();
+ while(waiting.length){
+  let pick=-1;
+  for(let gap=K;gap>=1&&pick<0;gap--){
+   const recent=new Set(placed.slice(-gap));
+   for(let w=0;w<waiting.length;w++){const idx=waiting[w];if(!keys[idx]||!recent.has(keys[idx])){pick=w;break;}}
+  }
+  if(pick<0)pick=0;
+  const idx=waiting[pick];waiting.splice(pick,1);order.push(idx);placed.push(keys[idx]);
+ }
+ return order.map(i=>pool[i]);
+}
+/* Count pairs of cards within K places that show the same picture, considering only cards from index `from` onward as movable. */
+function ypListPicConflictList(keys,K){const out=[];for(let i=0;i<keys.length;i++)for(let j=i+1;j<Math.min(keys.length,i+K+1);j++)if(keys[i]&&keys[i]===keys[j])out.push([i,j]);return out;}
+function ypListPicAround(keys,p,key,K,skip){if(!key)return 0;let n=0;for(let q=Math.max(0,p-K);q<=Math.min(keys.length-1,p+K);q++)if(q!==p&&q!==skip&&keys[q]===key)n++;return n;}
+/* Few conflicts can be left by the greedy pass; fix them with the nearest swap that lowers the conflict count. Only positions >= lock may move, so cards already shown keep their places. */
+function ypRepairListingPics(order,K,lock){
+ const keys=order.map(ypListPicKey);
+ for(let it=0;it<20;it++){
+  const conf=ypListPicConflictList(keys,K);if(!conf.length)break;
+  let done=false;
+  for(const [a,b] of conf){
+   for(const i of [b,a]){
+    if(i<lock)continue;
+    let best=null;
+    for(let dist=1;dist<keys.length&&!best;dist++)for(const j of [i+dist,i-dist]){
+     if(j<lock||j>=keys.length||keys[i]===keys[j])continue;
+     const before=ypListPicAround(keys,i,keys[i],K,j)+ypListPicAround(keys,j,keys[j],K,i);
+     const after=ypListPicAround(keys,i,keys[j],K,j)+ypListPicAround(keys,j,keys[i],K,i);
+     if(after<before){best=j;break;}
+    }
+    if(best!=null){let t=keys[i];keys[i]=keys[best];keys[best]=t;t=order[i];order[i]=order[best];order[best]=t;done=true;break;}
+   }
+   if(done)break;
+  }
+  if(!done)break;
+ }
+ return order;
+}
+function ypSpreadListingPics(items,K){
+ if(!items||items.length<3)return items;
+ K=K||YP_LIST_PIC_GAP;return ypRepairListingPics(ypSpreadFrom([],items,K),K,0);
+}
 function ypRenderAllResults(){
  const panel=document.getElementById('yp-listings');const a=window.__ypAllResults;if(!panel||!a)return;
  const kind=a.kind;const keepY=panel.scrollTop;
@@ -2205,7 +2268,8 @@ function ypRenderAllResults(){
  const all=res.items.slice();
  window.__ypAllSuburbChoices=[...new Set(all.map(ypAllItemSuburb).filter(Boolean))].sort((x,y)=>x.localeCompare(y));
  if(a.suburb&&!window.__ypAllSuburbChoices.some(s=>ypSuburbKey(s)===ypSuburbKey(a.suburb)))window.__ypAllSuburbChoices.push(a.suburb);
- const items=ypAllFilterSuburb(all).sort((x,y)=>(+x.price||0)-(+y.price||0)||String(x.id).localeCompare(String(y.id)));
+ const ypAllHold=!!res.pending&&ypAllListTries<8&&!(panel.querySelector&&panel.querySelector('.yp-allres-card'));
+ const items=ypAllHold?[]:ypSpreadListingPics(ypAllFilterSuburb(all).sort((x,y)=>(+x.price||0)-(+y.price||0)||String(x.id).localeCompare(String(y.id))));
  window.__ypDots=items;window.__ypDotMap=new Map(items.map(d=>[d.id,d]));
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
  const bits=[];
