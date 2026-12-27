@@ -1018,6 +1018,15 @@ function ydhpValue(src,field){const p=YDHP.pics[src];return p&&+p[field]>0?+p[fi
 function ydhpKey(src,field){return src+'|'+field;}
 function ydhpFmt(n){return n>0?Math.round(n).toLocaleString('en-AU'):'';}
 function ydhpPriced(src){return ydhpValue(src,'price')>0||ydhpValue(src,'rent')>0;}
+const ydhpDateFormat=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+function ydhpUpdated(src){const p=YDHP.pics[src];return p&&p.updatedAt?String(p.updatedAt):'';}
+function ydhpDone(src){return !!ydhpUpdated(src);}
+function ydhpDate(src){
+ const value=ydhpUpdated(src);if(!value)return '—';
+ const d=new Date(value);if(isNaN(d.getTime()))return '—';
+ const p=Object.fromEntries(ydhpDateFormat.formatToParts(d).map(x=>[x.type,x.value]));
+ return p.day+' '+p.month.replace(/^Sept$/,'Sep')+' '+p.year+', '+p.hour+':'+p.minute+' '+String(p.dayPeriod).toLowerCase();
+}
 
 async function ydhpRead(){
  const r=await fetch(YD_SB_URL+'/rest/v1/admin_market?id=eq.1&select=data',{headers:{apikey:YD_SB_KEY,Authorization:'Bearer '+YD_SB_KEY},cache:'no-store'});
@@ -1109,7 +1118,7 @@ function ydhpRowStatus(tr,src){
  if(err){status.textContent='Not Saved';status.classList.add('bad');status.title=err.message;}
  else if(keys.some(k=>YDHP.pending.has(k))){status.textContent='Saving...';status.title='';}
  else if(keys.some(k=>YDHP.drafts.has(k))){status.textContent='Unsaved';status.title='';}
- else if(ydhpPriced(src)){status.textContent='Saved';status.classList.add('ok');status.title='Saved for all players';}
+ else if(ydhpDone(src)||ydhpPriced(src)){status.textContent='Saved';status.classList.add('ok');status.title='Saved for all players';}
  else if(tr.dataset.cleared==='1'){status.textContent='Saved';status.classList.add('ok');status.title='Normal pricing saved for all players';}
  else{status.textContent='';status.title='';}
 }
@@ -1118,6 +1127,9 @@ function ydhpUpdateRow(tr){
  const count=tr.querySelector('.ydhp-count'),price=tr.querySelector('.ydhp-typical');
  count.textContent=YDHP.statsDone?(s?s.count:0).toLocaleString('en-AU'):YDHP.statsError?'—':'…';
  price.textContent=YDHP.statsDone?(s&&s.price?ydMoney(s.price):'—'):YDHP.statsError?'—':'…';
+ const updated=tr.querySelector('.ydhp-updated');
+ updated.textContent=ydhpDate(src);
+ updated.title=ydhpUpdated(src)?'Brisbane time':'';
  tr.querySelectorAll('input[data-field]').forEach(i=>{
   const f=i.dataset.field;
   const n=s?(f==='price'?s.price:s.rent):0;
@@ -1128,8 +1140,8 @@ function ydhpUpdateRow(tr){
 function ydhpUpdateAll(){
  if(!YDHP.ui||!YDHP.root||!YDHP.root.isConnected)return;
  YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(ydhpUpdateRow);
- const n=YDHP.rows.filter(r=>ydhpPriced(r.src)).length;
- YDHP.ui.count.textContent=n.toLocaleString('en-AU')+' of '+YDHP.rows.length.toLocaleString('en-AU')+' pictures priced';
+ const n=YDHP.rows.filter(r=>ydhpDone(r.src)).length;
+ YDHP.ui.count.textContent=n.toLocaleString('en-AU')+' of '+YDHP.rows.length.toLocaleString('en-AU')+' done';
 }
 
 function ydhpCommit(src,field,input,force){
@@ -1170,6 +1182,7 @@ function ydhpCommit(src,field,input,force){
    if(!pics||typeof pics!=='object'||Array.isArray(pics))throw new Error('The server did not confirm the save.');
    const saved=pics[src]&&+pics[src][field]>0?+pics[src][field]:null;
    if(saved!==value)throw new Error('The server did not confirm the save.');
+   if(!pics[src]||!pics[src].updatedAt)throw new Error('The price was saved, but the server needs its Last Updated setup.');
    YDHP.pics=Object.assign({},pics);YDHP.revision++;
    try{
     const w=YD.source.win();
@@ -1207,7 +1220,7 @@ function ydhpAfterEdit(){
 
 function ydhpFiltered(){
  return YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(r.beds)===YDHP.beds)&&
- (!YDHP.state||(YDHP.state==='priced'?ydhpPriced(r.src):!ydhpPriced(r.src))));
+ (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src))));
 }
 function ydhpEnlarge(row){
  const old=document.getElementById('ydhp-dialog');if(old)old.remove();
@@ -1267,10 +1280,11 @@ function ydhpDraw(){
    });
    wrap.append(ydEl('i','','$'),input);cell(wrap);
   });
+  cell('—','ydhp-updated');
   cell(ydEl('span','ydhp-saved'));
   ydhpUpdateRow(tr);frag.appendChild(tr);
  });
- if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty','No house pictures match these filters.');td.colSpan=9;tr.appendChild(td);frag.appendChild(tr);}
+ if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty','No house pictures match these filters.');td.colSpan=10;tr.appendChild(td);frag.appendChild(tr);}
  u.body.replaceChildren(frag);
  u.page.textContent=list.length?(start+1).toLocaleString('en-AU')+'–'+(start+vis.length).toLocaleString('en-AU')+' of '+list.length.toLocaleString('en-AU'):'0 pictures';
  u.prev.disabled=YDHP.page<=1;u.next.disabled=YDHP.page>=pages;
@@ -1307,7 +1321,7 @@ function ydhpBuild(){
  add('ydhp-group','Group',[['','All Groups'],...YDHP_ORDER.map(g=>[g,g])],'group');
  const beds=[...new Set(YDHP.rows.map(r=>r.beds))].sort((a,b)=>a-b);
  add('ydhp-beds','Bedrooms',[['','All Bedrooms'],...beds.map(b=>[String(b),String(b)])],'beds');
- add('ydhp-state','Pricing',[['','All Pictures'],['priced','Priced'],['unpriced','Not Priced']],'state');
+ add('ydhp-state','Pricing',[['','All'],['done','Done'],['not-done','Not Done']],'state');
  const statusBox=ydEl('div','ydhp-statusbox');
  const status=ydEl('span','ydhp-status',YDHP.msg||'Changes save automatically');status.setAttribute('role','status');
  const retry=ydBtn('Retry Save','btn-2 btn-s');retry.hidden=true;
@@ -1325,7 +1339,7 @@ function ydhpBuild(){
  const scroll=ydEl('div','ydhp-scroll');
  const table=ydEl('table','ydhp-table');
  const hr=ydEl('tr');
- ['Picture','House','Group','Bedrooms','Homes','Typical Price','Price','Weekly Rent',''].forEach(t=>hr.appendChild(ydEl('th','',t)));
+ ['Picture','House','Group','Bedrooms','Homes','Typical Price','Price','Weekly Rent','Last Updated',''].forEach(t=>hr.appendChild(ydEl('th','',t)));
  table.appendChild(ydEl('thead')).appendChild(hr);
  const body=table.appendChild(ydEl('tbody'));scroll.appendChild(table);
  const pager=ydEl('div','ydhp-pager');
