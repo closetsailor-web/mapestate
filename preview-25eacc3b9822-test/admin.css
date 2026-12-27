@@ -481,3 +481,8 @@ p.ypp-msg{margin:0;padding:8px 16px;font-weight:400}
 .ydhp-money i{margin-right:6px;padding:0 6px}
 .ydhp .card .ydhp-table td.ydhp-updated{font-size:12px;white-space:nowrap}
 .ydhp-saved{display:inline-block}
+
+/* Automatic weekly rent */
+.ydhp-money.ydhp-auto{background:#f3f5f8}
+.ydhp-money.ydhp-auto input::placeholder{color:#3d4a63;font-style:normal;opacity:1}
+.ydhp-rent-money{width:132px}

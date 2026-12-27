@@ -286,9 +286,30 @@ function ypOceanMansionPrice(id,item){const geom=typeof ypFeedHouseGeometry==='f
 let ypHousePicCache=new Map(),ypHousePicAnyPrice=false,ypHousePicAnyRent=false;
 let ypHousePicIndex=null,ypHousePicIndexParts=null,ypHousePicIndexLen=-1,ypHousePicState=null;
 function ypHousePicClear(){ypHousePicCache=new Map();}
+/* Automatic weekly rent from the sale price. Yearly return slides from 4.5% at $600,000
+   to 3% at $3,000,000 and 2% at $9,000,000. */
+function ypAutoWeeklyRent(price){
+ price=+price;if(!(price>0))return 0;
+ let rate;
+ if(price<=600000)rate=0.045;
+ else if(price<=3000000)rate=0.045+(0.03-0.045)*(price-600000)/(3000000-600000);
+ else if(price<9000000)rate=0.03+(0.02-0.03)*(price-3000000)/(9000000-3000000);
+ else rate=0.02;
+ return Math.round(price*rate/52/10)*10;
+}
+window.ypAutoWeeklyRent=ypAutoWeeklyRent;
+function ypHousePicResolved(p,kind,id){
+ if(!p)return 0;
+ if(+p[kind]>0)return +p[kind];
+ if(kind==='rent'&&+p.price>0){
+  const own=typeof ypMktOverride==='function'?ypMktOverride('price',id):0;
+  return ypAutoWeeklyRent(own>0?own:+p.price);
+ }
+ return 0;
+}
 function ypHousePicSet(pics){
  ypHousePicAnyPrice=false;ypHousePicAnyRent=false;
- if(pics)for(const k of Object.keys(pics)){const p=pics[k];if(p&&+p.price>0)ypHousePicAnyPrice=true;if(p&&+p.rent>0)ypHousePicAnyRent=true;}
+ if(pics)for(const k of Object.keys(pics)){const p=pics[k];if(p&&+p.price>0)ypHousePicAnyPrice=true;if(p&&(+p.rent>0||+p.price>0))ypHousePicAnyRent=true;}
 }
 function ypHousePicFeature(id){
  if(typeof ypAdminAll!=='undefined'&&ypAdminAll.byGid.has(id))return ypAdminAll.byGid.get(id);
@@ -324,7 +345,7 @@ function ypHousePicValue(kind,id,item){
   ypHousePicCheck();
   const given=item&&((item.feature&&item.feature.geometry)||item.geometry);
   let c=ypHousePicCache.get(id);
-  if(c&&(c.geometry||(!given&&!ypHousePicFeature(id))))return c.src?+(((ypMktCloud.pics||{})[c.src]||{})[kind])||0:0;
+  if(c&&(c.geometry||(!given&&!ypHousePicFeature(id))))return c.src?ypHousePicResolved((ypMktCloud.pics||{})[c.src],kind,id):0;
   let f=null,geom=given||null;
   if(!geom){f=ypHousePicFeature(id);if(f)geom=f.geometry;}
   if(!geom)geom=ypFeedHouseGeometry(id,item);
@@ -332,7 +353,7 @@ function ypHousePicValue(kind,id,item){
   if(ypHousePicCache.size>=80000)ypHousePicClear();
   ypHousePicCache.set(id,{src,geometry:!!geom});
   const p=ypMktCloud&&ypMktCloud.pics&&ypMktCloud.pics[src];
-  return p&&+p[kind]>0?+p[kind]:0;
+  return ypHousePicResolved(p,kind,id);
  }catch(e){return 0;}
 }
 ['yp-prices','yp-codes'].forEach(ev=>document.addEventListener(ev,ypHousePicClear));

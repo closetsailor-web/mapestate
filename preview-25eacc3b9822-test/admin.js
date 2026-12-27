@@ -1017,6 +1017,12 @@ const YDHP_ORDER=['Budget','Mid','Premium','Luxury','Waterfront','Mansion'];
 function ydhpValue(src,field){const p=YDHP.pics[src];return p&&+p[field]>0?+p[field]:0;}
 function ydhpKey(src,field){return src+'|'+field;}
 function ydhpFmt(n){return n>0?Math.round(n).toLocaleString('en-AU'):'';}
+function ydhpAutoRent(price){
+ price=+price;if(!(price>0))return 0;
+ try{const w=YD.source&&YD.source.win();if(w&&typeof w.ypAutoWeeklyRent==='function')return w.ypAutoWeeklyRent(price);}catch(e){}
+ const rate=price<=600000?0.045:price<=3000000?0.045+(0.03-0.045)*(price-600000)/2400000:price<9000000?0.03+(0.02-0.03)*(price-3000000)/6000000:0.02;
+ return Math.round(price*rate/52/10)*10;
+}
 function ydhpPriced(src){return ydhpValue(src,'price')>0||ydhpValue(src,'rent')>0;}
 const ydhpDateFormat=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
 function ydhpUpdated(src){const p=YDHP.pics[src];return p&&p.updatedAt?String(p.updatedAt):'';}
@@ -1130,10 +1136,25 @@ function ydhpUpdateRow(tr){
  const updated=tr.querySelector('.ydhp-updated');
  updated.textContent=ydhpDate(src);
  updated.title=ydhpUpdated(src)?'Brisbane time':'';
+ const pk=ydhpKey(src,'price');
+ let sale=YDHP.pending.has(pk)?(+YDHP.pending.get(pk).value||0):ydhpValue(src,'price');
+ if(YDHP.drafts.has(pk)){
+  const text=String(YDHP.drafts.get(pk)).trim();
+  const clean=text.replace(/^\$\s*/,'').replace(/,/g,'');
+  if(text==='')sale=0;
+  else if(/^\d+$/.test(clean)&&+clean>=50000&&+clean<=50000000)sale=+clean;
+ }
+ const auto=ydhpAutoRent(sale);
  tr.querySelectorAll('input[data-field]').forEach(i=>{
   const f=i.dataset.field;
   const n=s?(f==='price'?s.price:s.rent):0;
   i.placeholder=n>0?ydhpFmt(n):'Normal';
+  if(f==='rent'){
+   const isAuto=auto>0&&!YDHP.drafts.has(ydhpKey(src,'rent'))&&!i.value&&!(YDHP.pending.has(ydhpKey(src,'rent'))&&YDHP.pending.get(ydhpKey(src,'rent')).value);
+   if(auto>0)i.placeholder=ydhpFmt(auto)+' Auto';
+   i.closest('.ydhp-money').classList.toggle('ydhp-auto',isAuto);
+   i.title=auto>0&&!i.value?'Automatic rent from the price. Type here to set your own weekly rent.':'';
+  }
  });
  ydhpRowStatus(tr,src);
 }
@@ -1255,28 +1276,40 @@ function ydhpDraw(){
   cell('…','ydhp-count');cell('…','ydhp-typical');
   ['price','rent'].forEach(field=>{
    const key=ydhpKey(row.src,field);
-   const wrap=ydEl('div','inp ypp-money ydhp-money');
+   const wrap=ydEl('div','inp ypp-money ydhp-money'+(field==='rent'?' ydhp-rent-money':''));
    const input=ydEl('input');input.type='text';input.inputMode='numeric';input.autocomplete='off';
    input.dataset.field=field;
+   if(field==='rent')input.tabIndex=-1;
    input.setAttribute('aria-label',(field==='price'?'Price':'Weekly Rent')+' for House '+row.n);
    input.value=YDHP.drafts.has(key)?YDHP.drafts.get(key):ydhpFmt(YDHP.pending.has(key)?YDHP.pending.get(key).value:ydhpValue(row.src,field));
    input.addEventListener('focus',()=>input.select());
-   input.addEventListener('input',()=>{YDHP.drafts.set(key,input.value);ydhpRowStatus(tr,row.src);});
+   input.addEventListener('input',()=>{YDHP.drafts.set(key,input.value);ydhpUpdateRow(tr);});
    input.addEventListener('blur',()=>{if(YDHP.drafts.has(key))ydhpCommit(row.src,field,input);});
    input.addEventListener('keydown',e=>{
-    if(e.key!=='Enter'||e.isComposing)return;
+    if((e.key!=='Enter'&&e.key!=='Tab')||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+    const inputs=[...u.body.querySelectorAll('input[data-field="price"]')];
+    let idx;
+    if(field==='price')idx=inputs.indexOf(input)+(e.shiftKey?-1:1);
+    else{
+     const same=tr.querySelector('input[data-field="price"]');
+     idx=inputs.indexOf(same)+(e.shiftKey?0:1);
+    }
+    if(e.key==='Tab'&&(idx<0||idx>=inputs.length)){
+     const next=YDHP.page+(e.shiftKey?-1:1);
+     if(next<1||next>pages)return;
+    }
     e.preventDefault();
     if(YDHP.drafts.has(key))ydhpCommit(row.src,field,input);
-    const inputs=[...u.body.querySelectorAll('input[data-field]')];
-    const idx=inputs.indexOf(input)+(e.shiftKey?-1:1);
+    {
     if(idx>=0&&idx<inputs.length){inputs[idx].focus();inputs[idx].scrollIntoView({block:'nearest'});return;}
     const next=YDHP.page+(e.shiftKey?-1:1);
     if(next>=1&&next<=pages){
      YDHP.page=next;ydhpDraw();
-     const all=[...u.body.querySelectorAll('input[data-field]')];
+     const all=[...u.body.querySelectorAll('input[data-field="price"]')];
      const target=e.shiftKey?all[all.length-1]:all[0];
      if(target){target.focus();target.scrollIntoView({block:'center'});}
     }else input.blur();
+    }
    });
    wrap.append(ydEl('i','','$'),input);cell(wrap);
   });
@@ -1334,7 +1367,7 @@ function ydhpBuild(){
  });
  statusBox.append(status,retry);bar.appendChild(statusBox);
  const help=ydEl('div','ydhp-help');
- help.appendChild(ydEl('p','','Enter or Tab: next box. Grey amounts: normal pricing. Clear a box to restore normal pricing. Individual property prices take priority.'));
+ help.appendChild(ydEl('p','','Enter or Tab: next house price. Rent is automatic; click Weekly Rent to set your own. Clear a box to restore automatic or normal pricing.'));
  const count=ydEl('span','ydhp-total');help.appendChild(count);
  const scroll=ydEl('div','ydhp-scroll');
  const table=ydEl('table','ydhp-table');
