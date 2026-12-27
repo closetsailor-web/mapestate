@@ -137,7 +137,16 @@ function ypHouseholdTypeOf(id,prop){
   if(!t){for(var k=0;k<ids.length;k++){if(/-u\d+$/.test(ids[k])||/^[A-Z]{3}-\d{3,4}-\d{1,4}$/.test(ids[k])){t='Unit';break;}}}
   return t||'House';
 }
+function ypHouseholdPicBeds(id,prop){
+  if(typeof ypHousePicRoomBeds!=='function'||typeof ypHousePicAnyBeds==='undefined'||!ypHousePicAnyBeds)return 0;
+  var ids=ypHouseholdIds(id,prop);
+  for(var i=0;i<ids.length;i++){
+    try{var n=ypHousePicRoomBeds(ids[i],prop);if(n>0)return n;}catch(e){}
+  }
+  return 0;
+}
 function ypHouseholdBedsOf(id,prop){
+  var picBeds=ypHouseholdPicBeds(id,prop);if(picBeds>0)return picBeds;
   if(prop&&typeof prop==='object'&&prop.beds!=null&&+prop.beds>0)return +prop.beds|0;
   var ids=ypHouseholdIds(id,prop);
   for(var i=0;i<ids.length;i++){
@@ -948,7 +957,7 @@ function openFellowRenterSheet(prop){
   addCss();
   var old=document.getElementById('yp-share-rental-sheet');if(old)old.remove();
   var weeklyRent=Math.round(+prop.weeklyRent||0);
-  var beds=prop.beds!=null&&+prop.beds>0?(+prop.beds||0):ypHouseholdBedsOf(prop.id,prop);
+  var beds=ypHouseholdPicBeds(prop.id,prop)||(prop.beds!=null&&+prop.beds>0?(+prop.beds||0):ypHouseholdBedsOf(prop.id,prop));
   var maxTotal=ypMaxHouseholdFor(prop.id,Object.assign({},prop,{beds:beds}));
   var already=Math.max(1,+prop.housemates||1)+ypHouseholdBoardersAt(prop.id,prop);
   var maxPick=Math.max(0,maxTotal-already);

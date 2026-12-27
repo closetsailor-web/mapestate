@@ -1071,6 +1071,20 @@ function ydhpLoad(){
 }
 
 function ydhpMedian(a){if(!a||!a.length)return 0;a.sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:Math.round((a[m-1]+a[m])/2);}
+function ydhpMode(counts,preferred){
+ let best=0,most=0;
+ Object.keys(counts||{}).map(Number).sort((a,b)=>a-b).forEach(n=>{
+  const c=counts[n];
+  if(c>most||(c===most&&n===preferred)){best=n;most=c;}
+ });
+ return best;
+}
+function ydhpNormalRooms(row,field){
+ const s=YDHP.stats&&YDHP.stats.get(row.src);
+ if(s&&s[field]>0)return s[field];
+ return field==='beds'?row.beds:0;
+}
+function ydhpBeds(row){return ydhpValue(row.src,'beds')||ydhpNormalRooms(row,'beds');}
 function ydhpCount(){
  if(YDHP.statsP||!YDHP.rows||!YD.source||!YD.source.live)return;
  const w=YD.source.win();
@@ -1084,6 +1098,7 @@ function ydhpCount(){
   }
   const base=w.eval('ypHomeBaseSalePrice');
   const baseRent=w.eval('ypHomeBaseWeeklyRent');
+  const baseBeds=w.eval('ypHomeBaseBeds'),baseBaths=w.eval('ypHomeBaseBaths');
   const stats=new Map(),seen=new Set();
   let start=performance.now();
   for(let i=0;i<feats.length;i++){
@@ -1094,11 +1109,14 @@ function ydhpCount(){
      const item={id,footprintId:id,feature:f,geometry:f.geometry};
      const src=w.ypFeedHouseSrc(item);
      if(YDHP.bySrc.has(src)){
-      let s=stats.get(src);if(!s){s={count:0,prices:[],rents:[]};stats.set(src,s);}
+      let s=stats.get(src);if(!s){s={count:0,prices:[],rents:[],bedCounts:{},bathCounts:{}};stats.set(src,s);}
       s.count++;
       const price=+base(id,item),rent=+baseRent(id,item);
       if(price>0)s.prices.push(price);
       if(rent>0)s.rents.push(rent);
+      const beds=+baseBeds(id,item),baths=+baseBaths(id,beds,item);
+      if(beds>0)s.bedCounts[beds]=(s.bedCounts[beds]||0)+1;
+      if(baths>0)s.bathCounts[baths]=(s.bathCounts[baths]||0)+1;
      }
     }catch(e){}
    }
@@ -1106,7 +1124,10 @@ function ydhpCount(){
     await new Promise(r=>setTimeout(r,0));start=performance.now();
    }
   }
-  for(const s of stats.values()){s.price=ydhpMedian(s.prices);s.rent=ydhpMedian(s.rents);delete s.prices;delete s.rents;}
+  for(const [src,s] of stats.entries()){
+   s.price=ydhpMedian(s.prices);s.rent=ydhpMedian(s.rents);delete s.prices;delete s.rents;
+   s.beds=ydhpMode(s.bedCounts,YDHP.bySrc.get(src).beds);s.baths=ydhpMode(s.bathCounts,0);
+  }
   YDHP.stats=stats;YDHP.statsDone=true;ydhpUpdateAll();
  })().catch(e=>{console.warn('house pricing counts',e);YDHP.statsError=true;YDHP.statsP=null;ydhpUpdateAll();});
 }
@@ -1118,7 +1139,7 @@ function ydhpStatus(text,bad){
 }
 function ydhpRowStatus(tr,src){
  const status=tr.querySelector('.ydhp-saved');
- const keys=['price','rent'].map(f=>ydhpKey(src,f));
+ const keys=['beds','baths','price','rent'].map(f=>ydhpKey(src,f));
  const err=keys.map(k=>YDHP.errors.get(k)).find(Boolean);
  status.className='ydhp-saved';
  if(err){status.textContent='Not Saved';status.classList.add('bad');status.title=err.message;}
@@ -1147,6 +1168,15 @@ function ydhpUpdateRow(tr){
  const auto=ydhpAutoRent(sale);
  tr.querySelectorAll('input[data-field]').forEach(i=>{
   const f=i.dataset.field;
+  if(f==='beds'||f==='baths'){
+   const row=YDHP.bySrc.get(src),normal=ydhpNormalRooms(row,f);
+   i.placeholder=normal>0?String(normal):YDHP.statsDone||YDHP.statsError?'—':'…';
+   const counts=s&&(f==='beds'?s.bedCounts:s.bathCounts);
+   const entries=Object.entries(counts||{}).sort((a,b)=>+a[0]-+b[0]);
+   const name=f==='beds'?'bedrooms':'bathrooms';
+   i.title=entries.length>1?'Typical '+name+': '+normal+'. Homes using this picture: '+entries.map(([n,c])=>n+' ('+c.toLocaleString('en-AU')+' '+(c===1?'home':'homes')+')').join(', ')+'.':'';
+   return;
+  }
   const n=s?(f==='price'?s.price:s.rent):0;
   i.placeholder=n>0?ydhpFmt(n):'Normal';
   if(f==='rent'){
@@ -1158,8 +1188,21 @@ function ydhpUpdateRow(tr){
  });
  ydhpRowStatus(tr,src);
 }
+function ydhpBedOptions(){
+ const sel=YDHP.root&&YDHP.root.querySelector('#ydhp-beds');if(!sel||!YDHP.rows)return;
+ const values=new Set(YDHP.rows.map(r=>r.beds));
+ YDHP.rows.forEach(r=>{const n=ydhpBeds(r);if(n>0)values.add(n);});
+ if(YDHP.beds)values.add(+YDHP.beds);
+ const sorted=[...values].sort((a,b)=>a-b).map(String);
+ const current=[...sel.options].map(o=>o.value).filter(Boolean);
+ if(sorted.join(',')===current.join(','))return;
+ const first=sel.options[0];
+ sel.replaceChildren(first,...sorted.map(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;return o;}));
+ sel.value=YDHP.beds;
+}
 function ydhpUpdateAll(){
  if(!YDHP.ui||!YDHP.root||!YDHP.root.isConnected)return;
+ ydhpBedOptions();
  YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(ydhpUpdateRow);
  const n=YDHP.rows.filter(r=>ydhpDone(r.src)).length;
  YDHP.ui.count.textContent=n.toLocaleString('en-AU')+' of '+YDHP.rows.length.toLocaleString('en-AU')+' done';
@@ -1171,7 +1214,11 @@ function ydhpCommit(src,field,input,force){
  if(raw===undefined)return;
  const text=String(raw).trim();
  let value=null,error='';
- if(text!==''){
+ if(text!==''&&(field==='beds'||field==='baths')){
+  const name=field==='beds'?'bedrooms':'bathrooms';
+  if(!/^[0-9]+$/.test(text)||Number(text)<1||Number(text)>20)error='Enter a whole number of '+name+' from 1 to 20, or clear the box to use the normal number.';
+  else value=Number(text);
+ }else if(text!==''){
   const clean=text.replace(/^\$\s*/,'').replace(/,/g,'');
   if(!/^\d+$/.test(clean))error='Enter a whole-dollar amount, or clear the box to use normal pricing.';
   else{
@@ -1240,14 +1287,15 @@ function ydhpAfterEdit(){
 }
 
 function ydhpFiltered(){
- return YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(r.beds)===YDHP.beds)&&
+ return YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(ydhpBeds(r))===YDHP.beds)&&
  (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src))));
 }
 function ydhpEnlarge(row){
  const old=document.getElementById('ydhp-dialog');if(old)old.remove();
  const d=ydEl('dialog','ydhp-dialog');d.id='ydhp-dialog';
  const top=ydEl('div','ydhp-dialog-head');
- const title=ydEl('h2','','House '+row.n+' · '+row.group+' · '+row.beds+(row.beds===1?' Bedroom':' Bedrooms'));
+ const beds=ydhpBeds(row);
+ const title=ydEl('h2','','House '+row.n+' · '+row.group+' · '+beds+(beds===1?' Bedroom':' Bedrooms'));
  const close=ydEl('button','btn btn-2','Close');close.type='button';
  close.addEventListener('click',()=>d.close());
  const img=ydEl('img');img.src=row.src;img.alt='House '+row.n;
@@ -1272,15 +1320,15 @@ function ydhpDraw(){
   thumb.appendChild(img);thumb.addEventListener('click',()=>ydhpEnlarge(row));
   cell(thumb);
   const label=cell('House '+row.n);label.title=row.src.split('/').pop();
-  cell(row.group);cell(String(row.beds));
-  cell('…','ydhp-count');cell('…','ydhp-typical');
-  ['price','rent'].forEach(field=>{
+  cell(row.group);
+  const roomField=field=>{
    const key=ydhpKey(row.src,field);
-   const wrap=ydEl('div','inp ypp-money ydhp-money'+(field==='rent'?' ydhp-rent-money':''));
+   const room=field==='beds'||field==='baths';
+   const wrap=ydEl('div',room?'inp ydhp-room':'inp ypp-money ydhp-money'+(field==='rent'?' ydhp-rent-money':''));
    const input=ydEl('input');input.type='text';input.inputMode='numeric';input.autocomplete='off';
    input.dataset.field=field;
-   if(field==='rent')input.tabIndex=-1;
-   input.setAttribute('aria-label',(field==='price'?'Price':'Weekly Rent')+' for House '+row.n);
+   if(field!=='price')input.tabIndex=-1;
+   input.setAttribute('aria-label',({price:'Price',rent:'Weekly Rent',beds:'Bedrooms',baths:'Bathrooms'})[field]+' for House '+row.n);
    input.value=YDHP.drafts.has(key)?YDHP.drafts.get(key):ydhpFmt(YDHP.pending.has(key)?YDHP.pending.get(key).value:ydhpValue(row.src,field));
    input.addEventListener('focus',()=>input.select());
    input.addEventListener('input',()=>{YDHP.drafts.set(key,input.value);ydhpUpdateRow(tr);});
@@ -1311,13 +1359,17 @@ function ydhpDraw(){
     }else input.blur();
     }
    });
-   wrap.append(ydEl('i','','$'),input);cell(wrap);
-  });
+   if(room)wrap.append(input);else wrap.append(ydEl('i','','$'),input);
+   cell(wrap);
+  };
+  roomField('beds');roomField('baths');
+  cell('…','ydhp-count');cell('…','ydhp-typical');
+  roomField('price');roomField('rent');
   cell('—','ydhp-updated');
   cell(ydEl('span','ydhp-saved'));
   ydhpUpdateRow(tr);frag.appendChild(tr);
  });
- if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty','No house pictures match these filters.');td.colSpan=10;tr.appendChild(td);frag.appendChild(tr);}
+ if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty','No house pictures match these filters.');td.colSpan=11;tr.appendChild(td);frag.appendChild(tr);}
  u.body.replaceChildren(frag);
  u.page.textContent=list.length?(start+1).toLocaleString('en-AU')+'–'+(start+vis.length).toLocaleString('en-AU')+' of '+list.length.toLocaleString('en-AU'):'0 pictures';
  u.prev.disabled=YDHP.page<=1;u.next.disabled=YDHP.page>=pages;
@@ -1343,7 +1395,7 @@ function ydHousePricing(main){
 }
 function ydhpBuild(){
  const root=ydEl('div','ydhp');
- root.appendChild(ydHead('Asset Pricing','Each house picture is listed once. Set a price or weekly rent to use it for every home showing that picture.'));
+ root.appendChild(ydHead('Asset Pricing','Each house picture is listed once. Set a price, weekly rent, bedrooms or bathrooms to use it for every home showing that picture.'));
  const card=ydEl('section','card ydhp-card');
  const bar=ydEl('div','ydhp-filters');
  const add=(id,label,opts,key)=>{
@@ -1367,12 +1419,12 @@ function ydhpBuild(){
  });
  statusBox.append(status,retry);bar.appendChild(statusBox);
  const help=ydEl('div','ydhp-help');
- help.appendChild(ydEl('p','','Enter or Tab: next house price. Rent is automatic; click Weekly Rent to set your own. Clear a box to restore automatic or normal pricing.'));
+ help.appendChild(ydEl('p','','Enter or Tab: next house price. Rent is automatic; click Weekly Rent, Bedrooms or Bathrooms to set your own. Clear a box to restore the normal value.'));
  const count=ydEl('span','ydhp-total');help.appendChild(count);
  const scroll=ydEl('div','ydhp-scroll');
  const table=ydEl('table','ydhp-table');
  const hr=ydEl('tr');
- ['Picture','House','Group','Bedrooms','Homes','Typical Price','Price','Weekly Rent','Last Updated',''].forEach(t=>hr.appendChild(ydEl('th','',t)));
+ ['Picture','House','Group','Bedrooms','Bathrooms','Homes','Typical Price','Price','Weekly Rent','Last Updated',''].forEach(t=>hr.appendChild(ydEl('th','',t)));
  table.appendChild(ydEl('thead')).appendChild(hr);
  const body=table.appendChild(ydEl('tbody'));scroll.appendChild(table);
  const pager=ydEl('div','ydhp-pager');

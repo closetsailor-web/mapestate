@@ -1246,6 +1246,7 @@ function openOwnedCoOwnerSheet(prop){
   var propTitle=propIdLabel(propId,prop&&prop.title);
   var propSuburb=String((prop&&prop.suburb)||placeOfProperty(propId)||'');
   var beds=(prop&&prop.beds!=null)?(+prop.beds||0):bedsOfProperty(propId);
+  try{if(typeof ypHousePicRoomBeds==='function'){var picBeds=ypHousePicRoomBeds(String(rec.id||propId),prop);if(picBeds>0)beds=picBeds;}}catch(e){}
   var hm=ownedHomeMoney(rec.id?rec:{id:propId});
   if(prop&&+prop.value>0)hm.value=Math.round(+prop.value);
   if(prop&&prop.loan!=null)hm.loan=Math.max(0,Math.round(+prop.loan));
