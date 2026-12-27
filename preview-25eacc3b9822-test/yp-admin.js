@@ -49,10 +49,12 @@ const YP_MKT_SB_URL='https://spngguzrgfvjorvszpui.supabase.co';
 const YP_MKT_SB_KEY='sb_publishable_4YGymxrMm6W-x3bRGEdwow_-s79x0Rw';
 const YP_MKT_CACHE='yp.cloudMarket.v1';
 let ypMktCloud=null,ypMktCloudLoading=null,ypMktCloudAt=0;
-function ypMktCloudNorm(d){const o={v:1};YP_MKT_CLOUD_KEYS.forEach(k=>{o[k]=d&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?Object.assign({},d[k]):{};});return o;}
+function ypMktCloudNorm(d){const o={v:1};YP_MKT_CLOUD_KEYS.forEach(k=>{o[k]=d&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])?Object.assign({},d[k]):{};});if(d&&d.pics&&typeof d.pics==='object'&&!Array.isArray(d.pics))o.pics=Object.assign({},d.pics);return o;}
 function ypMktApplyCloud(){if(!ypMktCloud)return;if(typeof G==='undefined'||!G)return;const m=ypMkt();YP_MKT_CLOUD_KEYS.forEach(k=>{m[k]=Object.assign({},ypMktCloud[k]);});}
-function ypMktSetCloudCache(d){ypMktCloud=ypMktCloudNorm(d);ypMktCloudAt=Date.now();try{localStorage.setItem(YP_MKT_CACHE,JSON.stringify(ypMktCloud));}catch(e){}ypMktApplyCloud();}
-try{const c=JSON.parse(localStorage.getItem(YP_MKT_CACHE)||'null');if(c&&typeof c==='object')ypMktCloud=ypMktCloudNorm(c);}catch(e){}
+function ypMktSetCloudCache(d){ypMktCloud=ypMktCloudNorm(d);if(typeof ypHousePicSet==='function')ypHousePicSet(ypMktCloud.pics);ypMktCloudAt=Date.now();try{localStorage.setItem(YP_MKT_CACHE,JSON.stringify(ypMktCloud));}catch(e){}ypMktApplyCloud();}
+try{const c=JSON.parse(localStorage.getItem(YP_MKT_CACHE)||'null');if(c&&typeof c==='object'){ypMktCloud=ypMktCloudNorm(c);if(typeof ypHousePicSet==='function')ypHousePicSet(ypMktCloud.pics);}}catch(e){}
+(function(){const base=window.ypCloudSetFixesCache;if(typeof base!=='function')return;window.ypCloudSetFixesCache=function(){const out=base.apply(this,arguments);if(typeof ypHousePicClear==='function')ypHousePicClear();return out;};})();
+let ypHousePicWriteRev=0;window.ypHousePicSetCloud=function(pics){ypHousePicWriteRev++;const d=ypMktCloud?ypMktCloudNorm(ypMktCloud):ypMktCloudNorm({});d.pics=pics||{};ypMktSetCloudCache(d);};
 function ypMktAfterCloud(){
  try{if(typeof ypRefreshBuildingTypes==='function')ypRefreshBuildingTypes();}catch(e){}
  try{if(typeof ypRunSearch==='function'&&window.__ypListCentre)ypRunSearch();}catch(e){}
@@ -61,9 +63,9 @@ function ypMktAfterCloud(){
 }
 function ypMktLoadCloud(){
  if(ypMktCloudLoading)return ypMktCloudLoading;
- const before=ypMktCloud?JSON.stringify(ypMktCloud):'';
+ const before=ypMktCloud?JSON.stringify(ypMktCloud):'';const picRev=ypHousePicWriteRev;
  ypMktCloudLoading=fetch(YP_MKT_SB_URL+'/rest/v1/admin_market?id=eq.1&select=data',{headers:{apikey:YP_MKT_SB_KEY,Authorization:'Bearer '+YP_MKT_SB_KEY},cache:'no-store'})
-  .then(r=>r.ok?r.json():null).then(j=>{if(j&&j[0]){ypMktSetCloudCache(j[0].data||{});if(JSON.stringify(ypMktCloud)!==before)ypMktAfterCloud();else ypMktApplyCloud();}},()=>{})
+  .then(r=>r.ok?r.json():null).then(j=>{if(j&&j[0]){let data=j[0].data||{};if(picRev!==ypHousePicWriteRev&&ypMktCloud){data=Object.assign({},data,{pics:ypMktCloud.pics||{}});}ypMktSetCloudCache(data);if(JSON.stringify(ypMktCloud)!==before)ypMktAfterCloud();else ypMktApplyCloud();}},()=>{})
   .then(()=>{ypMktCloudLoading=null;return ypMktCloud;});
  return ypMktCloudLoading;
 }
@@ -301,3 +303,21 @@ function ypAdminPlayerData(){
   overdue
  };
 }
+
+/* Index the map buildings used to identify land pictures. Same result as the original lookup,
+   without scanning every building for each house. */
+(function(){
+ if(typeof ypBuildingTone!=='function')return;
+ let index=null,last=null,len=-1;
+ ypBuildingTone=function(x,id){
+  if(x&&typeof x==='object'){const p=x.properties||x;if(p.tone)return String(p.tone);}
+  const fs=window.__ygParts&&window.__ygParts.adopted&&window.__ygParts.adopted.features||[];
+  if(!id)return '';
+  if(!index||fs!==last||fs.length!==len){
+   index=new Map();last=fs;len=fs.length;
+   for(const f of fs){if(f&&f.properties){const k=String(f.properties.gameId);if(!index.has(k))index.set(k,f);}}
+  }
+  const f=index.get(id);
+  return f?String(f.properties.tone||''):'';
+ };
+})();
