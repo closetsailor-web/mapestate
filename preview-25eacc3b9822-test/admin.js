@@ -1045,10 +1045,16 @@ function ydhpLoad(){
  if(YDHP.loadP)return YDHP.loadP;
  const rev=YDHP.revision;
  YDHP.loadP=(async()=>{
-  const [pics,data]=await Promise.all([
+  const [pics,data,looks]=await Promise.all([
    YDHP.rows?Promise.resolve(null):fetch('data/house-pics.json').then(r=>{if(!r.ok)throw new Error('Could not load the house pictures.');return r.json();}),
-   ydhpRead()
+   ydhpRead(),
+   YDHP.lookGroups?Promise.resolve(null):fetch('data/house-lookalikes.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Could not load the lookalike groups.');return r.json();})
   ]);
+  if(looks){
+   YDHP.lookGroups=(looks.groups||[]).map((g,i)=>Object.assign({},g,{n:i+1}));
+   YDHP.lookBy=new Map();
+   YDHP.lookGroups.forEach(g=>g.pics.forEach(src=>YDHP.lookBy.set(src,g)));
+  }
   if(pics){
    const rows=[],seen=new Set();
    const w=YD.source&&YD.source.win();
@@ -1064,7 +1070,7 @@ function ydhpLoad(){
    rows.forEach((r,i)=>{r.n=i+1;YDHP.bySrc.set(r.src,r);});
    YDHP.rows=rows;
   }
-  if(rev===YDHP.revision&&!YDHP.pending.size)YDHP.pics=Object.assign({},data.pics||{});
+  if(rev===YDHP.revision&&!YDHP.pending.size){YDHP.pics=Object.assign({},data.pics||{});YDHP.lookRemoved=Object.assign({},data.lookalikeRemoved||{});}
   YDHP.loaded=true;
  })().finally(()=>{YDHP.loadP=null;});
  return YDHP.loadP;
@@ -1216,7 +1222,149 @@ function ydhpUpdateAll(){
  YDHP.ui.count.textContent=n.toLocaleString('en-AU')+' of '+YDHP.rows.length.toLocaleString('en-AU')+' done';
 }
 
-function ydhpCommit(src,field,input,force){
+/* Lookalike groups: visually checked house pictures of the same design and size. */
+function ydhpLookGroup(src){
+ const g=YDHP.lookBy&&YDHP.lookBy.get(src);
+ if(!g)return null;
+ if((YDHP.lookRemoved||{})[src]===g.id)return null;
+ return g;
+}
+function ydhpLookMembers(g){
+ return g?g.pics.filter(src=>YDHP.bySrc.has(src)&&(YDHP.lookRemoved||{})[src]!==g.id):[];
+}
+function ydhpLookActive(src){
+ const g=ydhpLookGroup(src);
+ return g&&ydhpLookMembers(g).length>1?g:null;
+}
+function ydhpNearPrice(price,src){
+ let h=2166136261;
+ for(let i=0;i<src.length;i++){h^=src.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+ const offsets=[-.02,-.015,-.01,-.005,.005,.01,.015,.02];
+ const step=price>=200000?1000:100;
+ let n=Math.round(price*(1+offsets[h%offsets.length])/step)*step;
+ n=Math.max(50000,Math.min(50000000,n));
+ return Math.abs(n-price)<=price*.025?n:price;
+}
+function ydhpAcceptPics(pics,src,field,value){
+ if(!pics||typeof pics!=='object'||Array.isArray(pics))throw new Error('The server did not confirm the save.');
+ const saved=pics[src]&&+pics[src][field]>0?+pics[src][field]:null;
+ if(saved!==value)throw new Error('The server did not confirm the save.');
+ if(!pics[src]||!pics[src].updatedAt)throw new Error('The price was saved, but the server needs its Last Updated setup.');
+ YDHP.pics=Object.assign({},pics);YDHP.revision++;
+ try{
+  const w=YD.source.win();
+  if(typeof w.ypHousePicSetCloud==='function')w.ypHousePicSetCloud(YDHP.pics);
+ }catch(e){}
+ if(YD.serverMarket)YD.serverMarket.pics=Object.assign({},pics);
+ if(YDHP.ui)YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(tr=>{if(tr.dataset.src===src)tr.dataset.cleared=value===null?'1':'0';});
+}
+function ydhpSaveError(e){
+ let message=e.message||'Try again.';
+ if(/admin_save_house_pic|schema cache|Could not find the function/i.test(message))message='Asset Pricing still needs its server setup before prices can be saved.';
+ if(/session ended/i.test(message)){try{sessionStorage.removeItem(YD_TOKEN);}catch(x){}}
+ return message;
+}
+function ydhpSyncInputs(src){
+ if(!YDHP.ui)return;
+ YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(tr=>{
+  if(tr.dataset.src!==src)return;
+  tr.querySelectorAll('input[data-field]').forEach(i=>{
+   const key=ydhpKey(src,i.dataset.field);
+   if(YDHP.drafts.has(key))return;
+   const p=YDHP.pending.get(key);
+   i.value=ydhpFmt(p?p.value:ydhpValue(src,i.dataset.field));
+  });
+ });
+}
+function ydhpOpenLook(g){
+ if(!YDHP.look){
+  YDHP.lookBefore={group:YDHP.group,beds:YDHP.beds,state:YDHP.state,priceRange:YDHP.priceRange,page:YDHP.page};
+ }
+ YDHP.look=g.id;
+ YDHP.group='';YDHP.beds='';YDHP.state='';YDHP.priceRange='';YDHP.page=1;
+ ydhpSetFilters();ydhpDraw();window.scrollTo(0,0);
+}
+function ydhpCloseLook(){
+ const b=YDHP.lookBefore;
+ YDHP.look='';YDHP.lookBefore=null;
+ if(b){YDHP.group=b.group;YDHP.beds=b.beds;YDHP.state=b.state;YDHP.priceRange=b.priceRange;YDHP.page=b.page;}
+ else YDHP.page=1;
+ ydhpSetFilters();ydhpDraw();window.scrollTo(0,0);
+}
+function ydhpSetFilters(){
+ if(!YDHP.root)return;
+ [['ydhp-group','group'],['ydhp-beds','beds'],['ydhp-price','priceRange'],['ydhp-state','state']].forEach(([id,key])=>{
+  const s=YDHP.root.querySelector('#'+id);if(s)s.value=YDHP[key];
+ });
+}
+function ydhpSetLookRemoved(src,g,removed){
+ const key=ydhpKey(src,'lookalike');
+ if(YDHP.pending.has(key))return;
+ const job={value:null};YDHP.pending.set(key,job);YDHP.revision++;
+ ydhpStatus('Saving...',false);ydhpUpdateAll();
+ const run=async()=>{
+  try{
+   const result=await ydRpc('admin_set_house_lookalike',{p_token:ydToken(),p_src:src,p_group:g.id,p_removed:removed});
+   if(!result||typeof result!=='object'||Array.isArray(result)||((result[src]===g.id)!==removed))throw new Error('The server did not confirm the change.');
+   YDHP.lookRemoved=Object.assign({},result);YDHP.revision++;
+   YDHP.errors.delete(key);
+  }catch(e){
+   let message=e.message||'Try again.';
+   if(/admin_set_house_lookalike|schema cache|Could not find the function/i.test(message))message='Lookalike groups still need their server setup before a house can be removed.';
+   if(/session ended/i.test(message)){try{sessionStorage.removeItem(YD_TOKEN);}catch(x){}}
+   YDHP.errors.set(key,{message,server:true,look:g,removed});
+  }finally{
+   if(YDHP.pending.get(key)===job)YDHP.pending.delete(key);
+   ydhpAfterEdit();
+   if(YDHP.ui&&YDHP.root&&YDHP.root.isConnected){
+    const active=document.activeElement;
+    const editing=(active&&YDHP.ui.body.contains(active)&&active.matches('input'))||[...YDHP.drafts.keys()].length;
+    if(editing)YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(ydhpDrawLook);
+    else ydhpDraw();
+   }
+  }
+ };
+ YDHP.queue=YDHP.queue.then(run,run);
+}
+function ydhpDrawLook(tr){
+ const src=tr.dataset.src,box=tr.querySelector('.ydhp-look');if(!box)return;
+ box.replaceChildren();
+ const original=YDHP.lookBy&&YDHP.lookBy.get(src);
+ box.hidden=!original;
+ if(!original)return;
+ const removed=(YDHP.lookRemoved||{})[src]===original.id;
+ const members=ydhpLookMembers(original);
+ const busy=YDHP.pending.has(ydhpKey(src,'lookalike'));
+ if(removed){
+  const note=ydEl('span','ydhp-look-note','Removed from Lookalikes '+original.n);
+  const back=ydEl('button','ydhp-look-action','Put Back');back.type='button';back.disabled=busy;
+  back.setAttribute('aria-label','Put House '+YDHP.bySrc.get(src).n+' back into Lookalikes '+original.n);
+  back.addEventListener('click',()=>ydhpSetLookRemoved(src,original,false));
+  box.append(note,back);return;
+ }
+ if(members.length<2){box.hidden=true;return;}
+ const b=ydEl('button','ydhp-look-label','Lookalikes '+original.n+' · '+members.length+' houses');
+ b.type='button';b.title='Show these lookalike houses together';
+ b.addEventListener('click',()=>{if(YDHP.look!==original.id)ydhpOpenLook(original);});
+ box.appendChild(b);
+ if(YDHP.look===original.id){
+  const remove=ydEl('button','ydhp-look-action','Remove from Group');remove.type='button';remove.disabled=busy;
+  remove.setAttribute('aria-label','Remove House '+YDHP.bySrc.get(src).n+' from Lookalikes '+original.n);
+  remove.addEventListener('click',()=>ydhpSetLookRemoved(src,original,true));
+  box.appendChild(remove);
+ }
+}
+function ydhpDrawLookBar(){
+ const u=YDHP.ui;if(!u||!u.lookBar)return;
+ const g=YDHP.look&&(YDHP.lookGroups||[]).find(x=>x.id===YDHP.look);
+ u.lookBar.hidden=!g;
+ if(!g)return;
+ const n=ydhpLookMembers(g).length;
+ u.lookTitle.textContent='Lookalikes '+g.n;
+ u.lookText.textContent=n>1?n+' houses. Changing Price, Weekly Rent, Bedrooms or Bathrooms on one house updates the others.':'This group has '+n+(n===1?' house':' houses')+' left, saved individually.';
+}
+
+function ydhpCommit(src,field,input,force,single){
  const key=ydhpKey(src,field);
  const raw=input?input.value:YDHP.drafts.get(key);
  if(raw===undefined)return;
@@ -1249,33 +1397,88 @@ function ydhpCommit(src,field,input,force){
  YDHP.drafts.delete(key);
  if(input)input.value=ydhpFmt(value);
  const job={value};
+ const group=single?null:ydhpLookActive(src);
+ const entries=[{src,field,key,job,text,single:!!single}];
+ const track=(s,f,v,isSingle)=>{
+  const k=ydhpKey(s,f);
+  let e=entries.find(x=>x.key===k);
+  if(e)return e;
+  const j={value:v};
+  e={src:s,field:f,key:k,job:j,text:v===null?'':String(v),single:isSingle,groupId:group?group.id:(single&&single.groupId)};
+  entries.push(e);
+  YDHP.errors.delete(k);YDHP.pending.set(k,j);
+  return e;
+ };
  YDHP.pending.set(key,job);
+ if(group){
+  ydhpLookMembers(group).filter(s=>s!==src).forEach(s=>{
+   track(s,field,field==='price'&&value!==null?ydhpNearPrice(value,s):value,true);
+   if(field==='price'){
+    const rk=ydhpKey(s,'rent');
+    // Rent is checked when the price save runs, after any earlier queued edits.
+    if(!YDHP.drafts.has(rk))track(s,'rent',ydhpValue(src,'rent')||null,true);
+   }
+  });
+ }
  YDHP.revision++;
  ydhpStatus('Saving...',false);ydhpUpdateAll();
+ const release=e=>{
+  if(YDHP.pending.get(e.key)===e.job)YDHP.pending.delete(e.key);
+  if(e.src!==src||e.field!==field)ydhpSyncInputs(e.src);
+ };
+ const fail=(e,err)=>{
+  const message=ydhpSaveError(err);
+  if(YDHP.pending.get(e.key)===e.job){
+   const info={message,server:true};
+   if(e.single)info.single={groupId:e.groupId||(single&&single.groupId)||''};
+   YDHP.errors.set(e.key,info);
+   if(!YDHP.drafts.has(e.key))YDHP.drafts.set(e.key,e.text);
+  }
+ };
+ const save=async(e,v)=>{
+  e.job.value=v;e.text=v===null?'':String(v);
+  const pics=await ydRpc('admin_save_house_pic',{p_token:ydToken(),p_src:e.src,p_field:e.field,p_value:v});
+  ydhpAcceptPics(pics,e.src,e.field,v);
+ };
  const run=async()=>{
   try{
-   const pics=await ydRpc('admin_save_house_pic',{p_token:ydToken(),p_src:src,p_field:field,p_value:value});
-   if(!pics||typeof pics!=='object'||Array.isArray(pics))throw new Error('The server did not confirm the save.');
-   const saved=pics[src]&&+pics[src][field]>0?+pics[src][field]:null;
-   if(saved!==value)throw new Error('The server did not confirm the save.');
-   if(!pics[src]||!pics[src].updatedAt)throw new Error('The price was saved, but the server needs its Last Updated setup.');
-   YDHP.pics=Object.assign({},pics);YDHP.revision++;
-   try{
-    const w=YD.source.win();
-    if(typeof w.ypHousePicSetCloud==='function')w.ypHousePicSetCloud(YDHP.pics);
-   }catch(e){}
-   if(YD.serverMarket)YD.serverMarket.pics=Object.assign({},pics);
-   if(YDHP.ui)YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(tr=>{if(tr.dataset.src===src)tr.dataset.cleared=value===null?'1':'0';});
-  }catch(e){
-   let message=e.message||'Try again.';
-   if(/admin_save_house_pic|schema cache|Could not find the function/i.test(message))message='Asset Pricing still needs its server setup before prices can be saved.';
-   if(/session ended/i.test(message)){try{sessionStorage.removeItem(YD_TOKEN);}catch(x){}}
-   if(YDHP.pending.get(key)===job){
-    YDHP.errors.set(key,{message,server:true});
-    if(!YDHP.drafts.has(key))YDHP.drafts.set(key,text);
+   if(group||single){
+    const fresh=await ydhpRead();
+    YDHP.lookRemoved=Object.assign({},fresh.lookalikeRemoved||{});
+    YDHP.pics=Object.assign({},fresh.pics||{});
    }
+   const main=entries[0];
+   if(single&&single.groupId){
+    const g=ydhpLookGroup(src);
+    if(!g||g.id!==single.groupId)return;
+   }
+   try{await save(main,value);}
+   catch(e){fail(main,e);return;}
+   release(main);
+   if(!group)return;
+   const current=ydhpLookGroup(src);
+   if(!current||current.id!==group.id)return;
+   const members=ydhpLookMembers(group).filter(s=>s!==src);
+   for(const s of members){
+    const target=field==='price'&&value!==null?ydhpNearPrice(value,s):value;
+    const changes=[[field,target]];
+    if(field==='price')changes.push(['rent',ydhpValue(src,'rent')||null]);
+    for(const [f,v] of changes){
+     let e=entries.find(x=>x.src===s&&x.field===f);
+     const existing=ydhpValue(s,f)||null;
+     if(existing===v){if(e)release(e);continue;}
+     if(!e)e=track(s,f,v,true);
+     if(YDHP.pending.get(e.key)!==e.job)continue;
+     try{await save(e,v);}
+     catch(err){fail(e,err);}
+     release(e);
+     ydhpUpdateAll();
+    }
+   }
+  }catch(e){
+   fail(entries[0],e);
   }finally{
-   if(YDHP.pending.get(key)===job)YDHP.pending.delete(key);
+   entries.forEach(release);
    ydhpAfterEdit();
   }
  };
@@ -1331,7 +1534,8 @@ function ydhpSortValue(row,key){
 }
 function ydhpFiltered(){
  const list=YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(ydhpBeds(r))===YDHP.beds)&&
- (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src)))&&ydhpPriceMatches(r));
+ (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src)))&&ydhpPriceMatches(r)&&
+ (!YDHP.look||(ydhpLookGroup(r.src)&&ydhpLookGroup(r.src).id===YDHP.look)));
  if(!YDHP.sort)return list;
  const key=YDHP.sort,dir=YDHP.sortDir;
  return list.map((row,i)=>({row,i,v:ydhpSortValue(row,key)})).sort((a,b)=>{
@@ -1389,6 +1593,7 @@ function ydhpDraw(keepOrder){
   thumb.appendChild(img);thumb.addEventListener('click',()=>ydhpEnlarge(row));
   cell(thumb);
   const label=cell('House '+row.n);label.title=row.src.split('/').pop();
+  const look=ydEl('div','ydhp-look');label.appendChild(look);ydhpDrawLook(tr);
   cell(row.group);
   const roomField=field=>{
    const key=ydhpKey(row.src,field);
@@ -1440,6 +1645,7 @@ function ydhpDraw(keepOrder){
  });
  if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty',YDHP.priceWaiting?'Loading typical prices...':'No house pictures match these filters.');td.colSpan=11;tr.appendChild(td);frag.appendChild(tr);}
  u.body.replaceChildren(frag);
+ ydhpDrawLookBar();
  u.page.textContent=list.length?(start+1).toLocaleString('en-AU')+'–'+(start+vis.length).toLocaleString('en-AU')+' of '+list.length.toLocaleString('en-AU'):'0 pictures';
  u.prev.disabled=YDHP.page<=1;u.next.disabled=YDHP.page>=pages;
  ydhpUpdateAll();
@@ -1484,13 +1690,20 @@ function ydhpBuild(){
   [...YDHP.errors.entries()].forEach(([key,e])=>{
    if(!e.server)return;
    const at=key.lastIndexOf('|'),src=key.slice(0,at),field=key.slice(at+1);
-   ydhpCommit(src,field,null,true);
+   if(field==='lookalike'){ydhpSetLookRemoved(src,e.look,e.removed);return;}
+   ydhpCommit(src,field,null,true,e.single||null);
   });
  });
  statusBox.append(status,retry);bar.appendChild(statusBox);
  const help=ydEl('div','ydhp-help');
  help.appendChild(ydEl('p','','Enter or Tab: next house price. Rent is automatic; click Weekly Rent, Bedrooms or Bathrooms to set your own. Clear a box to restore the normal value.'));
  const count=ydEl('span','ydhp-total');help.appendChild(count);
+ const lookBar=ydEl('div','ydhp-lookbar');lookBar.hidden=true;
+ const lookInfo=ydEl('div','ydhp-lookbar-info');
+ const lookTitle=ydEl('strong','ydhp-lookbar-title'),lookText=ydEl('span','');
+ lookInfo.append(lookTitle,lookText);
+ const lookBack=ydBtn('Show All Houses','btn-2 btn-s');lookBack.addEventListener('click',ydhpCloseLook);
+ lookBar.append(lookInfo,lookBack);
  const scroll=ydEl('div','ydhp-scroll');
  const table=ydEl('table','ydhp-table');
  const hr=ydEl('tr');
@@ -1520,8 +1733,8 @@ function ydhpBuild(){
  prev.addEventListener('click',()=>{YDHP.page--;ydhpDraw(true);window.scrollTo(0,0);});
  next.addEventListener('click',()=>{YDHP.page++;ydhpDraw(true);window.scrollTo(0,0);});
  pager.append(prev,page,next);
- card.append(bar,help,scroll,pager);root.appendChild(card);
- YDHP.root=root;YDHP.ui={body,status,retry,count,page,prev,next,headers:[...hr.children]};
+ card.append(bar,help,lookBar,scroll,pager);root.appendChild(card);
+ YDHP.root=root;YDHP.ui={body,status,retry,count,page,prev,next,headers:[...hr.children],lookBar,lookTitle,lookText};
  ydhpDraw();
 }
 window.addEventListener('beforeunload',e=>{
