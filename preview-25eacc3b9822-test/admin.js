@@ -1202,14 +1202,13 @@ function ydhpBedOptions(){
 }
 function ydhpUpdateAll(){
  if(!YDHP.ui||!YDHP.root||!YDHP.root.isConnected)return;
- // Typical prices load after the table opens. Apply a price filter chosen during loading once they arrive.
- if(YDHP.priceWaiting&&(YDHP.statsDone||YDHP.statsError)){
-  if(!YDHP.priceRange){YDHP.priceWaiting=false;}
-  else{
-   const active=document.activeElement;
-   const editing=(active&&YDHP.ui.body.contains(active)&&active.matches('input'))||YDHP.drafts.size||YDHP.pending.size;
-   if(!editing){YDHP.priceWaiting=false;ydhpDraw();return;}
-  }
+ // Typical prices load after the table opens. Apply a price filter or sort chosen during loading once they arrive.
+ if(YDHP.priceWaiting&&!YDHP.priceRange)YDHP.priceWaiting=false;
+ if((YDHP.priceWaiting||YDHP.sortWaiting)&&(YDHP.statsDone||YDHP.statsError)){
+  const active=document.activeElement;
+  const editing=(active&&YDHP.ui.body.contains(active)&&active.matches('input'))||YDHP.drafts.size||YDHP.pending.size;
+  if(!editing){YDHP.priceWaiting=false;YDHP.sortWaiting=false;ydhpDraw();return;}
+  YDHP.orderStale=true;
  }
  ydhpBedOptions();
  YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(ydhpUpdateRow);
@@ -1315,9 +1314,44 @@ function ydhpPriceMatches(row){
  if(range[0]==='2000-5000')return price>=2000000&&price<=5000000;
  return price>=range[2]&&price<range[3];
 }
+const YDHP_SORT={House:'house',Group:'group',Bedrooms:'beds',Bathrooms:'baths',Homes:'homes','Typical Price':'typical',Price:'price','Weekly Rent':'rent','Last Updated':'updated'};
+function ydhpSortValue(row,key){
+ const s=YDHP.stats&&YDHP.stats.get(row.src);
+ const saved=f=>ydhpValue(row.src,f);
+ let v=0;
+ if(key==='house')return row.n;
+ if(key==='group'){const i=YDHP_ORDER.indexOf(row.group);return i<0?null:i;}
+ if(key==='beds'||key==='baths')v=saved(key)||ydhpNormalRooms(row,key);
+ else if(key==='homes')return YDHP.statsDone?(s?s.count:0):null;
+ else if(key==='typical')v=s&&+s.price;
+ else if(key==='price')v=saved('price')||(s&&+s.price);
+ else if(key==='rent')v=saved('rent')||(saved('price')?ydhpAutoRent(saved('price')):0)||(s&&+s.rent);
+ else if(key==='updated'){const t=Date.parse(ydhpUpdated(row.src));return Number.isFinite(t)?t:null;}
+ return v>0?v:null;
+}
 function ydhpFiltered(){
- return YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(ydhpBeds(r))===YDHP.beds)&&
+ const list=YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(ydhpBeds(r))===YDHP.beds)&&
  (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src)))&&ydhpPriceMatches(r));
+ if(!YDHP.sort)return list;
+ const key=YDHP.sort,dir=YDHP.sortDir;
+ return list.map((row,i)=>({row,i,v:ydhpSortValue(row,key)})).sort((a,b)=>{
+  if(a.v===null||b.v===null){
+   if(a.v!==b.v)return a.v===null?1:-1;
+   return a.i-b.i;
+  }
+  return (a.v-b.v)*dir||a.i-b.i;
+ }).map(x=>x.row);
+}
+function ydhpSortHeaders(){
+ if(!YDHP.ui||!YDHP.ui.headers)return;
+ YDHP.ui.headers.forEach(th=>{
+  const key=th.dataset.sort;if(!key)return;
+  const active=YDHP.sort===key;
+  th.setAttribute('aria-sort',active?(YDHP.sortDir===1?'ascending':'descending'):'none');
+  const arrow=th.querySelector('.ydhp-sort-arrow');
+  arrow.textContent=active?(YDHP.sortDir===1?'↑':'↓'):'';
+  arrow.hidden=!active;
+ });
 }
 function ydhpEnlarge(row){
  const old=document.getElementById('ydhp-dialog');if(old)old.remove();
@@ -1334,10 +1368,15 @@ function ydhpEnlarge(row){
  d.showModal();
 }
 
-function ydhpDraw(){
+function ydhpDraw(keepOrder){
  const u=YDHP.ui;if(!u)return;
  YDHP.priceWaiting=!!YDHP.priceRange&&!YDHP.statsDone&&!YDHP.statsError;
- const list=ydhpFiltered(),pages=Math.max(1,Math.ceil(list.length/YDHP_PAGE));
+ YDHP.sortWaiting=!!YDHP.sort&&!['house','group','updated'].includes(YDHP.sort)&&!YDHP.statsDone&&!YDHP.statsError;
+ let sorted;
+ if(keepOrder===true&&YDHP.sort&&YDHP.sortedRows&&!YDHP.orderStale)sorted=YDHP.sortedRows;
+ else{sorted=ydhpFiltered();YDHP.sortedRows=sorted;YDHP.orderStale=false;}
+ ydhpSortHeaders();
+ const list=sorted,pages=Math.max(1,Math.ceil(list.length/YDHP_PAGE));
  YDHP.page=Math.max(1,Math.min(YDHP.page,pages));
  const start=(YDHP.page-1)*YDHP_PAGE,vis=list.slice(start,start+YDHP_PAGE);
  const frag=document.createDocumentFragment();
@@ -1382,7 +1421,7 @@ function ydhpDraw(){
     if(idx>=0&&idx<inputs.length){inputs[idx].focus();inputs[idx].scrollIntoView({block:'nearest'});return;}
     const next=YDHP.page+(e.shiftKey?-1:1);
     if(next>=1&&next<=pages){
-     YDHP.page=next;ydhpDraw();
+     YDHP.page=next;ydhpDraw(true);
      const all=[...u.body.querySelectorAll('input[data-field="price"]')];
      const target=e.shiftKey?all[all.length-1]:all[0];
      if(target){target.focus();target.scrollIntoView({block:'center'});}
@@ -1455,17 +1494,34 @@ function ydhpBuild(){
  const scroll=ydEl('div','ydhp-scroll');
  const table=ydEl('table','ydhp-table');
  const hr=ydEl('tr');
- ['Picture','House','Group','Bedrooms','Bathrooms','Homes','Typical Price','Price','Weekly Rent','Last Updated',''].forEach(t=>hr.appendChild(ydEl('th','',t)));
+ ['Picture','House','Group','Bedrooms','Bathrooms','Homes','Typical Price','Price','Weekly Rent','Last Updated',''].forEach(t=>{
+  const th=ydEl('th','',YDHP_SORT[t]?null:t);
+  if(YDHP_SORT[t]){
+   const key=YDHP_SORT[t];
+   th.className='ydhp-sortable';th.dataset.sort=key;
+   const b=ydEl('button','ydhp-sort');b.type='button';b.title='Sort by '+t;
+   const arrow=ydEl('span','ydhp-sort-arrow');arrow.setAttribute('aria-hidden','true');arrow.hidden=true;
+   b.append(ydEl('span','ydhp-sort-label',t),arrow);
+   b.addEventListener('click',()=>{
+    if(YDHP.sort===key)YDHP.sortDir=-YDHP.sortDir;
+    else{YDHP.sort=key;YDHP.sortDir=1;}
+    YDHP.page=1;ydhpDraw();
+   });
+   th.addEventListener('click',e=>{if(!b.contains(e.target))b.click();});
+   th.appendChild(b);
+  }
+  hr.appendChild(th);
+ });
  table.appendChild(ydEl('thead')).appendChild(hr);
  const body=table.appendChild(ydEl('tbody'));scroll.appendChild(table);
- body.addEventListener('focusout',()=>{if(YDHP.priceWaiting)setTimeout(ydhpUpdateAll,0);});
+ body.addEventListener('focusout',()=>{if(YDHP.priceWaiting||YDHP.sortWaiting)setTimeout(ydhpUpdateAll,0);});
  const pager=ydEl('div','ydhp-pager');
  const prev=ydBtn('Previous','btn-2 btn-s'),next=ydBtn('Next','btn-2 btn-s'),page=ydEl('span','');
- prev.addEventListener('click',()=>{YDHP.page--;ydhpDraw();window.scrollTo(0,0);});
- next.addEventListener('click',()=>{YDHP.page++;ydhpDraw();window.scrollTo(0,0);});
+ prev.addEventListener('click',()=>{YDHP.page--;ydhpDraw(true);window.scrollTo(0,0);});
+ next.addEventListener('click',()=>{YDHP.page++;ydhpDraw(true);window.scrollTo(0,0);});
  pager.append(prev,page,next);
  card.append(bar,help,scroll,pager);root.appendChild(card);
- YDHP.root=root;YDHP.ui={body,status,retry,count,page,prev,next};
+ YDHP.root=root;YDHP.ui={body,status,retry,count,page,prev,next,headers:[...hr.children]};
  ydhpDraw();
 }
 window.addEventListener('beforeunload',e=>{

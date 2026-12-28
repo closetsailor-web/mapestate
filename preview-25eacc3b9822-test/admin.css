@@ -452,6 +452,14 @@ p.ypp-msg{margin:0;padding:8px 16px;font-weight:400}
 .ydhp-scroll{overflow-x:auto;max-width:100%}
 .ydhp-table{width:100%;border-collapse:collapse}
 .ydhp-table th{padding:0 10px;height:38px;color:#3d4a63;background:#f3f5f8}
+.ydhp-table th.ydhp-sortable{cursor:pointer;user-select:none}
+.ydhp-table th.ydhp-sortable:hover{background:#e8edf3}
+.ydhp-sort{display:inline-flex;align-items:center;gap:3px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer}
+.ydhp-sort-label{text-decoration:underline dotted;text-decoration-color:#8a96a8;text-underline-offset:3px}
+.ydhp-sort:hover .ydhp-sort-label,.ydhp-table th[aria-sort="ascending"] .ydhp-sort-label,.ydhp-table th[aria-sort="descending"] .ydhp-sort-label{text-decoration-color:currentColor}
+.ydhp-sort:focus-visible{outline:2px solid #e87512;outline-offset:3px;border-radius:2px}
+.ydhp-sort-arrow{font-size:12px;line-height:1}
+.ydhp-sort-arrow[hidden]{display:none}
 .ydhp .card .ydhp-table td{padding:6px 10px;height:80px;white-space:nowrap;color:#3d4a63;vertical-align:middle}
 .ydhp-table th:first-child,.ydhp-table td:first-child{padding-left:20px}
 .ydhp-table th:last-child,.ydhp-table td:last-child{padding-right:16px}
