@@ -94,13 +94,20 @@ html2, n14 = re.subn(
     r"\1" + v,
     html2,
 )
-for extra_name in ['yp-share-rental.js', 'yp-co-ownership.js']:
+for extra_name in ['yp-share-rental.js', 'yp-co-ownership.js', 'yp-resume.js']:
     html2, extra_count = re.subn('(' + re.escape(extra_name) + r'[?]v=)[A-Za-z0-9._-]+', lambda m: m.group(1) + v, html2)
     if extra_count != 1:
         sys.exit('could not update ' + extra_name)
 
 if n1 != 1 or n2 < 1 or n3 < 1 or n4 < 1 or n5 < 1 or n6 < 1 or n7 < 1 or n8 < 1 or n9 < 1 or n10 < 1 or n11 < 1 or n12 < 1 or n13 < 1 or n14 < 1:
     sys.exit(f"could not update index.html (YP_BUILD={n1}, map={n2}, overture={n3}, market={n4}, caryard={n5}, notify={n6}, paycalc={n7}, budget={n8}, incomeform={n9}, career={n10}, skills={n11}, workexp={n12}, education={n13}, certs={n14})")
+viewer_path = here / "resume-view.html"
+if viewer_path.exists():
+    viewer = viewer_path.read_text()
+    viewer2 = re.sub(r"(yp-resume\.js\?v=)[A-Za-z0-9._-]+", lambda m: m.group(1) + v, viewer)
+    if viewer2 != viewer:
+        viewer_path.write_text(viewer2)
+
 if html2 != html:
     html_path.write_text(html2)
 print(f"synced {v} into index.html")
