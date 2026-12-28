@@ -65,11 +65,6 @@ function ypCarYardStyle(){
 #yp-car-detail .yp-step-foot .hwb,#yp-car-bought .yp-step-foot .hwb,#yp-car-pay .yp-step-foot .hwb,#yp-car-finance .yp-step-foot .hwb,#yp-car-detail .yp-step-foot .hwx,#yp-car-pay .yp-step-foot .hwx,#yp-car-finance .yp-step-foot .hwx{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:48px;box-sizing:border-box;margin-top:8px;border-radius:999px;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;padding:0 16px}
 #yp-car-detail .yp-step-foot .hwb,#yp-car-bought .yp-step-foot .hwb,#yp-car-pay .yp-step-foot .hwb,#yp-car-finance .yp-step-foot .hwb{border:0;background:#f26b1d;color:#fff}
 #yp-car-detail .yp-step-foot .hwx,#yp-car-pay .yp-step-foot .hwx,#yp-car-finance .yp-step-foot .hwx{border:2px solid #0a3a8c;background:#fff;color:#0a3a8c}
-.yp-vehicle-list{display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
-.yp-vehicle-row{display:flex;align-items:center;gap:10px;padding:0;margin:0}
-.yp-vehicle-row img{width:64px;height:48px;object-fit:cover;border-radius:10px;background:#e8edf4;flex:none}
-.yp-vehicle-row .yp-car-name{margin:0;font:700 14px/1.25 Inter,system-ui,sans-serif;color:#14213d}
-.yp-vehicle-row .yp-car-price{margin:2px 0 0;font:800 15px/1.2 Inter,system-ui,sans-serif;color:#0b2545}
 
 #yp-car-pay .yp-step-body,#yp-car-finance .yp-step-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:12px 0 8px}
 #yp-car-pay .yp-step-body::-webkit-scrollbar,#yp-car-finance .yp-step-body::-webkit-scrollbar{display:none;width:0;height:0}
@@ -1005,40 +1000,6 @@ function ypOpenCarBought(car){
   if(!car)return;
   if(ypCarIsPending(car)){ypOpenCarHandover(car);return;}
   ypOpenCarCongrats(car);
-}
-
-function ypRenderOwnedVehicles(){
-  const cars=ypCarOwned();
-  if(!cars.length){
-    const empty=document.createElement('div');
-    empty.className='fin';
-    empty.id='yp-vehicles-empty';
-    empty.textContent="You don't own any vehicles yet.";
-    return empty;
-  }
-  const wrap=document.createElement('div');
-  wrap.className='yp-vehicle-list';
-  wrap.id='yp-vehicles';
-  let prevSky='';
-  cars.forEach(car=>{
-    const row=document.createElement('div');
-    row.className='yp-vehicle-row';
-    const img=document.createElement('img');
-    ypCarImg(img,car,null,prevSky);
-    prevSky=img.dataset.sky||prevSky;
-    img.alt=ypCarTitle(car);
-    const meta=document.createElement('div');
-    const name=document.createElement('p');
-    name.className='yp-car-name';
-    name.textContent=ypCarTitle(car);
-    const price=document.createElement('p');
-    price.className='yp-car-price';
-    price.textContent=ypCarMoney(car.price);
-    meta.append(name,price);
-    row.append(img,meta);
-    wrap.appendChild(row);
-  });
-  return wrap;
 }
 
 if(typeof document!=='undefined'){

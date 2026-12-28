@@ -68,7 +68,7 @@ html .yp-card-head .yp-plink,html .yp-card-head .yp-property-id,html .yp-card-he
 html #yp-living[data-yp-fin="budget"] .yp-card-head{background:linear-gradient(115deg,#0f7a4f 0%,#077a72 100%)!important}
 html #yp-living[data-yp-fin="snap"] .yp-card-head{background:linear-gradient(115deg,#6d3fd6 0%,#4f46e5 100%)!important}
 html #yp-living:not([data-yp-fin]) .yp-card-head{background:linear-gradient(115deg,#0f766e 0%,#0e7490 100%)!important}
-html #yp-physical .yp-card-head,html #yp-liquid .yp-card-head{background:linear-gradient(115deg,#0f7a4f 0%,#077a72 100%)!important}
+
 /* rentals: violet like the For rent tag */
 html #yp-rent-detail .yp-card-head,html #yp-rent-list .yp-card-head,html #yp-apply-review.yp-rent .yp-card-head,html #yp-list-rent .yp-card-head,html #yp-manage-rent .yp-card-head,html #yp-rent-app .yp-card-head{background:linear-gradient(115deg,#7c3aed 0%,#5b21b6 100%)!important}
 /* offers and selling: warm coral */
@@ -84,7 +84,7 @@ html [id^="yp-car"] .yp-card-head *,html [id^="yp-car"] .yp-card-head .yp-plink{
 html #yp-car-yard .card{background:#fffaf0!important}
 .yp-car-card{border-radius:14px!important;box-shadow:0 4px 12px rgba(180,110,0,.12)!important}
 /* section headings that were light orange on white (too faint): darker orange */
-html .yp-own-lives-head,html .yp-own-head-label,html .yp-own-sheet>h3,html #yp-physical .yp-asset-property>h3,html #yp-physical .yp-asset-group,html #yp-liquid .yp-net-head,html #yp-pending .yp-pending-head,html #yp-pending .yp-pending-toggle,html #yp-sale-detail .yp-flow-subhead,html #yp-rent-detail .yp-flow-subhead{color:var(--yb-orange-text)!important}
+html .yp-own-lives-head,html .yp-own-head-label,html .yp-own-sheet>h3,html #yp-pending .yp-pending-head,html #yp-pending .yp-pending-toggle,html #yp-sale-detail .yp-flow-subhead,html #yp-rent-detail .yp-flow-subhead{color:var(--yb-orange-text)!important}
 html #yp-pending .yp-pending-caret{border-color:var(--yb-orange-text)!important}
 /* money colours */
 html #yp-living .yp-money-in .yp-money-title,html #yp-living .yp-money-in .yp-money-val{color:var(--yb-green)!important}
