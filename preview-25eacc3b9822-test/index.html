@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates393";
+window.YP_BUILD="dates394";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1648,6 +1648,27 @@ html.yp-home #yp-dot-sheet,html.yp-menu-open #yp-dot-sheet,body.sheetopen #yp-do
 .yp-activity-suburb{font:500 14px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
 .yp-activity-beds{font:500 14px/1.3 Inter,system-ui,sans-serif;color:#5a6780}
 .yp-activity-price{font:700 16px/1.3 Inter,system-ui,sans-serif;color:#14213d}
+/* Vehicles: cards follow the Simulation feed property card. */
+#yp-personal-caryard .yp-vehicle-gallery{margin:4px 0 0;min-width:0}
+#yp-personal-caryard .yp-vehicle-track{display:flex;align-items:stretch;gap:12px;min-width:0;position:relative}
+#yp-personal-caryard .yp-vehicle-track--multi{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:0;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 4px}
+#yp-personal-caryard .yp-vehicle-track--multi::-webkit-scrollbar{display:none}
+#yp-personal-caryard .yp-vehicle-track:focus-visible{outline:3px solid #1e40af;outline-offset:2px;border-radius:24px}
+#yp-personal-caryard .yp-vehicle-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+#yp-personal-caryard .yp-vehicle-card{height:100%;margin:0;cursor:default;touch-action:pan-x pan-y;box-shadow:0 0 0 1px rgba(20,33,61,.10)}
+#yp-personal-caryard .yp-vehicle-card .yp-activity-media{height:auto;aspect-ratio:3/2;max-height:300px}
+#yp-personal-caryard .yp-vehicle-card .yp-activity-media img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;-webkit-user-drag:none;user-select:none}
+#yp-personal-caryard .yp-vehicle-name{font:700 15px/1.3 Inter,system-ui,sans-serif;color:#14213d;overflow-wrap:anywhere}
+#yp-personal-caryard .yp-vehicle-card .yp-deal-meta{color:#475569}
+#yp-personal-caryard .yp-vehicle-dots{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px 0 0}
+#yp-personal-caryard .yp-vehicle-dot{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:pan-x pan-y}
+#yp-personal-caryard .yp-vehicle-dot span{display:block;width:7px;height:7px;border-radius:999px;background:#c4cddc}
+#yp-personal-caryard .yp-vehicle-dot.on span{width:18px;background:#1e40af}
+#yp-personal-caryard.yp-vehicles-pictured.yp-open>.yp-feed-sum .yp-feed-mark{display:none}
+#yp-personal-caryard.yp-vehicles-pictured.yp-open>.yp-feed-sum .yp-feed-copy{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 12px}
+#yp-personal-caryard.yp-vehicles-pictured.yp-open>.yp-feed-sum .yp-feed-lab{grid-column:1;grid-row:1}
+#yp-personal-caryard.yp-vehicles-pictured.yp-open>.yp-feed-sum .yp-feed-big{grid-column:1;grid-row:2}
+#yp-personal-caryard.yp-vehicles-pictured.yp-open>.yp-feed-sum .yp-feed-sub{grid-column:2;grid-row:1/span 2;text-align:right}
 .yp-deal-info{gap:8px;min-width:0}
 .yp-deal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .yp-deal-top .yp-activity-id{flex:1 1 auto;min-width:0}
@@ -1851,7 +1872,7 @@ html.yp-home #yp-listview-btn,body.sheetopen #yp-listview-btn{display:none!impor
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Simulation paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
 <script src="yp-config.js?v=dates333"></script>
-<script src="yp-budget.js?v=dates393"></script>
+<script src="yp-budget.js?v=dates394"></script>
 <script>window.YP_TEST_BACKUPS=true;/* Test copy only: turns on Choose From Backups on the Log In screen (yp-cloud.js also checks the folder and the TEST project). Remove before going live. */</script>
 <script src="yp-cloud.js?v=dates333"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
@@ -4381,26 +4402,26 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 }
 
 </script>
-<script src="yp-paycalc.js?v=dates393"></script>
-<script src="yp-income-form.js?v=dates393"></script>
-<script src="map-preview.js?v=dates393"></script>
-<script src="player-market.js?v=dates393"></script>
+<script src="yp-paycalc.js?v=dates394"></script>
+<script src="yp-income-form.js?v=dates394"></script>
+<script src="map-preview.js?v=dates394"></script>
+<script src="player-market.js?v=dates394"></script>
 <script src="yp-market-cloud.js?v=dates339"></script>
-<script src="car-yard.js?v=dates393"></script>
+<script src="car-yard.js?v=dates394"></script>
 <script src="yp-units.js?v=dates375"></script>
 <script src="yp-admin.js?v=dates381"></script>
-<script src="overture-layer.js?v=dates393"></script>
-<script src="yp-notify.js?v=dates393"></script>
-<script src="yp-career.js?v=dates393"></script>
-<script src="yp-skills.js?v=dates393"></script>
-<script src="yp-workexp.js?v=dates393"></script>
-<script src="yp-education.js?v=dates393"></script>
-<script src="yp-certs.js?v=dates393"></script>
-<script src="yp-resume.js?v=dates393"></script>
+<script src="overture-layer.js?v=dates394"></script>
+<script src="yp-notify.js?v=dates394"></script>
+<script src="yp-career.js?v=dates394"></script>
+<script src="yp-skills.js?v=dates394"></script>
+<script src="yp-workexp.js?v=dates394"></script>
+<script src="yp-education.js?v=dates394"></script>
+<script src="yp-certs.js?v=dates394"></script>
+<script src="yp-resume.js?v=dates394"></script>
 <script src="yp-refresh.js?v=dates333"></script>
 <script src="yp-connections.js?v=dates341"></script>
-<script src="yp-share-rental.js?v=dates393"></script>
-<script src="yp-co-ownership.js?v=dates393"></script>
+<script src="yp-share-rental.js?v=dates394"></script>
+<script src="yp-co-ownership.js?v=dates394"></script>
 <script src="yp-boarding.js?v=dates372"></script>
 <script src="yp-home-loan-calc.js?v=dates364"></script>
 <script>if(typeof ypRunCatchUpAway==="function")ypRunCatchUpAway();</script>

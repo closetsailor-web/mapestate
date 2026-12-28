@@ -3367,9 +3367,71 @@ function ypPersonalInheritanceCard(){const card=ypFeedCardShell('yp-personal-inh
  card.appendChild(ypCareerNote('Pay a small fee to release some of your inheritance into your bank for the deposit.'));
  card.appendChild(ypFeedLink('Open Inheritance','yp-personal-inheritance-open',()=>{if(ui&&ui.shop)ui.shop();else ypOpenComingSoon('Inheritance');}));
  return ypFeedSection(card,'personal-inheritance',{sum:ypFeedSummary({mark:'inherit',label:'Release From',big:lo?fm(lo.coins):'None',sub:hi?ypFeedSubLine('Up To',fm(hi.coins)):null})});}
+let ypVehicleSlide=0;
+function ypFeedVehicleCards(card,entries,fm){
+ const source=v=>{const cat=typeof ypCarById==='function'&&v?ypCarById(v.id):null;return String((cat&&cat.image)||(v&&v.image)||'');};
+ const fallback=e=>ypFeedRow({icon:'car',tone:'in',k:ypCarTitle(e.car),sub:e.cost?ypCarRunningText(e.cost):'Awaiting Handover',pill:e.cost?fm(e.cost.total):''});
+ const canShow=e=>typeof ypCarImg==='function'&&!!source(e.car);
+ if(!entries.some(canShow)){entries.forEach(e=>card.appendChild(fallback(e)));return false;}
+ const wrap=document.createElement('div');wrap.className='yp-vehicle-gallery';
+ const track=document.createElement('div');track.className='yp-vehicle-track';
+ const multi=entries.length>1;
+ if(multi){track.classList.add('yp-vehicle-track--multi');track.tabIndex=0;track.setAttribute('role','region');track.setAttribute('aria-label','Your Vehicles');}
+ let prevSky='';
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n;};
+ entries.forEach((e,i)=>{
+  const slide=el('div','yp-vehicle-slide');
+  if(multi){slide.setAttribute('role','group');slide.setAttribute('aria-label',(i+1)+' of '+entries.length);}
+  if(!canShow(e)){slide.appendChild(fallback(e));track.appendChild(slide);return;}
+  const v=e.car,title=ypCarTitle(v);
+  const box=el('article','yp-activity-card yp-activity--deal yp-vehicle-card');
+  const media=el('div','yp-activity-media');
+  const img=document.createElement('img');img.alt=title;img.decoding='async';img.draggable=false;
+  ypCarImg(img,v,source(v),prevSky);prevSky=img.dataset.sky||prevSky;
+  const tag=el('span','yp-activity-tag yp-tag--home',e.cost?'Your Car':'Awaiting Handover');
+  media.append(img,tag);
+  const info=el('div','yp-activity-info yp-deal-info');
+  const top=el('div','yp-deal-top');
+  top.appendChild(el('div','yp-activity-id yp-vehicle-name',title));
+  if(e.cost)top.appendChild(el('div','yp-deal-price',fm(e.cost.total)));
+  info.appendChild(top);
+  const cols=el('div','yp-deal-cols'),left=el('div','yp-deal-col yp-deal-col--left'),right=el('div','yp-deal-col yp-deal-col--right');
+  if(e.cost){
+   left.appendChild(el('div','yp-deal-meta','Rego '+ypCarMoney(e.cost.rego)+', Insurance '+ypCarMoney(e.cost.insurance)));
+   left.appendChild(el('div','yp-deal-meta','Fuel '+ypCarMoney(e.cost.fuel)));
+   right.appendChild(el('div','yp-deal-meta','Running Costs'));
+   right.appendChild(el('div','yp-deal-meta','A Week'));
+  }else left.appendChild(el('div','yp-deal-meta','Awaiting Handover'));
+  cols.append(left,right);info.appendChild(cols);
+  box.append(media,info);slide.appendChild(box);track.appendChild(slide);
+  img.addEventListener('error',()=>{if(img.dataset.ypCarFailed)box.replaceWith(fallback(e));});
+ });
+ wrap.appendChild(track);
+ if(multi){
+  const dots=el('div','yp-vehicle-dots');
+  const step=()=>track.children.length>1?track.children[1].offsetLeft-track.children[0].offsetLeft:track.clientWidth;
+  const update=()=>{[...dots.children].forEach((d,i)=>{const on=i===ypVehicleSlide;d.classList.toggle('on',on);d.setAttribute('aria-current',on?'true':'false');});};
+  const go=(i,smooth)=>{i=Math.max(0,Math.min(entries.length-1,i));ypVehicleSlide=i;update();if(track.clientWidth)track.scrollTo({left:i*step(),behavior:smooth&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});};
+  entries.forEach((e,i)=>{const d=el('button','yp-vehicle-dot');d.type='button';d.setAttribute('aria-label','Show '+ypCarTitle(e.car));d.appendChild(el('span',''));d.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();go(i,true);});dots.appendChild(d);});
+  wrap.appendChild(dots);
+  ypVehicleSlide=Math.max(0,Math.min(entries.length-1,ypVehicleSlide));update();
+  let restoring=true;
+  const restore=()=>{if(!track.clientWidth){restoring=true;return;}if(restoring){track.scrollTo({left:ypVehicleSlide*step(),behavior:'instant'});restoring=false;}};
+  track.addEventListener('scroll',()=>{if(!track.clientWidth)return;if(restoring){restore();return;}const st=step();if(!st)return;ypVehicleSlide=Math.max(0,Math.min(entries.length-1,Math.round(track.scrollLeft/st)));update();},{passive:true});
+  track.addEventListener('keydown',ev=>{if(ev.target!==track)return;if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();go(ypVehicleSlide+(ev.key==='ArrowRight'?1:-1),true);}});
+  if(typeof ResizeObserver==='function'){
+   let lastWidth=0;
+   const ro=new ResizeObserver(()=>{if(!track.isConnected){if(track.dataset.mounted)ro.disconnect();return;}track.dataset.mounted='1';const w=track.clientWidth;if(w!==lastWidth){lastWidth=w;restoring=true;restore();}});
+   ro.observe(track);
+  }
+  requestAnimationFrame(restore);
+ }else ypVehicleSlide=0;
+ card.appendChild(wrap);
+ return true;
+}
 function ypPersonalCarYardCard(){const card=ypFeedCardShell('yp-personal-caryard','Vehicles');const owned=typeof ypCarRunningList==='function'?ypCarRunningList():[];const pend=typeof ypCarPendingList==='function'?ypCarPendingList():[];const stock=typeof ypCarYardStock==='function'?ypCarYardStock().length:0;const fm=n=>ypMoneyText(Math.round(+n||0));
- owned.forEach(c=>card.appendChild(ypFeedRow({icon:'car',tone:'in',k:ypCarTitle(c.car),sub:ypCarRunningText(c),pill:fm(c.total)})));
- pend.forEach(v=>card.appendChild(ypFeedRow({icon:'car',tone:'in',k:ypCarTitle(v),sub:'Awaiting Handover'})));
+ const pictured=ypFeedVehicleCards(card,owned.map(c=>({car:c.car,cost:c})).concat(pend.map(v=>({car:v,cost:null}))),fm);
+ if(pictured)card.classList.add('yp-vehicles-pictured');
  if(!owned.length&&!pend.length)card.appendChild(ypCareerNote('No cars yet.','yp-personal-caryard-none'));
  const btnRow=document.createElement('div');btnRow.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 2px';const mkBtn=(label,id,run)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;b.style.cssText='appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;height:42px;padding:0 10px;border:0;border-radius:999px;background:radial-gradient(120% 160% at 85% 0%,#1a6fff 0%,#0a3fb0 55%,#0b2545 100%);color:#fff;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;box-sizing:border-box;white-space:nowrap';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();run();});return b;};btnRow.append(mkBtn('Car Yard','yp-personal-caryard-open',()=>{if(typeof ypOpenCarYard==='function')ypOpenCarYard();else ypOpenComingSoon('Car Yard');}),mkBtn('Boating','yp-vehicles-boating-open',()=>{ypOpenComingSoon('Boating');}),mkBtn('Bikes','yp-vehicles-bikes-open',()=>{ypOpenComingSoon('Bikes');}));card.appendChild(btnRow);
  return ypFeedSection(card,'personal-caryard',{sum:ypFeedSummary({mark:'car',label:'Cars Owned',big:String(owned.length),sub:ypFeedSubLine(owned.length?'Running Costs':'For Sale',owned.length?fm(typeof ypCarRunningWk==='function'?ypCarRunningWk():0)+' A Week':String(stock))})});}
@@ -3387,7 +3449,7 @@ function ypActivityCard(item,opts){const row=document.createElement('article');r
  const go=e=>{if(e.target&&e.target.closest&&e.target.closest('a,button,.yp-no-lease'))return;e.preventDefault();ypFeedOpenItem(item);};
  row.addEventListener('click',go);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e);});
  return row;}
-function ypRenderFeed(){const items=ypFeedActivityItems();let feed=document.getElementById('yp-feed');const key=ypFeedStateKey(items);if(feed&&feed.dataset.key===key){if(typeof ypOffsetFreshNote==='function')ypOffsetFreshNote();else if(typeof ypFeedBelowHeader==='function')ypFeedBelowHeader();return;}if(!feed){feed=document.createElement('div');feed.id='yp-feed';document.body.appendChild(feed);}const section=ypFeedSectionName();const prevSection=feed.dataset.section||(feed.dataset.key?feed.dataset.key.split('|')[0]:'');feed.setAttribute('aria-label',ypFeedSections()[section]+' feed');feed.dataset.section=section;const keepY=prevSection===section?feed.scrollTop:0;feed.dataset.key=key;const bits=[];if(section==='sim'){const living=typeof ypFeedLivingItem==='function'?ypFeedLivingItem():null;const places=typeof ypFeedPlayerPlaceItems==='function'?ypFeedPlayerPlaceItems():[];const place=living||places[0]||null;if(place)bits.push(ypActivityCard(place,{pos:0,prevSky:'',living:true}));bits.push(ypWeekCard(),ypFinCard(),ypSimPropertyCard(),ypSimOffersCard(),ypSimListingsCard(),ypPersonalCarYardCard());}else if(section==='money'){bits.push(ypMoneyForecastCard(),ypMoneyIncomeCard(),ypMoneyBudgetCard(),ypBorrowCard());if(typeof ypPayCalcCard==='function'){try{bits.push(ypPayCalcCard());}catch(e){}}bits.push(ypCreditRatingCard());}else if(section==='career'){bits.push(ypCareerOccCard());if(typeof ypWorkExpCard==='function'){try{bits.push(ypWorkExpCard());}catch(e){}}bits.push(ypCareerExpertiseCard(),ypCareerHeldCard());if(typeof ypCertsCard==='function'){try{bits.push(ypCertsCard());}catch(e){}}if(typeof ypEducationCard==='function'){try{bits.push(ypEducationCard());}catch(e){}}}else if(section==='resume'){if(window.ypResume)bits.push(...window.ypResume.render());}else if(section==='personal'){bits.push(ypPersonalProfileCard(),ypPersonalLeaderboardCard(),ypPersonalInheritanceCard(),ypPersonalSettingsCard());}else{/* Home page intentionally blank */}const resumeFocus=window.ypResume?window.ypResume.capture():null;feed.replaceChildren(...bits);feed.scrollTop=keepY;if(resumeFocus&&section==='resume')window.ypResume.restore(resumeFocus);if(keepY)feed.scrollTop=keepY;if(typeof ypOffsetFreshNote==='function')ypOffsetFreshNote();else if(typeof ypFeedBelowHeader==='function')ypFeedBelowHeader();}
+function ypRenderFeed(){const items=ypFeedActivityItems();let feed=document.getElementById('yp-feed');const key=ypFeedStateKey(items);if(feed&&feed.dataset.key===key){if(typeof ypOffsetFreshNote==='function')ypOffsetFreshNote();else if(typeof ypFeedBelowHeader==='function')ypFeedBelowHeader();return;}if(!feed){feed=document.createElement('div');feed.id='yp-feed';document.body.appendChild(feed);}const section=ypFeedSectionName();const prevSection=feed.dataset.section||(feed.dataset.key?feed.dataset.key.split('|')[0]:'');feed.setAttribute('aria-label',ypFeedSections()[section]+' feed');feed.dataset.section=section;const keepY=prevSection===section?feed.scrollTop:0;feed.dataset.key=key;const bits=[];if(section==='sim'){const living=typeof ypFeedLivingItem==='function'?ypFeedLivingItem():null;const places=typeof ypFeedPlayerPlaceItems==='function'?ypFeedPlayerPlaceItems():[];const place=living||places[0]||null;if(place)bits.push(ypActivityCard(place,{pos:0,prevSky:'',living:true}));bits.push(ypWeekCard(),ypFinCard(),ypSimPropertyCard(),ypSimOffersCard(),ypSimListingsCard(),ypPersonalCarYardCard());}else if(section==='money'){bits.push(ypMoneyForecastCard(),ypMoneyIncomeCard(),ypMoneyBudgetCard(),ypBorrowCard());if(typeof ypPayCalcCard==='function'){try{bits.push(ypPayCalcCard());}catch(e){}}bits.push(ypCreditRatingCard());}else if(section==='career'){bits.push(ypCareerOccCard());if(typeof ypWorkExpCard==='function'){try{bits.push(ypWorkExpCard());}catch(e){}}bits.push(ypCareerExpertiseCard(),ypCareerHeldCard());if(typeof ypCertsCard==='function'){try{bits.push(ypCertsCard());}catch(e){}}if(typeof ypEducationCard==='function'){try{bits.push(ypEducationCard());}catch(e){}}if(window.ypResume&&window.ypResume.career){const careerResume=window.ypResume.career();bits.unshift(careerResume.top);bits.push(...careerResume.bottom);}}else if(section==='resume'){if(window.ypResume)bits.push(...window.ypResume.render());}else if(section==='personal'){bits.push(ypPersonalProfileCard(),ypPersonalLeaderboardCard(),ypPersonalInheritanceCard(),ypPersonalSettingsCard());}else{/* Home page intentionally blank */}const resumeFocus=window.ypResume?window.ypResume.capture():null;feed.replaceChildren(...bits);feed.scrollTop=keepY;if(resumeFocus&&(section==='resume'||section==='career'))window.ypResume.restore(resumeFocus);if(keepY)feed.scrollTop=keepY;if(typeof ypOffsetFreshNote==='function')ypOffsetFreshNote();else if(typeof ypFeedBelowHeader==='function')ypFeedBelowHeader();}
 function ypFeedWatch(){if(ypFeedTimer)return;ypFeedTimer=setInterval(()=>{if(!document.documentElement.classList.contains('yp-home')||document.getElementById('flow')){ypFeedUnwatch();return;}const next=document.getElementById('yp-week-next');if(next)next.textContent=ypWeekTimeLeft();const feed=document.getElementById('yp-feed');if(feed&&feed.dataset.key!==ypFeedStateKey(ypFeedActivityItems()))ypRenderFeed();},1000);}
 function ypFeedUnwatch(){if(ypFeedTimer){clearInterval(ypFeedTimer);ypFeedTimer=0;}}
 function ypSyncFeed(){const show=document.documentElement.classList.contains('yp-home')&&!document.getElementById('flow');if(show&&!window.__ypLandedSim){try{if(typeof G!=='undefined'&&G&&G.started&&(G.homeChosen||G.clockOn||(G.week|0)>0)){window.__ypLandedSim=1;window.__ypFeedSection=G.feedSection==='resume'?'resume':'sim';G.feedSection=window.__ypFeedSection;}}catch(e){}}if(show)ypRenderFeed();const feed=document.getElementById('yp-feed');if(feed)feed.hidden=!show||!feed.childElementCount;if(show)ypFeedWatch();else ypFeedUnwatch();}
