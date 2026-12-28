@@ -1007,7 +1007,7 @@ async function ydMapLoadLib(){
 
 
 /* ---------- House Pricing: one row per distinct house picture ---------- */
-const YDHP={rows:null,bySrc:new Map(),loading:null,group:'',beds:'',state:'',page:1,pics:{},loaded:false,loadP:null,
+const YDHP={rows:null,bySrc:new Map(),loading:null,group:'',beds:'',state:'',priceRange:'',page:1,pics:{},loaded:false,loadP:null,
  stats:null,statsP:null,statsDone:false,statsError:false,drafts:new Map(),errors:new Map(),pending:new Map(),
  queue:Promise.resolve(),msg:'',bad:false,root:null,ui:null,revision:0};
 const YDHP_PAGE=50;
@@ -1202,6 +1202,15 @@ function ydhpBedOptions(){
 }
 function ydhpUpdateAll(){
  if(!YDHP.ui||!YDHP.root||!YDHP.root.isConnected)return;
+ // Typical prices load after the table opens. Apply a price filter chosen during loading once they arrive.
+ if(YDHP.priceWaiting&&(YDHP.statsDone||YDHP.statsError)){
+  if(!YDHP.priceRange){YDHP.priceWaiting=false;}
+  else{
+   const active=document.activeElement;
+   const editing=(active&&YDHP.ui.body.contains(active)&&active.matches('input'))||YDHP.drafts.size||YDHP.pending.size;
+   if(!editing){YDHP.priceWaiting=false;ydhpDraw();return;}
+  }
+ }
  ydhpBedOptions();
  YDHP.ui.body.querySelectorAll('tr[data-src]').forEach(ydhpUpdateRow);
  const n=YDHP.rows.filter(r=>ydhpDone(r.src)).length;
@@ -1286,9 +1295,29 @@ function ydhpAfterEdit(){
  ydhpUpdateAll();
 }
 
+const YDHP_PRICE_RANGES=[
+ ['under-400','Under $400,000',0,400000],
+ ['400-500','$400,000–$500,000',400000,500000],
+ ['500-750','$500,000–$750,000',500000,750000],
+ ['750-1000','$750,000–$1M',750000,1000000],
+ ['1000-2000','$1M–$2M',1000000,2000000],
+ ['2000-5000','$2M–$5M',2000000,5000000],
+ ['over-5000','Over $5M',5000000,Infinity]
+];
+function ydhpPriceMatches(row){
+ if(!YDHP.priceRange)return true;
+ const range=YDHP_PRICE_RANGES.find(r=>r[0]===YDHP.priceRange);
+ if(!range)return true;
+ const stats=YDHP.stats&&YDHP.stats.get(row.src);
+ const price=ydhpValue(row.src,'price')||(stats&&+stats.price)||0;
+ if(!(price>0))return false;
+ if(range[0]==='over-5000')return price>5000000;
+ if(range[0]==='2000-5000')return price>=2000000&&price<=5000000;
+ return price>=range[2]&&price<range[3];
+}
 function ydhpFiltered(){
  return YDHP.rows.filter(r=>(!YDHP.group||r.group===YDHP.group)&&(!YDHP.beds||String(ydhpBeds(r))===YDHP.beds)&&
- (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src))));
+ (!YDHP.state||(YDHP.state==='done'?ydhpDone(r.src):!ydhpDone(r.src)))&&ydhpPriceMatches(r));
 }
 function ydhpEnlarge(row){
  const old=document.getElementById('ydhp-dialog');if(old)old.remove();
@@ -1307,6 +1336,7 @@ function ydhpEnlarge(row){
 
 function ydhpDraw(){
  const u=YDHP.ui;if(!u)return;
+ YDHP.priceWaiting=!!YDHP.priceRange&&!YDHP.statsDone&&!YDHP.statsError;
  const list=ydhpFiltered(),pages=Math.max(1,Math.ceil(list.length/YDHP_PAGE));
  YDHP.page=Math.max(1,Math.min(YDHP.page,pages));
  const start=(YDHP.page-1)*YDHP_PAGE,vis=list.slice(start,start+YDHP_PAGE);
@@ -1369,7 +1399,7 @@ function ydhpDraw(){
   cell(ydEl('span','ydhp-saved'));
   ydhpUpdateRow(tr);frag.appendChild(tr);
  });
- if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty','No house pictures match these filters.');td.colSpan=11;tr.appendChild(td);frag.appendChild(tr);}
+ if(!vis.length){const tr=ydEl('tr'),td=ydEl('td','yd-empty',YDHP.priceWaiting?'Loading typical prices...':'No house pictures match these filters.');td.colSpan=11;tr.appendChild(td);frag.appendChild(tr);}
  u.body.replaceChildren(frag);
  u.page.textContent=list.length?(start+1).toLocaleString('en-AU')+'–'+(start+vis.length).toLocaleString('en-AU')+' of '+list.length.toLocaleString('en-AU'):'0 pictures';
  u.prev.disabled=YDHP.page<=1;u.next.disabled=YDHP.page>=pages;
@@ -1406,7 +1436,8 @@ function ydhpBuild(){
  add('ydhp-group','Group',[['','All Groups'],...YDHP_ORDER.map(g=>[g,g])],'group');
  const beds=[...new Set(YDHP.rows.map(r=>r.beds))].sort((a,b)=>a-b);
  add('ydhp-beds','Bedrooms',[['','All Bedrooms'],...beds.map(b=>[String(b),String(b)])],'beds');
- add('ydhp-state','Pricing',[['','All'],['done','Done'],['not-done','Not Done']],'state');
+ add('ydhp-price','Price',[['','All Prices'],...YDHP_PRICE_RANGES.map(r=>[r[0],r[1]])],'priceRange');
+ add('ydhp-state','Status',[['','All'],['done','Done'],['not-done','Not Done']],'state');
  const statusBox=ydEl('div','ydhp-statusbox');
  const status=ydEl('span','ydhp-status',YDHP.msg||'Changes save automatically');status.setAttribute('role','status');
  const retry=ydBtn('Retry Save','btn-2 btn-s');retry.hidden=true;
@@ -1427,6 +1458,7 @@ function ydhpBuild(){
  ['Picture','House','Group','Bedrooms','Bathrooms','Homes','Typical Price','Price','Weekly Rent','Last Updated',''].forEach(t=>hr.appendChild(ydEl('th','',t)));
  table.appendChild(ydEl('thead')).appendChild(hr);
  const body=table.appendChild(ydEl('tbody'));scroll.appendChild(table);
+ body.addEventListener('focusout',()=>{if(YDHP.priceWaiting)setTimeout(ydhpUpdateAll,0);});
  const pager=ydEl('div','ydhp-pager');
  const prev=ydBtn('Previous','btn-2 btn-s'),next=ydBtn('Next','btn-2 btn-s'),page=ydEl('span','');
  prev.addEventListener('click',()=>{YDHP.page--;ydhpDraw();window.scrollTo(0,0);});
