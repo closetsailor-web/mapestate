@@ -56,7 +56,7 @@ function career(){
  var skills=[],seen={};
  arr(g.keySkills).forEach(function(s){var n=clean(s&&typeof s==='object'?s.name:s),k=n.toLowerCase();if(n&&!seen[k]){seen[k]=1;skills.push(n);}});
  var tickets=arr(c.tickets).concat(arr(c.licenses)).filter(function(t){return t&&clean(t.name);}).map(function(t){return {name:clean(t.name),meta:t.expires&&day(t.expires)?'Expires '+day(t.expires):''};});
- var certs=get('ypCerts','certs').map(function(t){return {name:clean(t.name),meta:join([t.provider,t.doneY?'Completed '+mon(t.doneM,t.doneY):'',!t.noExpiry&&t.expY?'Expires '+mon(t.expM,t.expY):''])};});
+ var certs=get('ypCerts','certs').map(function(t){return {name:clean(t.name),meta:join([t.provider,t.doneY?'Completed '+mon(t.doneM,t.doneY):'',!t.noExpiry&&t.expY?'Expires '+mon(t.expM,t.expY):'']),provider:clean(t.provider),dates:join([t.doneY?'Completed '+mon(t.doneM,t.doneY):'',!t.noExpiry&&t.expY?'Expires '+mon(t.expM,t.expY):''])};});
  var education=get('ypEducation','items');
  var occupation=clean(featured?featured.title:c.occupation&&c.occupation.name);
  return {jobs:jobs,featured:featured,skills:skills,tickets:tickets,certs:certs,education:education,occupation:occupation,
@@ -336,10 +336,10 @@ function scrollToCard(id){
  if(f&&c)f.scrollTo({top:Math.max(0,f.scrollTop+c.getBoundingClientRect().top-f.getBoundingClientRect().top-8),behavior:'smooth'});
 }
 function card(id,title){
- var c=el('section','yp-week-card ypr-card');c.id='yp-resume-'+id;c.setAttribute('aria-label',title);
- var h=el('h2','yp-week-title',title);c.appendChild(h);return c;
+ var c=el('section','ypr-card');c.id='yp-resume-'+id;c.setAttribute('aria-label',title);
+ var head=el('div','ypr-head'),h=el('h2','ypr-heading',title);head.appendChild(h);c.appendChild(head);return c;
 }
-function finish(c,id){return ypFeedSection(c,'resume-'+id);}
+function finish(c,id){c.dataset.feedSection='resume-'+id;return c;}
 function box(parent){var b=el('div','ypr-box');parent.appendChild(b);return b;}
 function actions(parent){var a=el('div','ypr-actions');parent.appendChild(a);return a;}
 function field(parent,key,label,value,type,auto,max,onInput){
@@ -366,16 +366,25 @@ function detailsForm(parent,first){
  var r=saved();
  if(!ui.draft)ui.draft=Object.assign({name:'',mobile:'',email:accountEmail(),suburb:''},r.details||{});
  var b=box(parent),form=el('form','ypr-form');form.noValidate=true;b.appendChild(form);
- form.appendChild(para(first?'Add your contact details to create your resumes.':'Update the contact details shown on your resumes.'));
+ if(first){var intro=para('Add your contact details to create your resumes.');intro.classList.add('ypr-wide');form.appendChild(intro);}
+ form.classList.add('ypr-details-form');
  if(!ui.draft.email&&!ui.draft._email&&!r.details)ui.draft.email=accountEmail();
- var defs=[['name','Full Name','text','name',100],['mobile','Mobile','tel','tel',40],['email','Email','email','email',150],['suburb','Suburb/City','text','address-level2',80]];
+ var defs=[['name','Full Name','text','name',100],['mobile','Mobile','tel','tel',40],['suburb','Suburb/City','text','address-level2',80],['email','Email','email','email',150]];
  defs.forEach(function(f){
   var input=field(form,f[0],f[1],ui.draft[f[0]],f[2],f[3],f[4],function(v){ui.draft[f[0]]=v;ui.draft['_'+f[0]]=true;});
   if(f[0]==='name')input.required=true;
+  if(f[0]==='name'||f[0]==='email')input.parentNode.classList.add('ypr-wide');
  });
  var err=el('p','ypr-error');err.setAttribute('role','alert');form.appendChild(err);
- var a=actions(form),submit=el('button','ypr-btn ypr-primary',first?'Create My Resumes':'Save Details');submit.type='submit';submit.id='ypr-save-details';a.appendChild(submit);
- if(!first)a.appendChild(button('Cancel',function(){ui.editDetails=false;ui.draft=null;redraw();},'ypr-soft'));
+ var a=actions(form),submit=el('button','ypr-btn '+(first?'ypr-primary':'ypr-soft'),first?'Create My Resumes':'Save Details');a.classList.add('ypr-wide');submit.type='submit';submit.id='ypr-save-details';a.appendChild(submit);
+ if(!first){
+  var cancel=button('Cancel',function(){ui.editDetails=false;ui.draft=null;redraw();},'ypr-soft','ypr-cancel-details');
+  function syncCancel(){
+   var changed=defs.some(function(f){return clean(form.querySelector('#ypr-'+f[0]).value)!==clean((saved().details||{})[f[0]]);});
+   cancel.hidden=!changed;
+  }
+  form.addEventListener('input',syncCancel);syncCancel();a.appendChild(cancel);
+ }
  form.addEventListener('submit',function(e){
   e.preventDefault();
   var p={};defs.forEach(function(f){p[f[0]]=clean(form.querySelector('#ypr-'+f[0]).value);});
@@ -389,61 +398,262 @@ function detailsForm(parent,first){
  });
 }
 
+var ICONS={
+ location:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ mobile:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2.1Z"/>',
+ email:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ project:'<path d="M12 3 3 8v9l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v9"/>',
+ ticket:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16c.5-2 4.5-2 5 0M14 10h4M14 14h4"/>',
+ cert:'<circle cx="12" cy="9" r="6"/><path d="m9 9 2 2 4-4M8.5 14 7 22l5-3 5 3-1.5-8"/>',
+ education:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v6c4 3 8 3 12 0v-6M22 9v7"/>'
+};
+function icon(name){
+ var s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');
+ s.setAttribute('stroke-width','2');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+ s.setAttribute('aria-hidden','true');s.innerHTML=ICONS[name]||'';return s;
+}
+function headerLink(text,fn,id){return button(text,fn,'ypr-link ypr-head-link',id);}
+function addHeader(c,node){c.querySelector('.ypr-head').appendChild(node);return node;}
+function playerPhoto(){
+ var g=typeof G!=='undefined'&&G?G:{},u=user(),meta=u&&u.user_metadata||{};
+ var profile=g.profile&&typeof g.profile==='object'?g.profile:{};
+ var candidates=[g.avatar,g.avatarUrl,g.profilePhoto,g.profilePicture,g.photo,profile.avatar,profile.photo,profile.picture,meta.avatar_url,meta.picture];
+ for(var i=0;i<candidates.length;i++){
+  var v=candidates[i];
+  if(typeof v!=='string')continue;
+  v=v.trim();
+  if(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(v)||/^https:\/\//i.test(v)||/^(assets|images)\/[A-Za-z0-9_./-]+\.(webp|png|jpe?g|svg)$/i.test(v))return v;
+ }
+ return '';
+}
+function portrait(name){
+ var initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(function(x){return Array.from(x)[0];}).join('').toUpperCase();
+ var p=el('div','ypr-avatar');
+ function fallback(){p.replaceChildren(el('span','',initials||'YP'));p.setAttribute('aria-hidden','true');}
+ fallback();
+ var src=playerPhoto();
+ if(src){
+  var img=el('img');img.alt='Profile Picture Of '+name;img.src=src;
+  img.addEventListener('error',fallback);p.removeAttribute('aria-hidden');p.replaceChildren(img);
+ }
+ return p;
+}
+function exportButtons(parent,top){
+ var a=actions(parent);a.classList.add('ypr-export');
+ var down=button('Download PDF',function(){exportPDF(snapshot(),false);},'ypr-primary',top?'ypr-top-download':'ypr-download');
+ var send=button('Send Resume',function(){exportPDF(snapshot(),true);},'ypr-soft',top?'ypr-top-send':'ypr-send');
+ down.prepend(icon('download'));send.prepend(icon('send'));a.append(down,send);return a;
+}
+function sectionTarget(k){
+ var map={about:['yp-resume-about'],work:['yp-resume-work'],projects:['yp-resume-projects','yp-resume-work'],expertise:['yp-resume-skills','yp-resume-credentials','yp-resume-education'],resumes:['yp-resume-options','yp-resume-details']};
+ return (map[k]||[]).filter(function(id){return document.getElementById(id);})[0]||'';
+}
+function markSection(k){
+ ui.section=k;
+ document.querySelectorAll('[data-ypr-section]').forEach(function(b){
+  var on=b.getAttribute('data-ypr-section')===k;b.classList.toggle('ypr-active',on);
+  if(on)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
+ });
+}
+function jump(k){
+ var id=sectionTarget(k);if(!id)return;
+ markSection(k);ui.jumpUntil=Date.now()+900;scrollToCard(id);
+}
+function watchSections(){
+ var f=document.getElementById('yp-feed');
+ if(!f||f.dataset.yprWatch)return;
+ f.dataset.yprWatch='1';
+ f.addEventListener('scroll',function(){
+  if(f.dataset.section!=='resume'||Date.now()<(ui.jumpUntil||0))return;
+  var current='about',top=f.getBoundingClientRect().top;
+  ['about','work','projects','expertise','resumes'].forEach(function(k){
+   var id=sectionTarget(k),e=id&&document.getElementById(id);
+   if(e&&e.getBoundingClientRect().top-top<=40)current=k;
+  });
+  if(f.scrollTop+f.clientHeight>=f.scrollHeight-4&&f.scrollTop>0&&document.getElementById('yp-resume-options'))current='resumes';
+  if(current!==ui.section)markSection(current);
+ },{passive:true});
+}
+function aboutCard(d,out){
+ var c=card('about','About Me'),b=box(c);
+ addHeader(c,el('span','ypr-meta','Editable Summary'));
+ var timer=null,status=el('span','ypr-meta','Auto-Saved');
+ var ta=field(b,'summary','Career Summary',summary(d),'textarea','off',1500,function(v){
+  var ok=persist(function(n){n.summary=v;});
+  status.textContent=ok?'Auto-Saved':'Save Failed';
+  clearTimeout(timer);timer=setTimeout(refreshPreview,180);
+ });
+ function sizeSummary(){
+  if(!ta.isConnected)return;
+  ta.style.height='auto';
+  ta.style.height=(ta.scrollHeight+2)+'px';
+ }
+ ta.addEventListener('input',sizeSummary);
+ requestAnimationFrame(sizeSummary);
+ var suggestions=summaries(d),row=el('div','ypr-summary-actions');
+ if(suggestions.length>1){
+  row.appendChild(button('Use Another Suggested Summary',function(){
+   var current=summary(career()),idx=suggestions.indexOf(current);
+   var value=suggestions[(idx+1)%suggestions.length];
+   if(persist(function(n){n.summary=value;}))redraw();
+  },'ypr-link','ypr-next-summary'));
+ }
+ row.appendChild(status);b.appendChild(row);
+ out.push(finish(c,'about'));
+}
+function openProject(j,p,action){
+ if(window.ypWorkExp&&window.ypWorkExp.openProject)window.ypWorkExp.openProject(j.id,p?p.id:'',action||'add');
+ else openCareer('career-work');
+}
+function projectGallery(j){
+ var list=arr(j.projects),wrap=el('div','ypr-projects');
+ if(list.length){
+  var head=el('div','ypr-subhead');head.appendChild(el('h4','ypr-label','Projects'));
+  var add=headerLink('Add Project',function(){openProject(j,null,'add');});
+  add.setAttribute('data-ypr-add-project',j.id);add.setAttribute('aria-label','Add Project for '+j.title+' at '+j.company);
+  head.appendChild(add);wrap.appendChild(head);
+  var gallery=el('div','ypr-gallery');
+  list.forEach(function(p){
+   var item=el('div','ypr-project');item.setAttribute('data-ypr-project',p.id);
+   var pic=window.ypWorkExp&&window.ypWorkExp.projectPicture?window.ypWorkExp.projectPicture(p,'ypr-project-pic'):null;
+   if(pic)item.appendChild(pic);
+   else{var none=el('div','ypr-no-pic');none.append(icon('project'),el('span','','No Picture Added'));item.appendChild(none);}
+   var body=el('div','ypr-project-body');
+   body.appendChild(el('h5','',p.name));
+   if(p.position)body.appendChild(el('p','ypr-project-role',p.position));
+   body.appendChild(el('p','',j.company));
+   var dates=window.ypWorkExp&&window.ypWorkExp.projectDates?window.ypWorkExp.projectDates(p):jobDates(p);
+   if(dates)body.appendChild(el('p','',dates));
+   var acts=el('div','ypr-project-actions');
+   var ed=headerLink('Edit',function(){openProject(j,p,'edit');});ed.setAttribute('data-ypr-project-edit',p.id);ed.setAttribute('aria-label','Edit '+p.name);
+   var rm=headerLink('Remove',function(){openProject(j,p,'remove');});rm.setAttribute('data-ypr-project-remove',p.id);rm.setAttribute('aria-label','Remove '+p.name);
+   acts.append(ed,rm);body.appendChild(acts);item.appendChild(body);gallery.appendChild(item);
+  });
+  wrap.appendChild(gallery);
+  wrap.appendChild(el('p','ypr-meta ypr-project-note','Project pictures are optional.'));
+ }else{
+  var add=headerLink('Add Project',function(){openProject(j,null,'add');});
+  add.classList.add('ypr-add-project');add.setAttribute('data-ypr-add-project',j.id);
+  add.setAttribute('aria-label','Add Project for '+j.title+' at '+j.company);wrap.appendChild(add);
+ }
+ return wrap;
+}
+function credential(parent,kind,title,lines,ico,company){
+ var row=el('div','ypr-credential'),i=el('div','ypr-icon'),body=el('div','ypr-credential-body');
+ i.appendChild(icon(ico));
+ if(kind)body.appendChild(el('div','ypr-kind',kind));
+ body.appendChild(el('h3','ypr-title',title));
+ if(company)body.appendChild(el('div','ypr-company',company));
+ lines.filter(Boolean).forEach(function(t){body.appendChild(el('div','ypr-meta',t));});
+ row.append(i,body);parent.appendChild(row);
+}
+function skillLevel(name){
+ var levels={cognitive:'Cognitive',associative:'Associative',autonomous:'Autonomous'};
+ var found=arr(G.keySkills).filter(function(s){return clean(s&&typeof s==='object'?s.name:s).toLowerCase()===name.toLowerCase();})[0];
+ return found&&typeof found==='object'&&levels[found.level]?levels[found.level]:'Level Not Set';
+}
 function presentation(d,out){
  var r=saved(),p=r.details||{},c=card('profile','Your Career'),b=box(c);
+ c.classList.add('ypr-profile-card');c.querySelector('.ypr-head').remove();
  b.classList.add('ypr-profile');
  var name=p.name||clean(G.username)||'Your Career';
- var top=el('div','ypr-profile-top');
- var initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(function(x){return Array.from(x)[0];}).join('').toUpperCase();
- var avatar=el('span','ypr-avatar',initials);avatar.setAttribute('aria-hidden','true');top.appendChild(avatar);
- var who=el('div','ypr-who');who.appendChild(el('div','ypr-name',name));
+ var top=el('div','ypr-profile-top');top.appendChild(portrait(name));
+ var who=el('div','ypr-who');who.appendChild(el('div','ypr-eyebrow','My Resume'));
+ var longest=Math.max.apply(null,name.split(/[\s-]+/).map(function(w){return w.length;}));
+ who.appendChild(el('h1','ypr-name'+(longest>11?' ypr-name-long':longest>9?' ypr-name-medium':''),name));
  if(d.occupation)who.appendChild(el('div','ypr-occupation',d.occupation));
  if(d.featured)who.appendChild(el('div','ypr-meta',d.featured.company+(d.featured.current?'':' | Most Recent Role')));
  top.appendChild(who);b.appendChild(top);
+ var contact=el('div','ypr-contact');
  if(p.name){
-  var contact=el('div','ypr-contact');
-  [p.suburb,p.mobile,p.email].filter(Boolean).forEach(function(v){contact.appendChild(el('span','',v));});
-  if(contact.childNodes.length)b.appendChild(contact);
+  [['suburb','location'],['mobile','mobile'],['email','email']].forEach(function(f){
+   if(!p[f[0]])return;
+   var item=el('div','ypr-contact-item ypr-contact-'+f[0]+(f[0]==='email'&&str(p[f[0]]).length>22?' ypr-contact-long':''));item.append(icon(f[1]),el('span','',p[f[0]]));contact.appendChild(item);
+  });
  }
- var stats=el('div','ypr-stats'),years=experience(d).years;
+ contact.appendChild(button(p.name?'Edit Details':'Add Details',function(){
+  scrollToCard('yp-resume-details');
+  var input=document.getElementById('ypr-name');if(input)input.focus({preventScroll:true});
+ },'ypr-link ypr-contact-edit',p.name?'ypr-edit-details':'ypr-start-details'));
+ b.appendChild(contact);
+ var stats=el('div','ypr-stats');
  [[String(d.jobs.length),d.jobs.length===1?'Job':'Jobs'],[String(d.skills.length),d.skills.length===1?'Skill':'Skills'],[String(d.tickets.length+d.certs.length),'Tickets And Certificates']].forEach(function(s){
   var x=el('div','ypr-stat');x.append(el('b','',s[0]),el('span','',s[1]));stats.appendChild(x);
  });
- b.appendChild(stats);
- var a=actions(c);
- a.appendChild(button('Edit Career Info',function(){openCareer();},'ypr-soft','ypr-edit-career'));
- if(p.name)a.appendChild(button('Edit Your Details',function(){ui.editDetails=true;ui.draft=null;redraw();scrollToCard('yp-resume-details');},'ypr-soft','ypr-edit-details'));
- else a.appendChild(button('Create My Resume',function(){scrollToCard('yp-resume-details');},'ypr-primary','ypr-start-details'));
- out.push(finish(c,'profile'));
+ b.appendChild(stats);out.push(finish(c,'profile'));
 
+ var quick=el('div','ypr-card ypr-quick');quick.id='yp-resume-quick';
+ if(p.name)exportButtons(quick,true);
+ else{var qa=actions(quick);qa.classList.add('ypr-export');qa.appendChild(button('Create My Resume',function(){scrollToCard('yp-resume-details');},'ypr-primary','ypr-create-resume'));}
+ out.push(quick);
+
+ var nav=el('nav','ypr-card ypr-sections');nav.setAttribute('aria-label','Resume Sections');
+ [['about','About'],['work','Work'],['projects','Projects'],['expertise','Expertise'],['resumes','Resumes']].forEach(function(s){
+  var btn=button(s[1],function(){jump(s[0]);},'ypr-section-link');btn.setAttribute('data-ypr-section',s[0]);
+  if((ui.section||'about')===s[0]){btn.classList.add('ypr-active');btn.setAttribute('aria-current','location');}
+  nav.appendChild(btn);
+ });
+ out.push(nav);
+ requestAnimationFrame(watchSections);
+ aboutCard(d,out);
+
+ c=card('work','Work History');
+ addHeader(c,headerLink('Edit Career Info',function(){openCareer('career-work');},'ypr-edit-career'));
  if(d.jobs.length){
-  c=card('work','Work History');var list=el('div','ypr-list ypr-timeline');c.appendChild(list);
+  var list=el('div','ypr-list ypr-timeline');c.appendChild(list);
+  var firstProject=d.jobs.filter(function(j){return arr(j.projects).length;})[0]||d.jobs[0];
   d.jobs.forEach(function(j){
-   var item=el('div','ypr-job'+(j.current?' ypr-current':'')),jb=box(item);
+   var item=el('div','ypr-job'+(j.current?' ypr-current':'')),jb=el('div','ypr-job-body');item.appendChild(jb);
+   var dates=jobDates(j);if(dates)jb.appendChild(el('div','ypr-date',dates));
    jb.appendChild(el('h3','ypr-title',j.title));
    jb.appendChild(el('div','ypr-company',j.company));
-   jb.appendChild(el('div','ypr-meta',join([jobDates(j),j.location])));
+   if(j.location)jb.appendChild(el('div','ypr-meta',j.location));
    bullets(jb,'Main Responsibilities',j.resp);bullets(jb,'Achievements',j.ach);
-   if(arr(j.projects).length&&window.ypWorkExp&&window.ypWorkExp.projectList)jb.appendChild(window.ypWorkExp.projectList(j));
-   list.appendChild(item);
+   var projects=projectGallery(j);
+   if(j===firstProject)projects.id='yp-resume-projects';
+   jb.appendChild(projects);list.appendChild(item);
   });
-  out.push(finish(c,'work'));
+ }else{
+  c.appendChild(para('Add your work history to show your jobs and projects here.'));
+  c.appendChild(button('Add Work Experience',function(){openCareer('career-work');if(window.ypWorkExp&&window.ypWorkExp.openAdd)window.ypWorkExp.openAdd();},'ypr-soft','ypr-add-work'));
  }
+ out.push(finish(c,'work'));
+
+ c=card('skills','Expertise');b=box(c);
+ addHeader(c,headerLink('Edit',function(){openCareer('career-expertise');},'ypr-edit-skills'));
  if(d.skills.length){
-  c=card('skills','Skills');b=box(c);var chips=el('div','ypr-chips');
-  d.skills.forEach(function(s){chips.appendChild(el('span','ypr-chip',s));});b.appendChild(chips);
-  out.push(finish(c,'skills'));
- }
- if(d.education.length){
-  c=card('education','Education');var elist=el('div','ypr-list');c.appendChild(elist);
-  d.education.forEach(function(e){var eb=box(elist);eb.appendChild(el('h3','ypr-title',e.qual));if(e.place)eb.appendChild(el('div','ypr-company',e.place));eb.appendChild(el('div','ypr-meta',eduMeta(e)));});
-  out.push(finish(c,'education'));
- }
+  var chips=el('div','ypr-chips');
+  d.skills.forEach(function(s){var chip=el('div','ypr-chip');chip.append(el('b','',s),el('span','',skillLevel(s)));chips.appendChild(chip);});
+  b.appendChild(chips);
+ }else b.appendChild(para('Add your skills on the Career feed to show them here.'));
+ out.push(finish(c,'skills'));
+
  if(d.tickets.length||d.certs.length){
-  c=card('credentials','Tickets And Certificates');var cl=el('div','ypr-list');c.appendChild(cl);
-  d.tickets.concat(d.certs).forEach(function(t){var tb=box(cl);tb.appendChild(el('h3','ypr-title',t.name));if(t.meta)tb.appendChild(el('div','ypr-meta',t.meta));});
+  c=card('credentials','Tickets, Licences And Certificates');b=box(c);
+  addHeader(c,headerLink('Edit',function(){openCareer(d.tickets.length?'career-held':'career-certs');},'ypr-edit-credentials'));
+  d.tickets.forEach(function(t){credential(b,'Tickets And Licences',t.name,[t.meta],'ticket');});
+  d.certs.forEach(function(t,i){
+   var parts=t.meta.split(' | ');
+   var provider=t.provider||'',dates=t.dates!=null?t.dates:t.meta;
+   credential(b,'Certificates',t.name,t.dates!=null?[provider,dates]:[t.meta],'cert');
+   if(i===0&&d.tickets.length){
+    var edit=headerLink('Edit',function(){openCareer('career-certs');},'ypr-edit-certs');
+    edit.classList.add('ypr-row-edit');edit.setAttribute('aria-label','Edit Certificates');
+    b.lastChild.appendChild(edit);
+   }
+  });
   out.push(finish(c,'credentials'));
  }
+ if(d.education.length){
+  c=card('education','Education');b=box(c);
+  addHeader(c,headerLink('Edit',function(){openCareer('career-education');},'ypr-edit-education'));
+  d.education.forEach(function(e){credential(b,'',e.qual,[eduMeta(e)],'education',e.place);});
+  out.push(finish(c,'education'));
+ }
+
 }
 
 function pagesInto(parent,doc,all){
@@ -473,8 +683,10 @@ function builder(d,out){
   var thumb=el('div','ypr-thumb');thumb.setAttribute('data-ypr-thumb',o.id);pagesInto(thumb,snapshot(o.id),false);b.appendChild(thumb);
   b.appendChild(el('span','ypr-option-name',o.name));
   b.appendChild(el('span','ypr-option-desc',o.desc));
-  if(o.id===sug)b.appendChild(el('span','ypr-suggested','Suggested'));
-  if(o.id===id)b.appendChild(el('span','ypr-chosen','Selected'));
+  var badges=el('span','ypr-badges');
+  if(o.id===id)badges.appendChild(el('span','ypr-chosen','Selected'));
+  if(o.id===sug)badges.appendChild(el('span','ypr-suggested','Suggested'));
+  if(badges.childNodes.length)b.appendChild(badges);
   b.addEventListener('click',function(){setChoice(o.id);});
   grid.appendChild(b);
  });
@@ -484,29 +696,8 @@ function builder(d,out){
  var b=box(c);
  b.appendChild(el('h3','ypr-title',option(id).name));
  var timer=null;
- var ta=field(b,'summary','Career Summary',summary(d),'textarea','off',1500,function(v){
-  persist(function(n){n.summary=v;});
-  clearTimeout(timer);timer=setTimeout(refreshPreview,180);
- });
- function sizeSummary(){
-  if(!ta.isConnected)return;
-  ta.style.height='auto';
-  ta.style.height=(ta.scrollHeight+2)+'px';
- }
- ta.addEventListener('input',sizeSummary);
- requestAnimationFrame(sizeSummary);
- var suggestions=summaries(d);
- if(suggestions.length>1){
-  var next=button('Use Another Suggested Summary',function(){
-   var current=summary(career()),idx=suggestions.indexOf(current);
-   var value=suggestions[(idx+1)%suggestions.length];
-   if(persist(function(n){n.summary=value;}))redraw();
-  },'ypr-link','ypr-next-summary');
-  b.appendChild(next);
- }
- var extras=el('details','ypr-extras');extras.open=!!ui.editExtras;
- extras.appendChild(el('summary','','Sections And Referees'));
- extras.addEventListener('toggle',function(){ui.editExtras=extras.open;});
+ var extras=el('div','ypr-extras');
+ extras.appendChild(el('h3','ypr-title','Sections And Referees'));
  var checks=el('div','ypr-checks');
  ['summary','skills','work','education','credentials','referees'].forEach(function(k){
   var lab=el('label','ypr-check'),input=el('input');input.type='checkbox';input.id='ypr-show-'+k;
@@ -520,15 +711,14 @@ function builder(d,out){
  });
  b.appendChild(extras);
 
- var a=actions(c);
- a.appendChild(button('Download PDF',function(){exportPDF(snapshot(),false);},'ypr-primary','ypr-download'));
- a.appendChild(button('Send Resume',function(){exportPDF(snapshot(),true);},'ypr-soft','ypr-send'));
  var preview=el('div','ypr-preview'+(ui.large?' ypr-large':''));preview.id='ypr-preview-pages';
- var zoom=button(ui.large?'Fit To Screen':'Enlarge Preview',function(){
+ var zoom=headerLink(ui.large?'Fit To Screen':'Enlarge Preview',function(){
   ui.large=!ui.large;preview.classList.toggle('ypr-large',ui.large);zoom.textContent=ui.large?'Fit To Screen':'Enlarge Preview';
- },'ypr-link','ypr-zoom');
- c.appendChild(zoom);
- pagesInto(preview,snapshot(),true);c.appendChild(preview);
+ },'ypr-zoom');
+ addHeader(c,zoom);
+ pagesInto(preview,snapshot(),true);b.appendChild(preview);
+ exportButtons(b,false);
+ b.appendChild(extras);
  out.push(finish(c,'preview'));
  if(user())out.push(shareCard());
 }
@@ -606,7 +796,7 @@ function shareCard(){
 
  var form=el('form','ypr-form');form.noValidate=true;b.appendChild(form);
  var pw=field(form,'share-password','Resume Password',ui.password,'password','new-password',72,function(v){ui.password=v;});
- pw.minLength=8;
+ pw.minLength=8;pw.placeholder='Enter A Password';
  form.appendChild(para('Use at least 8 characters. Give the password to the person separately.','ypr-meta'));
  form.appendChild(para('The link shares a copy of this resume as it is now, including the contact details shown on it.','ypr-meta'));
  var err=el('p','ypr-error');err.setAttribute('role','alert');form.appendChild(err);
@@ -637,14 +827,17 @@ function shareCard(){
   c.appendChild(el('h3','ypr-subtitle','Active Shared Links'));
   var list=el('div','ypr-list');c.appendChild(list);
   ui.shares.forEach(function(s){
-   var sb=box(list);sb.setAttribute('data-ypr-share',s.id);
-   sb.appendChild(el('h3','ypr-title',option(s.design).name));
+   var sb=box(list);sb.setAttribute('data-ypr-share',s.id);sb.classList.add('ypr-shared');
+   var sharedTop=el('div','ypr-shared-top'),sharedInfo=el('div','ypr-shared-info');
+   sharedTop.appendChild(sharedInfo);sb.appendChild(sharedTop);
+   sharedInfo.appendChild(el('h3','ypr-title',option(s.design).name));
    var date=new Date(s.created_at);
-   if(!isNaN(date))sb.appendChild(el('div','ypr-meta','Shared '+date.getDate()+' '+MONTHS[date.getMonth()]+' '+date.getFullYear()));
-   if(s.locked)sb.appendChild(para('This link was locked after too many password attempts. Turn it off and create a new link.','ypr-meta'));
+   if(!isNaN(date))sharedInfo.appendChild(el('div','ypr-meta','Shared '+date.getDate()+' '+MONTHS[date.getMonth()]+' '+date.getFullYear()));
+   if(s.locked)sharedInfo.appendChild(para('This link was locked after too many password attempts. Turn it off and create a new link.','ypr-meta'));
+   else sharedInfo.appendChild(el('div','ypr-meta','Password Protected'));
    var link=shareLink(s.token);
    if(ui.qr===s.id){
-    var q=el('div','ypr-qr-wrap');q.id='ypr-active-qr';sb.appendChild(q);
+    var q=el('div','ypr-qr-wrap');q.id='ypr-active-qr';sharedTop.prepend(q);
     loadQR().then(function(){q.replaceChildren(qrSVG(link));},function(){q.textContent='The QR code could not load. You can still copy the link.';});
     var li=el('input','ypr-input ypr-share-link');li.type='text';li.readOnly=true;li.value=link;li.setAttribute('aria-label','Shared resume link');sb.appendChild(li);
    }
@@ -677,7 +870,12 @@ function render(){
  var out=[],d=career(),r=saved();
  if(!d.has){
   var c=card('empty','Resume'),b=box(c);
-  b.appendChild(el('h3','ypr-title','Add Your Career Info'));
+  var emptyTop=el('div','ypr-empty-profile');
+  emptyTop.appendChild(portrait(clean(G.username)||'Your Career'));
+  var emptyText=el('div','ypr-who');
+  emptyText.appendChild(el('div','ypr-eyebrow','My Resume'));
+  emptyText.appendChild(el('h3','ypr-title','Add Your Career Info'));
+  emptyTop.appendChild(emptyText);b.appendChild(emptyTop);
   b.appendChild(para('Add your work history, skills or education on the Career feed to create your resume.'));
   var a=actions(b);a.appendChild(button('Go To Career',function(){openCareer('career-work');},'ypr-primary','ypr-go-career'));
   out.push(finish(c,'empty'));
@@ -689,9 +887,7 @@ function render(){
   return out;
  }
  presentation(d,out);
- if(!r.details||!r.details.name||ui.editDetails){
-  var dc=card('details','Your Details');detailsForm(dc,!(r.details&&r.details.name));out.push(finish(dc,'details'));
- }
+ var dc=card('details','Contact Details');detailsForm(dc,!(r.details&&r.details.name));out.push(finish(dc,'details'));
  if(r.details&&r.details.name)builder(d,out);
  else if(user()){
   // Keep active shares accessible while the owner edits their details.
@@ -701,7 +897,7 @@ function render(){
 }
 function key(){
  var u=user();
- return JSON.stringify([career(),saved(),u?u.id:'',u?'':accountEmail()]);
+ return JSON.stringify([career(),saved(),u?u.id:'',u?'':accountEmail(),playerPhoto()]);
 }
 function capture(){
  var f=document.getElementById('yp-feed'),a=document.activeElement;
@@ -821,7 +1017,7 @@ function addCSS(){
  '.ypr-status{margin-top:12px}',
  '.ypr-qr-wrap{display:flex;justify-content:center;margin:16px 0 12px}.ypr-qr{display:block;width:220px;max-width:100%;height:auto;background:#fff;border-radius:8px}',
  '.ypr-share-link{font-size:13px}'
- ].join('\n');
+ ].join('\n')+"\n/* Resume theme colours. Change these values to swap the theme. */\n:root{\n --yp-orange:#b8410a;\n --yp-orange-soft:#fff1e8;\n --yp-blue:#1e40af;\n --yp-blue-soft:#eaf0fc;\n --yp-navy:#102544;\n --yp-navy-soft:#1d365c;\n --yp-on-navy-muted:#d6e0f0;\n --yp-white:#ffffff;\n --yp-background:#e9eef7;\n --yp-surface-soft:#f4f6fb;\n --yp-text:#3d4a63;\n --yp-muted:#3d4a63;\n --yp-border:#d6deeb;\n --yp-on-button:#ffffff;\n --yp-shadow:rgba(16,37,68,.08);\n --yp-transparent:transparent;\n --yp-warning:#b42318;\n}\n#yp-feed[data-section=\"resume\"]{background:var(--yp-background);padding-left:12px;padding-right:12px}\n#yp-feed .ypr-card{display:block;width:100%;max-width:440px;margin:0 auto 12px;padding:18px 16px;border:0;border-radius:18px;background:var(--yp-white);box-shadow:0 2px 8px var(--yp-shadow);color:var(--yp-text);font-family:Inter,system-ui,sans-serif;text-align:left;overflow-wrap:anywhere}\n#yp-feed .ypr-card *{box-sizing:border-box}\n#yp-feed .ypr-card .ypr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px}\n#yp-feed .ypr-card .ypr-heading{margin:0;padding:0;font:750 20px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--yp-blue)}\n#yp-feed .ypr-card .ypr-box{margin:0;padding:0;border:0;border-radius:0;background:var(--yp-transparent);box-shadow:none;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-text{margin:0 0 12px;font:400 13.5px/1.55 Inter,system-ui,sans-serif;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-title{margin:0 0 3px;font:700 16px/1.3 Inter,system-ui,sans-serif;color:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-company{margin:3px 0 2px;font:600 13px/1.4 Inter,system-ui,sans-serif;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-meta{margin:0;font:400 12px/1.45 Inter,system-ui,sans-serif;color:var(--yp-muted)}\n#yp-feed .ypr-card .ypr-label{margin:12px 0 5px;font:700 12px/1.3 Inter,system-ui,sans-serif;color:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-bullets{margin:0;padding:0 0 0 17px;list-style:disc;font:400 13px/1.5 Inter,system-ui,sans-serif;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-bullets li{margin:0;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-bullets li+li{margin-top:2px}\n\n#yp-feed .ypr-card.ypr-profile-card{padding:16px;border-radius:22px;background:var(--yp-navy);color:var(--yp-white)}\n#yp-feed .ypr-card .ypr-profile{padding:0;border:0;color:var(--yp-white)}\n#yp-feed .ypr-card .ypr-profile-top{display:grid;grid-template-columns:minmax(0,190fr) minmax(0,168fr);gap:16px;align-items:center}\n#yp-feed .ypr-card .ypr-avatar{display:flex;align-items:center;justify-content:center;width:100%;height:224px;border-radius:16px 16px 48px 16px;overflow:hidden;background:var(--yp-navy-soft);color:var(--yp-white);font:800 52px/1 Inter,system-ui,sans-serif;letter-spacing:-.03em}\n#yp-feed .ypr-card .ypr-avatar img{display:block;width:100%;height:100%;object-fit:cover}\n#yp-feed .ypr-card .ypr-eyebrow{display:block;margin:0 0 12px;font:700 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--yp-on-navy-muted)}\n#yp-feed .ypr-card .ypr-name{margin:0 0 12px;padding:0;font:800 32px/1.04 Inter,system-ui,sans-serif;letter-spacing:-.035em;color:var(--yp-white);overflow-wrap:break-word}\n#yp-feed .ypr-card .ypr-occupation{margin:0 0 6px;font:650 16px/1.3 Inter,system-ui,sans-serif;color:var(--yp-white)}\n#yp-feed .ypr-card .ypr-profile .ypr-meta{font-size:13px;color:var(--yp-on-navy-muted)}\n#yp-feed .ypr-card .ypr-contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;align-items:center;margin-top:13px;padding-top:13px;border-top:1px solid var(--yp-navy-soft);font:400 12.5px/1.4 Inter,system-ui,sans-serif;color:var(--yp-white)}\n#yp-feed .ypr-card .ypr-contact-item{display:flex;align-items:center;gap:7px;min-width:0}\n#yp-feed .ypr-card .ypr-contact-item svg{width:15px;height:15px;flex:none;color:var(--yp-on-navy-muted)}\n#yp-feed .ypr-card .ypr-contact-edit{grid-column:2;justify-content:flex-end;min-height:24px;margin:0;padding:0;font:650 12.5px/1.4 Inter,system-ui,sans-serif;background:var(--yp-transparent);color:var(--yp-white);text-decoration:underline;text-underline-offset:3px}\n#yp-feed .ypr-card .ypr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px;padding-top:13px;border-top:1px solid var(--yp-navy-soft);text-align:center}\n#yp-feed .ypr-card .ypr-stat b{display:block;margin:0;font:700 18px/1.1 Inter,system-ui,sans-serif;color:var(--yp-white)}\n#yp-feed .ypr-card .ypr-stat span{display:block;margin-top:3px;font:400 11px/1.3 Inter,system-ui,sans-serif;color:var(--yp-on-navy-muted)}\n\n#yp-feed .ypr-card .ypr-btn{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0;padding:10px 12px;border:0;border-radius:12px;box-shadow:none;font:700 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer;text-align:center}\n#yp-feed .ypr-card .ypr-primary{background:var(--yp-orange);color:var(--yp-on-button)}\n#yp-feed .ypr-card .ypr-soft{background:var(--yp-blue-soft);color:var(--yp-blue)}\n#yp-feed .ypr-card .ypr-btn svg{width:16px;height:16px;flex:none}\n#yp-feed .ypr-card .ypr-link{flex:0 0 auto;min-height:28px;margin:0;padding:4px 0;border:0;border-radius:4px;background:var(--yp-transparent);color:var(--yp-blue);font:650 12px/1.3 Inter,system-ui,sans-serif;text-align:left;justify-content:flex-start;white-space:normal}\n#yp-feed .ypr-card .ypr-contact-edit.ypr-link{color:var(--yp-white);justify-content:flex-end;font-size:12.5px}\n#yp-feed .ypr-card .ypr-head-links{display:flex;flex-direction:column;align-items:flex-end;gap:0;flex:none}\n#yp-feed .ypr-card .ypr-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}\n#yp-feed .ypr-card .ypr-actions>.ypr-btn{flex:1 1 0}\n#yp-feed .ypr-card.ypr-quick{padding:0;background:var(--yp-transparent);box-shadow:none;border-radius:0}\n#yp-feed .ypr-card .ypr-export{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}\n#yp-feed .ypr-quick .ypr-export{margin:0}\n#yp-feed .ypr-quick #ypr-create-resume{grid-column:1/-1}\n\n#yp-feed nav.ypr-card.ypr-sections{position:static;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px;border-radius:14px;height:auto;min-height:0;inset:auto;z-index:auto;transform:none;backdrop-filter:none;-webkit-backdrop-filter:none}\n#yp-feed .ypr-card .ypr-section-link{min-height:38px;padding:11px 2px;border-radius:10px;background:var(--yp-transparent);color:var(--yp-muted);font:650 12px/1.3 Inter,system-ui,sans-serif}\n#yp-feed .ypr-card .ypr-section-link.ypr-active{background:var(--yp-navy);color:var(--yp-white)}\n\n#yp-feed .ypr-card .ypr-field{min-width:0;margin:14px 0 0}\n#yp-feed .ypr-card .ypr-field label{display:block;margin:0 0 6px;font:650 12px/1.3 Inter,system-ui,sans-serif;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-input{display:block;width:100%;min-height:42px;margin:0;padding:10px 11px;border:1px solid var(--yp-border);border-radius:10px;background:var(--yp-surface-soft);color:var(--yp-text);font:400 14px/1.45 Inter,system-ui,sans-serif;box-shadow:none}\n#yp-feed .ypr-card textarea.ypr-input{resize:vertical;min-height:84px}\n#yp-feed .ypr-card .ypr-input:focus{outline:2px solid var(--yp-blue);outline-offset:0;border-color:var(--yp-blue)}\n#yp-feed .ypr-card .ypr-input::placeholder{color:var(--yp-muted);opacity:.8}\n#yp-feed #yp-resume-about .ypr-field,#yp-feed .ypr-details-form .ypr-field{margin-top:0}\n#yp-feed .ypr-card .ypr-summary-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}\n#yp-feed .ypr-card .ypr-details-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px}\n#yp-feed .ypr-card .ypr-wide{grid-column:1/-1}\n#yp-feed .ypr-card .ypr-details-form>.ypr-text,#yp-feed .ypr-card .ypr-details-form>.ypr-error{grid-column:1/-1;margin:0}\n#yp-feed .ypr-card .ypr-details-form>.ypr-actions{margin-top:1px}\n#yp-feed .ypr-card .ypr-error{color:var(--yp-warning)}\n\n#yp-feed .ypr-card .ypr-timeline{display:block;margin:0 0 0 5px;padding:0 0 0 18px;border-left:2px solid var(--yp-border)}\n#yp-feed .ypr-card .ypr-job{position:relative;padding:0 0 22px;margin:0}\n#yp-feed .ypr-card .ypr-job:last-child{padding-bottom:0}\n#yp-feed .ypr-card .ypr-job::before{content:\"\";position:absolute;left:-25px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--yp-white);border:3px solid var(--yp-blue);z-index:1}\n#yp-feed .ypr-card .ypr-job::after{display:none}\n#yp-feed .ypr-card .ypr-current::before{background:var(--yp-orange);border-color:var(--yp-orange)}\n#yp-feed .ypr-card .ypr-date{display:inline-block;margin:0 0 8px;padding:4px 8px;border-radius:6px;background:var(--yp-blue-soft);color:var(--yp-blue);font:650 11px/1.3 Inter,system-ui,sans-serif}\n#yp-feed .ypr-card .ypr-projects{margin-top:14px;padding-top:2px}\n#yp-feed .ypr-card .ypr-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 8px}\n#yp-feed .ypr-card .ypr-subhead .ypr-label{margin:0;font-size:13px}\n#yp-feed .ypr-card .ypr-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#yp-feed .ypr-card .ypr-project{display:flex;flex-direction:column;min-width:0;border:1px solid var(--yp-border);border-radius:12px;overflow:hidden;background:var(--yp-white)}\n#yp-feed .ypr-card .ypr-project-pic{display:block;width:100%;height:112px;margin:0;object-fit:cover;background:var(--yp-surface-soft)}\n#yp-feed .ypr-card .ypr-no-pic{height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--yp-navy-soft);color:var(--yp-white);font:400 11px/1.3 Inter,system-ui,sans-serif}\n#yp-feed .ypr-card .ypr-no-pic svg{width:30px;height:30px}\n#yp-feed .ypr-card .ypr-project-body{display:flex;flex:1;flex-direction:column;padding:10px}\n#yp-feed .ypr-card .ypr-project h5{margin:0 0 7px;font:700 13px/1.3 Inter,system-ui,sans-serif;color:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-project p{margin:0;font:400 11.5px/1.45 Inter,system-ui,sans-serif;color:var(--yp-muted)}\n#yp-feed .ypr-card .ypr-project .ypr-project-role{color:var(--yp-text);font-weight:600}\n#yp-feed .ypr-card .ypr-project-actions{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}\n#yp-feed .ypr-card .ypr-project-actions .ypr-btn{padding:5px 0 0;min-height:28px}\n#yp-feed .ypr-card .ypr-project-note{margin-top:8px}\n#yp-feed .ypr-card .ypr-add-project{display:inline-flex;margin-top:0}\n\n#yp-feed .ypr-card .ypr-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n#yp-feed .ypr-card .ypr-chip{min-width:0;max-width:100%;padding:12px 11px;border:1px solid var(--yp-border);border-radius:12px;background:var(--yp-surface-soft);color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-chip b{display:block;margin:0 0 5px;font:700 13px/1.3 Inter,system-ui,sans-serif;color:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-chip span{display:block;font:400 11.5px/1.4 Inter,system-ui,sans-serif;color:var(--yp-muted)}\n#yp-feed .ypr-card .ypr-credential{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--yp-border)}\n#yp-feed .ypr-card .ypr-credential:first-child{padding-top:0;border-top:0}\n#yp-feed .ypr-card .ypr-credential:last-child{padding-bottom:0}\n#yp-feed .ypr-card .ypr-icon{display:flex;align-items:center;justify-content:center;width:38px;height:38px;flex:none;border-radius:11px;background:var(--yp-blue-soft);color:var(--yp-blue)}\n#yp-feed .ypr-card .ypr-icon svg{width:19px;height:19px}\n#yp-feed .ypr-card .ypr-credential-body{min-width:0}\n#yp-feed .ypr-card .ypr-credential .ypr-title{font-size:14px}\n#yp-feed .ypr-card .ypr-kind{margin:0 0 3px;font:650 11px/1.3 Inter,system-ui,sans-serif;color:var(--yp-blue)}\n\n#yp-feed #yp-resume-options .ypr-head{margin-bottom:6px}\n#yp-feed #yp-resume-options>.ypr-text{margin:0;font-size:12px;color:var(--yp-muted)}\n#yp-feed .ypr-card .ypr-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0 0}\n#yp-feed .ypr-card .ypr-option{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;margin:0;padding:8px;border:1.5px solid var(--yp-border);border-radius:13px;background:var(--yp-white);color:var(--yp-text);box-shadow:none;text-align:left}\n#yp-feed .ypr-card .ypr-option.ypr-selected{border-color:var(--yp-blue);background:var(--yp-blue-soft)}\n#yp-feed .ypr-card .ypr-thumb{display:flex;justify-content:center;width:100%;height:126px;margin:0 0 9px;padding:8px;overflow:hidden;border:0;border-radius:8px;background:var(--yp-surface-soft)}\n#yp-feed .ypr-card .ypr-thumb .ypr-page{width:auto;max-width:100%;height:110px;background:var(--yp-white);box-shadow:0 1px 5px var(--yp-shadow)}\n#yp-feed .ypr-card .ypr-option-name{margin:0 2px 4px;font:700 14px/1.3 Inter,system-ui,sans-serif;color:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-option-desc{margin:0 2px 2px;font:400 11.5px/1.4 Inter,system-ui,sans-serif;color:var(--yp-muted)}\n#yp-feed .ypr-card .ypr-badges{display:flex;gap:4px;flex-wrap:wrap;margin:7px 2px 1px}\n#yp-feed .ypr-card .ypr-suggested,#yp-feed .ypr-card .ypr-chosen{align-self:flex-start;padding:3px 6px;border-radius:5px;background:var(--yp-white);color:var(--yp-blue);font:700 10.5px/1.4 Inter,system-ui,sans-serif}\n#yp-feed .ypr-card .ypr-chosen{background:var(--yp-blue);color:var(--yp-white)}\n#yp-feed .ypr-card .ypr-preview{display:flex;flex-direction:column;align-items:center;gap:12px;margin:14px 0;padding:14px;border-radius:12px;background:var(--yp-surface-soft);overflow-x:auto}\n#yp-feed .ypr-card .ypr-preview .ypr-page{width:270px;max-width:100%;border:0;border-radius:0;background:var(--yp-white);box-shadow:0 3px 12px var(--yp-shadow);flex:none}\n#yp-feed .ypr-card .ypr-preview.ypr-large{align-items:flex-start}\n#yp-feed .ypr-card .ypr-preview.ypr-large .ypr-page{width:160%;max-width:none}\n#yp-feed .ypr-card .ypr-extras{margin-top:16px;padding-top:16px;border-top:1px solid var(--yp-border)}\n#yp-feed .ypr-card .ypr-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px;margin:10px 0 14px}\n#yp-feed .ypr-card .ypr-check{display:flex;align-items:center;gap:7px;min-height:28px;margin:0;font:500 12px/1.3 Inter,system-ui,sans-serif;color:var(--yp-text)}\n#yp-feed .ypr-card .ypr-check input{width:16px;height:16px;margin:0;accent-color:var(--yp-blue);flex:none}\n\n#yp-feed #yp-resume-share .ypr-head{margin-bottom:8px}\n#yp-feed #yp-resume-share>.ypr-box>.ypr-text{margin-bottom:14px}\n#yp-feed #yp-resume-share .ypr-form>.ypr-field{margin-top:0}\n#yp-feed #yp-resume-share .ypr-form>.ypr-meta{margin-top:7px}\n#yp-feed .ypr-card .ypr-subtitle{margin:16px 0 10px;padding-top:16px;border-top:1px solid var(--yp-border);font:700 16px/1.3 Inter,system-ui,sans-serif;color:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-status{margin-top:12px}\n#yp-feed #yp-resume-share .ypr-list{display:flex;flex-direction:column;gap:10px;margin:10px 0 0}\n#yp-feed #yp-resume-share .ypr-shared{margin:0;padding:13px;border:1px solid var(--yp-border);border-radius:13px;background:var(--yp-surface-soft)}\n#yp-feed .ypr-card .ypr-shared-top{display:flex;align-items:center;gap:13px}\n#yp-feed .ypr-card .ypr-shared-info{min-width:0;flex:1}\n#yp-feed .ypr-card .ypr-shared-info .ypr-title{margin-bottom:4px;font-size:14px}\n#yp-feed .ypr-card .ypr-shared-info .ypr-meta+.ypr-meta{margin-top:6px}\n#yp-feed .ypr-card .ypr-qr-wrap{display:block;flex:none;width:112px;margin:0}\n#yp-feed .ypr-card .ypr-qr{display:block;width:112px;height:112px;background:var(--yp-white);border-radius:6px}\n#yp-feed .ypr-card .ypr-share-link{margin:12px 0 8px;background:var(--yp-white);font-size:14px}\n#yp-feed .ypr-card .ypr-shared>.ypr-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}\n#yp-feed .ypr-card .ypr-shared>.ypr-actions .ypr-btn{min-height:38px;padding:8px;border:1px solid var(--yp-border);background:var(--yp-white);color:var(--yp-blue);font-size:12px}\n#yp-feed .ypr-card .ypr-shared [data-ypr-revoke]{grid-column:1/-1;color:var(--yp-orange)}\n\n#yp-feed .ypr-card .ypr-empty-profile{display:flex;align-items:center;gap:16px;margin:0 0 16px;padding:16px;border-radius:16px;background:var(--yp-navy)}\n#yp-feed .ypr-card .ypr-empty-profile .ypr-avatar{flex:0 0 88px;width:88px;height:104px;font-size:30px}\n#yp-feed .ypr-card .ypr-empty-profile .ypr-title{margin:0;color:var(--yp-white);font-size:20px}\n#yp-feed .ypr-card button:focus-visible{outline:3px solid var(--yp-blue);outline-offset:2px}\n@media(max-width:370px){\n #yp-feed .ypr-card .ypr-name{font-size:26px}\n #yp-feed .ypr-card .ypr-avatar{height:180px}\n #yp-feed .ypr-card .ypr-profile-top{gap:10px}\n}\n\n#yp-feed .ypr-card [hidden]{display:none!important}\n#yp-feed .ypr-card .ypr-row-edit{margin-left:auto;align-self:flex-start;min-height:20px;padding-top:0}\n#yp-feed #ypr-referees{min-height:64px;height:64px}\n#yp-feed .ypr-card .ypr-thumb .ypr-page{width:78px;height:110px;flex:none}\n\n#yp-feed .ypr-card .ypr-name.ypr-name-medium{font-size:27px}\n#yp-feed .ypr-card .ypr-name.ypr-name-long{font-size:23px;overflow-wrap:anywhere}\n#yp-feed .ypr-card .ypr-contact-long{grid-column:1/-1}\n@media(max-width:370px){\n #yp-feed .ypr-card .ypr-name.ypr-name-medium,#yp-feed .ypr-card .ypr-name.ypr-name-long{font-size:20px}\n}\n";
  document.head.appendChild(s);
 }
 window.ypResume={render:render,key:key,capture:capture,restore:restore,snapshot:snapshot,makePDF:makePDF};

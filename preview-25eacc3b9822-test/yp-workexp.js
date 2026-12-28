@@ -178,7 +178,7 @@ function listView(ctx){
     all.forEach(function(j){list.appendChild(item(ctx,j));});
     wrap.appendChild(list);
   }
-  var add=btn('yp-wx-add','Add Work Experience',function(){S.mode='form';S.editId='';S.draft=blank();S.error='';ctx.render();});
+  var add=btn('yp-wx-add','Add Work Experience',function(){S.returnToResume=false;S.mode='form';S.editId='';S.draft=blank();S.error='';ctx.render();});
   add.id='yp-wx-add';
   wrap.appendChild(add);
   return wrap;
@@ -212,7 +212,7 @@ function item(ctx,j){
       row.append(no,yes);c.appendChild(row);body.appendChild(c);
     }else{
       var acts=el('div','yp-wx-acts');
-      var ed=btn('yp-wx-b2','Edit',function(){S.mode='form';S.editId=j.id;S.draft=toDraft(j);S.error='';ctx.render();});ed.dataset.act='edit';
+      var ed=btn('yp-wx-b2','Edit',function(){S.returnToResume=false;S.mode='form';S.editId=j.id;S.draft=toDraft(j);S.error='';ctx.render();});ed.dataset.act='edit';
       var del=btn('yp-wx-b3','Delete',function(){S.confirmId=j.id;ctx.render();});del.dataset.act='delete';
       acts.append(ed,del);body.appendChild(acts);
     }
@@ -516,7 +516,7 @@ function formView(ctx){
   });
   var err=el('p','yp-wx-err',S.error);err.id='yp-wx-error';err.setAttribute('role','status');err.setAttribute('aria-live','polite');wrap.appendChild(err);
   var foot=el('div','yp-wx-foot');
-  var cancel=btn('yp-wx-cancel','Cancel',function(){S.mode='list';S.editId='';S.draft=null;S.error='';ctx.render();});cancel.id='yp-wx-cancel';
+  var cancel=btn('yp-wx-cancel','Cancel',function(){S.mode='list';S.editId='';S.draft=null;S.error='';if(backToResume())return;ctx.render();});cancel.id='yp-wx-cancel';
   var save=btn('yp-wx-save','Save',function(){save1(ctx);});save.id='yp-wx-save';
   foot.append(cancel,save);wrap.appendChild(foot);
   return wrap;
@@ -540,6 +540,7 @@ function save1(ctx){
   if(S.editId){all=all.map(function(j){return j.id===S.editId?n:j;});}else{all.push(n);}
   if(!write(all)){S.error='This Could Not Be Saved On This Device.';ctx.render();return;}
   S.mode='list';S.editId='';S.draft=null;S.error='';S.openId='';S.justId=n.id;
+  if(backToResume())return;
   ctx.changed();
 }
 function remove(ctx,id){
@@ -610,7 +611,59 @@ function consumePending(){
   setTimeout(function(){if(S.pendingAdd&&focusAddForm())S.pendingAdd=false;},0);
   setTimeout(function(){if(S.pendingAdd&&focusAddForm())S.pendingAdd=false;},60);
 }
+function openProject(jobId,pid,action){
+  var j=read().filter(function(x){return x.id===jobId;})[0];
+  if(!j)return;
+  var target='yp-wx-project-editor';
+  if(S.mode==='form'&&S.draft&&S.editId!==jobId){
+    if(typeof toast==='function')toast('Save or cancel the work experience you are editing first.');
+    target='yp-wx-feed';
+  }else{
+    if(S.mode!=='form'||!S.draft){S.mode='form';S.editId=j.id;S.draft=toDraft(j);S.error='';S.confirmId='';}
+    var d=S.draft;d.projects=d.projects||[];
+    S.returnToResume=true;
+    var wanted=pid||'';
+    if(d.projectDraft&&d.projectDraft.id!==wanted){
+      if(typeof toast==='function')toast('Save or cancel the project you are editing first.');
+    }else if(action==='remove'){
+      d.projectDraft=null;d.removeProject=pid;target='yp-wx-projects';
+    }else if(!d.projectDraft){
+      d.removeProject='';
+      if(pid){
+        var found=d.projects.filter(function(x){return x.id===pid;})[0];
+        if(found)d.projectDraft=Object.assign({},found);
+      }else{
+        d.projectDraft={id:projectId(),name:'',position:'',startM:0,startY:0,endM:0,endY:0,current:false,picture:''};
+      }
+    }
+  }
+  unfoldWork();
+  ypShowFeed('career','career-work');
+  if(typeof ypSyncNav==='function')ypSyncNav();
+  function go(){
+    if(typeof ypFeedSectionName==='function'&&ypFeedSectionName()!=='career')return;
+    if(action==='remove'&&pid){
+      var rows=document.querySelectorAll('#yp-wx-feed [data-project]');
+      for(var i=0;i<rows.length;i++)if(rows[i].dataset.project===pid){
+        var f=document.getElementById('yp-feed');
+        if(f)f.scrollTop+=rows[i].getBoundingClientRect().top-f.getBoundingClientRect().top-8;
+        return;
+      }
+    }
+    scrollProject(target);
+  }
+  go();setTimeout(go,60);
+}
+function backToResume(){
+  if(!S.returnToResume)return false;
+  S.returnToResume=false;
+  ypShowFeed('resume');
+  if(typeof ypSyncNav==='function')ypSyncNav();
+  scrollProject(document.getElementById('yp-resume-projects')?'yp-resume-projects':'yp-resume-work');
+  return true;
+}
 function openAdd(){
+  S.returnToResume=false;
   S.pendingAdd=true;
   if(S.mode!=='form'||!S.draft){S.mode='form';S.editId='';S.draft=blank();S.error='';}
   unfoldWork();
@@ -674,7 +727,7 @@ function card(){
   return ypFeedSection(c,'career-work',{sum:ypFeedSummary({mark:'work',label:'Jobs Listed',big:String(all.length),sub:sub})});
 }
 
-window.ypWorkExp={projectList:projectList,projectDates:projectDates,mount:mount,card:card,jobs:jobs,key:dataKey,KEY:KEY,css:css,featured:featured,entryBox:entryBox,openAdd:openAdd,fillOccCard:fillOccCard};
+window.ypWorkExp={openProject:openProject,projectPicture:projectPicture,projectList:projectList,projectDates:projectDates,mount:mount,card:card,jobs:jobs,key:dataKey,KEY:KEY,css:css,featured:featured,entryBox:entryBox,openAdd:openAdd,fillOccCard:fillOccCard};
 window.ypWorkExpCard=card;
 window.ypWorkExpKey=dataKey;
 window.ypFillCareerOccCard=fillOccCard;
