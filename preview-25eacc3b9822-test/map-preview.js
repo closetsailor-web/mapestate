@@ -3173,13 +3173,13 @@ function ypIncSourceList(){const inc=(typeof G!=='undefined'&&G&&G.income)||{};c
  const oth=(rows.oth||[]).map(x=>({key:'oth:'+x.id,label:x.name,wk:wk(x)}));
  return (gov.length?gov:[{key:'new:pay',label:'Government Payments',wk:0,none:'Not Received'}]).concat([{key:'cs',label:'Child Support',wk:rows.cs?wk(rows.cs):0,none:'Not Received'}],oth.length?oth:[{key:'oth:default',label:'Other Income',wk:0,none:'None Added'}]);}
 function ypIncomeSheetLive(){const sh=document.getElementById('sheet'),sb=document.getElementById('sheetBody');if(!sb||!sb.querySelector('#inc_gross'))return false;if(sh&&sh.classList.contains('open'))return true;sb.textContent='';return false;} /* a closed sheet keeps its old form: clear it so only one copy of the ids exists */
-/* dates396 simple income setup: the start flow's Step 1 asks one question (salary before tax, typed straight in, with how often it is paid), shows the estimated take-home once underneath, keeps Government Payments, Child Support and Other Income behind Add Other Income (any with an amount stay visible) and tucks the pay breakdown behind a tap. Same G.income fields and the same incSave / payment editor as before. The Money feed's Income Streams card keeps ypIncomeFeedRender. */
+/* dates396 simple income setup: the start flow's Step 1 asks one question (salary before tax, typed straight in, with how often it is paid), shows the estimated take-home once underneath, and tucks the pay breakdown behind a tap. Same G.income fields and the same incSave / payment editor as before. The Money feed's Income Streams card keeps ypIncomeFeedRender. */
 let ypIncSetup={paid:'year',yearlyExact:null,draft:null,otherOpen:false,breakOpen:false};
 const YP_INC_SETUP_PERIOD={weekly:'Your Week',fortnightly:'Your Fortnight',monthly:'Your Month'};
 function ypIncomeSetupCss(d){if(d.getElementById('yp-inc-setup-css'))return;const st=d.createElement('style');st.id='yp-inc-setup-css';
  st.textContent=[
  '.yp-inc-setup{color:#3d4a63;font-family:Inter,system-ui,sans-serif}',
- '.yp-inc-setup .yp-inc-q{margin:4px 0 12px;color:#ff8a33;font:800 18px/1.3 Inter,system-ui,sans-serif}',
+ '.yp-inc-setup .yp-inc-q{margin:4px 0 12px;text-transform:none!important;color:#ff8a33;font:800 18px/1.3 Inter,system-ui,sans-serif}',
  '.yp-inc-setup .yp-inc-sal{margin:0 0 16px;padding:16px 14px 14px;background:#fff;border-radius:18px;box-shadow:0 6px 20px rgba(11,37,69,.08)}',
  '.yp-inc-setup .yp-b-pair{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}',
  '.yp-inc-setup .yp-b-field{margin:0;min-width:0;position:relative}',
@@ -3202,10 +3202,6 @@ function ypIncomeSetupCss(d){if(d.getElementById('yp-inc-setup-css'))return;cons
  '.yp-inc-setup .yp-inc-take .seg{margin:0;background:#fff}',
  '.yp-inc-setup .yp-inc-take .seg button{min-height:38px}',
  '.yp-inc-setup .yp-inc-take-note{margin:10px 2px 0;font-size:13px;line-height:1.45;color:#3d4a63}',
- '.yp-inc-setup .yp-inc-other{margin:0 0 18px}',
- '.yp-inc-setup .yp-inc-other .yp-own-list{margin:0 0 12px}',
- '.yp-inc-setup .yp-inc-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;box-sizing:border-box;border:1.5px solid #0a3a8c;border-radius:16px;background:#fff;color:#0a3a8c;font:700 16px Inter,system-ui,sans-serif;cursor:pointer}',
- '.yp-inc-setup .yp-inc-addmore{display:block;width:max-content;margin:12px auto 0}',
  '.yp-inc-setup .yp-inc-break{margin:0 0 8px}',
  '.yp-inc-setup .yp-inc-break-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;box-sizing:border-box;padding:0 16px;border:1px solid #dfe5ef;border-radius:16px;background:#f4f7fb;color:#3d4a63;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}',
  '.yp-inc-setup .yp-inc-break-btn svg{transition:transform .2s}',
@@ -3213,7 +3209,6 @@ function ypIncomeSetupCss(d){if(d.getElementById('yp-inc-setup-css'))return;cons
  '.yp-inc-setup .yp-inc-break-body{margin-top:10px}',
  '.yp-inc-setup .yp-inc-break-body[hidden]{display:none}',
  '.yp-inc-setup .yp-inc-break-body h3{margin:4px 0 8px}',
- '.yp-inc-setup .yp-own-fig[role="button"]{cursor:pointer}'
  ].join('\n');
  d.head.appendChild(st);}
 function ypIncomeSetupRender(mount){
@@ -3228,10 +3223,10 @@ function ypIncomeSetupRender(mount){
  const gross=ypIncSetup.draft!=null?ypIncSetup.draft:(ypIncSetup.yearlyExact>0?String(Math.round(ypIncSetup.yearlyExact/ypIncPaidMult(paid)*100)/100):'');
  /* 1. The one question: salary before tax, typed straight in, with how often it is paid. */
  const sal=d.createElement('div');sal.className='yp-inc-sal';
- sal.innerHTML='<h3 class="yp-inc-q">How much do you earn before tax?</h3><div class="yp-b-pair"><div class="yp-b-field"><label for="inc_gross">Salary Before Tax</label><div class="yp-b-money"><span class="cur">$</span><input id="inc_gross" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+ypIncEsc(ypIncGroup(gross))+'"></div></div>'
+ sal.innerHTML='<h3 class="yp-inc-q">Your total annual income before tax</h3><div class="yp-b-pair"><div class="yp-b-field"><label for="inc_gross">Salary Before Tax</label><div class="yp-b-money"><span class="cur">$</span><input id="inc_gross" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+ypIncEsc(ypIncGroup(gross))+'"></div></div>'
   +'<div class="yp-b-field yp-b-rep-field"><label id="inc-paid-lab" for="inc-paid">Paid</label><button type="button" class="yp-bill-freq-select yp-b-input" id="inc-paid" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="inc-paid-lab" aria-controls="inc-paid-list">'+paidLab+'</button>'
   +'<div class="yp-b-rep-menu" id="inc-paid-list" role="listbox" aria-labelledby="inc-paid-lab" hidden>'+YP_INC_PAID.map(p=>'<button type="button" class="yp-b-rep-opt" role="option" data-paid="'+p[0]+'" aria-selected="'+(p[0]===paid?'true':'false')+'">'+p[1]+'</button>').join('')+'</div></div></div>'
-  +'<p class="yp-inc-help">Before tax. We take off tax and Medicare for you. If you have no salary, add your other income below.</p>'
+  +'<p class="yp-inc-help">Before tax. We take off tax and Medicare for you.</p>'
   +'<p class="yp-inc-err" id="inc_err" role="alert" hidden></p>';
  sheet.appendChild(sal);
  /* 2. Estimated take-home, once, with one small Weekly / Fortnightly / Monthly switch. */
@@ -3240,13 +3235,6 @@ function ypIncomeSetupRender(mount){
   +'<div class="seg" role="radiogroup" aria-label="Show Take-Home Per">'+YP_INC_PERIODS.map(x=>'<button type="button" role="radio" data-inc-period="'+x[0]+'" aria-checked="'+(x[0]===p?'true':'false')+'" class="'+(x[0]===p?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
   +'<p class="yp-inc-take-note" id="yp-inc-setup-take-note"></p>';};
  take.innerHTML=takeHTML();sheet.appendChild(take);
- /* 3. Other income: rows that already have an amount, then Add Other Income. */
- const srcs=d.createElement('div');srcs.className='yp-inc-other';
- const have=ypIncSourceList().filter(s=>s.wk>0);
- const srcRow=(k,v,sub,key)=>'<div class="yp-own-fig" role="button" tabindex="0" data-inc-src="'+key+'"><dt>'+k+(sub?'<small class="yp-feed-note"><br>'+sub+'</small>':'')+'</dt><dd>'+v+' <span aria-hidden="true">\u203A</span></dd></div>';
- srcs.innerHTML=(have.length?'<h3 class="yp-own-head-label">Other Income</h3><div class="yp-own-list"><article class="yp-own-card"><div class="yp-own-figs">'+have.map(s=>srcRow(ypIncEsc(s.label),fm(ypIncPer(s.wk,period)),'Received '+per,ypIncEsc(s.key))).join('')+'</div></article></div>':'')
-  +(have.length?'<a href="#" class="yp-link yp-inc-addmore" id="yp-money-income-add">Add Other Income</a>':'<button type="button" class="yp-inc-add" id="yp-money-income-add"><span aria-hidden="true">+</span> Add Other Income</button>');
- sheet.appendChild(srcs);
  /* 4. Pay breakdown, tucked behind a tap, for the same period as the take-home figure. */
  const brk=d.createElement('div');brk.className='yp-inc-break';
  const brkHTML=()=>{const p=ypIncPeriod();return '<button type="button" class="yp-inc-break-btn" id="yp-inc-setup-break" aria-expanded="'+(ypIncSetup.breakOpen?'true':'false')+'" aria-controls="yp-inc-setup-break-body"><span>'+(ypIncSetup.breakOpen?'Hide Pay Breakdown':'See Pay Breakdown')+'</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
@@ -3299,16 +3287,6 @@ function ypIncomeSetupRender(mount){
  sheet.addEventListener('pointerdown',e=>{if(!menu.hidden&&!btn.contains(e.target)&&!menu.contains(e.target))closeMenu();});
  take.querySelectorAll('[data-inc-period]').forEach(b=>b.addEventListener('click',()=>{G.income=Object.assign({},G.income||{},{view:b.dataset.incPeriod});if(typeof save==='function')save();ypIncSetup.draft=inp.value;ypIncFeedChanged(mount);}));
  brk.querySelector('#yp-inc-setup-break').addEventListener('click',()=>{ypIncSetup.breakOpen=!ypIncSetup.breakOpen;const body=brk.querySelector('#yp-inc-setup-break-body'),bb=brk.querySelector('#yp-inc-setup-break');body.hidden=!ypIncSetup.breakOpen;bb.setAttribute('aria-expanded',String(ypIncSetup.breakOpen));bb.querySelector('span').textContent=ypIncSetup.breakOpen?'Hide Pay Breakdown':'See Pay Breakdown';});
- const openSrc=key=>{ypIncFeed.src=key;ypIncSetup.draft=inp.value;ypIncomeFeedRender(mount);};
- srcs.querySelectorAll('[data-inc-src]').forEach(b=>{b.addEventListener('click',()=>openSrc(b.dataset.incSrc));b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSrc(b.dataset.incSrc);}});});
- const add=srcs.querySelector('#yp-money-income-add');add.addEventListener('click',e=>{e.preventDefault();openSrc('add');});
- /* The open source form takes the place of its row, or opens under Add Other Income. */
- let at=null;
- if(ypIncFeed.src&&ypIncFeed.src!=='salary')at=ypIncFeed.src==='add'?add:srcs.querySelector('[data-inc-src="'+CSS.escape(ypIncFeed.src)+'"]');
- if(at&&typeof ypIncomePayEdit==='function'){const box=d.createElement('div');box.className='yp-b-feed-form'+(ypIncFeed.src==='add'?'':' yp-b-add-item');box.id='yp-money-income-src-form';
-  if(ypIncFeed.src==='add'){at.insertAdjacentElement('afterend',box);at.hidden=true;}else at.replaceWith(box);
-  ypIncomePayEdit(ypIncFeed.src==='add'?'new:pay':ypIncFeed.src,{el:box,calHost:mount.__ypCalHost,done:saved=>{ypIncFeed.src=null;if(saved)ypIncFeedChanged(mount);else ypIncomeFeedRender(mount);}});}
- else if(ypIncFeed.src&&ypIncFeed.src!=='salary')ypIncFeed.src=null;
  refreshFigures();
  if(typeof ypFeedFocusForm==='function')ypFeedFocusForm(mount);
 }
@@ -3396,7 +3374,7 @@ function ypIncOpenSource(key,mount){
 function ypIncomeFeedSave(mount){if(incSave(false)!==true)return;ypIncFeed.open=false;ypIncFeed.draft=null;ypIncFeed.paid='year';ypIncFeed.yearlyExact=null;ypIncFeedChanged(mount);}
 function ypIncFeedChanged(mount){if(mount&&mount.isConnected&&typeof mount.__ypRedraw==='function'){mount.__ypRedraw();return;}const f=document.getElementById('yp-feed');if(f)f.dataset.key='';ypSyncFeed();} /* after a save: the start flow redraws its own copy of the card, the feed re-renders */
 /* Signup Step 1: the start flow page (#flowframe) shows this same Income Streams card, the take-home summary over the card body, saving into the same G.income. */
-function ypIncomeMountStartFlow(host,opts){if(!host)return false;opts=opts||{};const d=host.ownerDocument;
+function ypIncomeMountStartFlow(host,opts){if(!host)return false;opts=opts||{};const d=host.ownerDocument;const heading=d.getElementById('h-income');if(heading)heading.textContent='Annual Income';
  ypIncFeed.open=false;ypIncFeed.src=null;ypIncFeed.draft=null;ypIncFeed.yearlyExact=null;ypIncFeed.paid='year';
  ypIncSetup={paid:'year',yearlyExact:null,draft:null,otherOpen:false,breakOpen:false};
  host.classList.add('yp-inc-flow');host.textContent='';const body=d.createElement('div');body.id='yp-money-income-mount';host.append(body); /* dates396 simple setup: the take-home shows once, under the salary question */
