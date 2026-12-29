@@ -3176,11 +3176,23 @@ function ypIncomeSheetLive(){const sh=document.getElementById('sheet'),sb=docume
 /* dates396 simple income setup: the start flow's Step 1 asks one question (salary before tax, typed straight in, with how often it is paid), shows the estimated take-home once underneath, and tucks the pay breakdown behind a tap. Same G.income fields and the same incSave / payment editor as before. The Money feed's Income Streams card keeps ypIncomeFeedRender. */
 let ypIncSetup={paid:'year',yearlyExact:null,draft:null,otherOpen:false,breakOpen:false};
 const YP_INC_SETUP_PERIOD={weekly:'Your Week',fortnightly:'Your Fortnight',monthly:'Your Month'};
+function ypIncSetupSavedSuper(){
+ const inc=(typeof G!=='undefined'&&G&&G.income)||{},m=inc.setupSuper;
+ if(!m||typeof m!=='object')return null;
+ const current=Math.max(0,+inc.exactPay||0);
+ if(Math.abs(current-(+m.gross||0))>.01)return null; /* salary was changed elsewhere: use the current gross pay */
+ return m;
+}
+function ypIncSetupGross(entered,included){
+ entered=+(entered||0);
+ if(!included||entered<=0)return entered;
+ return ypPayCalc({yearlyGross:entered,includesSuper:true}).yearlyGross;
+}
 function ypIncomeSetupCss(d){if(d.getElementById('yp-inc-setup-css'))return;const st=d.createElement('style');st.id='yp-inc-setup-css';
  st.textContent=[
  '.yp-inc-setup{color:#3d4a63;font-family:Inter,system-ui,sans-serif}',
  '.yp-inc-setup .yp-inc-q{margin:4px 0 12px;text-transform:none!important;color:#ff8a33;font:800 18px/1.3 Inter,system-ui,sans-serif}',
- '.yp-inc-setup .yp-inc-sal{margin:0 0 16px;padding:16px 14px 14px;background:#fff;border-radius:18px;box-shadow:0 6px 20px rgba(11,37,69,.08)}',
+ '.yp-inc-setup .yp-inc-sal{margin:0 0 16px;padding:16px 14px;background:#fff;border-radius:18px;box-shadow:0 6px 20px rgba(11,37,69,.08)}',
  '.yp-inc-setup .yp-b-pair{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}',
  '.yp-inc-setup .yp-b-field{margin:0;min-width:0;position:relative}',
  '.yp-inc-setup .yp-b-field label{display:block;font-size:15px;font-weight:600;color:#3d4a63;margin:0 0 6px 2px}',
@@ -3193,9 +3205,13 @@ function ypIncomeSetupCss(d){if(d.getElementById('yp-inc-setup-css'))return;cons
  '.yp-inc-setup .yp-b-rep-menu[hidden]{display:none}',
  '.yp-inc-setup .yp-b-rep-opt{display:block;width:100%;min-height:44px;padding:0 14px;border:0;background:#fff;color:#3d4a63;font:500 15px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}',
  '.yp-inc-setup .yp-b-rep-opt[aria-selected="true"]{background:#eef3fb;color:#0a3a8c;font-weight:700}',
- '.yp-inc-setup .yp-inc-help{margin:10px 2px 0;font-size:13px;line-height:1.45;color:#3d4a63}',
- '.yp-inc-setup .yp-inc-err{margin:8px 2px 0;font-size:14px;line-height:1.4;color:#c0672b;font-weight:600}',
+ '.yp-inc-setup .yp-inc-break-body .yp-pc-superhint{display:none}',
+ '.yp-inc-setup .yp-inc-err{margin:10px 2px 0;font-size:14px;line-height:1.4;color:#c0672b;font-weight:600}',
  '.yp-inc-setup .yp-inc-err[hidden]{display:none}',
+ '.yp-inc-setup .yp-inc-super-lab{display:block;margin:16px 0 6px 2px;font-size:15px;font-weight:600;color:#3d4a63}',
+ '.yp-inc-setup .yp-inc-super{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;padding:4px;background:#f4f7fb;border:1px solid #dfe5ef;border-radius:999px}',
+ '.yp-inc-setup .yp-inc-super button{min-height:40px;border:0;border-radius:999px;background:transparent;color:#3d4a63;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 8px}',
+ '.yp-inc-setup .yp-inc-super button.on{background:#16417e;color:#fff}',
  '.yp-inc-setup .yp-inc-take{margin:0 0 18px;padding:16px;background:#f4f7fb;border:1px solid #dfe5ef;border-radius:18px}',
  '.yp-inc-setup .yp-inc-take-lab{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a6780}',
  '.yp-inc-setup .yp-inc-take-big{display:block;margin:4px 0 12px;font:800 32px/1.1 Inter,system-ui,sans-serif;color:#1a478a;font-variant-numeric:tabular-nums}',
@@ -3208,6 +3224,7 @@ function ypIncomeSetupCss(d){if(d.getElementById('yp-inc-setup-css'))return;cons
  '.yp-inc-setup .yp-inc-break-btn[aria-expanded="true"] svg{transform:rotate(180deg)}',
  '.yp-inc-setup .yp-inc-break-body{margin-top:10px}',
  '.yp-inc-setup .yp-inc-break-body[hidden]{display:none}',
+ '.yp-inc-setup .yp-inc-break-body .yp-pc-take{margin-top:10px}',
  '.yp-inc-setup .yp-inc-break-body h3{margin:4px 0 8px}',
  ].join('\n');
  d.head.appendChild(st);}
@@ -3218,15 +3235,21 @@ function ypIncomeSetupRender(mount){
  const fm=n=>ypMoneyText(Math.round(+n||0));
  const F=ypRealLifeFigures(),period=ypIncPeriod(),per=ypIncPeriodLabel(period);
  const sheet=d.createElement('div');sheet.className='yp-own-sheet yp-inc-setup';mount.appendChild(sheet);
- const paid=ypIncSetup.paid||'year',paidLab=(YP_INC_PAID.find(p=>p[0]===paid)||YP_INC_PAID[0])[1];
+ if(ypIncSetup.includesSuper==null){
+  const m=ypIncSetupSavedSuper();
+  ypIncSetup.includesSuper=!!(m&&m.includesSuper);
+  if(m&&YP_INC_PAID.some(p=>p[0]===m.paid))ypIncSetup.paid=m.paid;
+  if(m&&ypIncSetup.yearlyExact==null)ypIncSetup.yearlyExact=Math.max(0,+m.entered||0);
+ }
  if(ypIncSetup.yearlyExact==null)ypIncSetup.yearlyExact=F.grossYr>0?+F.grossYr:0;
+ const paid=ypIncSetup.paid||'year',paidLab=(YP_INC_PAID.find(p=>p[0]===paid)||YP_INC_PAID[0])[1];
  const gross=ypIncSetup.draft!=null?ypIncSetup.draft:(ypIncSetup.yearlyExact>0?String(Math.round(ypIncSetup.yearlyExact/ypIncPaidMult(paid)*100)/100):'');
  /* 1. The one question: salary before tax, typed straight in, with how often it is paid. */
  const sal=d.createElement('div');sal.className='yp-inc-sal';
  sal.innerHTML='<h3 class="yp-inc-q">Your total annual income before tax</h3><div class="yp-b-pair"><div class="yp-b-field"><label for="inc_gross">Salary Before Tax</label><div class="yp-b-money"><span class="cur">$</span><input id="inc_gross" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+ypIncEsc(ypIncGroup(gross))+'"></div></div>'
   +'<div class="yp-b-field yp-b-rep-field"><label id="inc-paid-lab" for="inc-paid">Paid</label><button type="button" class="yp-bill-freq-select yp-b-input" id="inc-paid" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="inc-paid-lab" aria-controls="inc-paid-list">'+paidLab+'</button>'
   +'<div class="yp-b-rep-menu" id="inc-paid-list" role="listbox" aria-labelledby="inc-paid-lab" hidden>'+YP_INC_PAID.map(p=>'<button type="button" class="yp-b-rep-opt" role="option" data-paid="'+p[0]+'" aria-selected="'+(p[0]===paid?'true':'false')+'">'+p[1]+'</button>').join('')+'</div></div></div>'
-  +'<p class="yp-inc-help">Before tax. We take off tax and Medicare for you.</p>'
+  +'<div class="yp-inc-super-lab" id="yp-inc-super-lab">Super</div><div class="yp-inc-super" role="radiogroup" aria-labelledby="yp-inc-super-lab">'+[['on-top','Super On Top',false],['included','Super Included',true]].map(x=>'<button type="button" role="radio" data-inc-super="'+x[0]+'" aria-checked="'+(!!ypIncSetup.includesSuper===x[2]?'true':'false')+'" class="'+(!!ypIncSetup.includesSuper===x[2]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
   +'<p class="yp-inc-err" id="inc_err" role="alert" hidden></p>';
  sheet.appendChild(sal);
  /* 2. Estimated take-home, once, with one small Weekly / Fortnightly / Monthly switch. */
@@ -3240,9 +3263,16 @@ function ypIncomeSetupRender(mount){
  const brkHTML=()=>{const p=ypIncPeriod();return '<button type="button" class="yp-inc-break-btn" id="yp-inc-setup-break" aria-expanded="'+(ypIncSetup.breakOpen?'true':'false')+'" aria-controls="yp-inc-setup-break-body"><span>'+(ypIncSetup.breakOpen?'Hide Pay Breakdown':'See Pay Breakdown')+'</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
   +'<div class="yp-inc-break-body" id="yp-inc-setup-break-body"'+(ypIncSetup.breakOpen?'':' hidden')+'><h3 class="yp-own-head-label" id="yp-inc-setup-break-head">'+(YP_INC_SETUP_PERIOD[p]||'Your Week')+'</h3><div id="yp-inc-setup-break-sum">'+ypPayCalcSummaryFor(ypRealLifeFigures().grossYr,p,{box:true})+'</div><p class="yp-feed-note">For your salary, before other income.</p></div>';};
  brk.innerHTML=brkHTML();sheet.appendChild(brk);
+ brk.querySelectorAll('.yp-pc-line .lbl').forEach(lab=>{if(lab.textContent==='Employer Super')lab.textContent='Super';});
  /* Live updates while typing: save the salary the same way Save did, then refresh the figures in place so the keyboard stays up. */
  const inp=sal.querySelector('#inc_gross');inp.dataset.paid=paid;inp.dataset.yearlyExact=String(ypIncSetup.yearlyExact||0);
  const exactFromInput=()=>{const t=String(inp.value).replace(/[$,\s]/g,'');return t!==''&&isFinite(+t)&&+t>=0?Math.round(+t*ypIncPaidMult(ypIncSetup.paid||'year')*100)/100:0;};
+ const summary=()=>{
+  const h=ypPayCalcSummaryFor(ypRealLifeFigures().grossYr,ypIncPeriod(),{box:true});
+  const tmp=d.createElement('div');tmp.innerHTML=h;
+  tmp.querySelectorAll('.yp-pc-line').forEach(row=>{const lab=row.querySelector('.lbl');if(lab&&lab.textContent==='Employer Super')lab.textContent='Super';});
+  return tmp.innerHTML;
+ };
  const refreshFigures=()=>{
   const p=ypIncPeriod(),FF=ypRealLifeFigures();
   take.querySelector('#yp-inc-setup-take-big').textContent=fm(ypRealLifePeriodFigures(p).income);
@@ -3250,27 +3280,47 @@ function ypIncomeSetupRender(mount){
   const note=take.querySelector('#yp-inc-setup-take-note');
   note.textContent=FF.grossYr>0?'After tax and Medicare. Your pay before tax is '+fm(FF.grossYr)+' a year.':'After tax and Medicare.';
   brk.querySelector('#yp-inc-setup-break-head').textContent=YP_INC_SETUP_PERIOD[p]||'Your Week';
-  brk.querySelector('#yp-inc-setup-break-sum').innerHTML=ypPayCalcSummaryFor(FF.grossYr,p,{box:true});
+  brk.querySelector('#yp-inc-setup-break-sum').innerHTML=summary();
   take.querySelectorAll('[data-inc-period]').forEach(b=>{const on=b.dataset.incPeriod===p;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
  };
- let lastGood=String(inp.value);
+ const rememberSuper=()=>{
+  if(ypIncSetup.includesSuper||ypIncSetup.paid!=='year'||(G.income&&G.income.setupSuper)){
+   G.income=Object.assign({},G.income||{});
+   G.income.setupSuper={includesSuper:!!ypIncSetup.includesSuper,entered:Math.max(0,+ypIncSetup.yearlyExact||0),gross:Math.max(0,+G.income.exactPay||0),paid:ypIncSetup.paid||'year'};
+   if(typeof save==='function')save();
+  }
+ };
+ let lastGood=String(inp.value),lastGoodSuper=!!ypIncSetup.includesSuper;
  const commit=()=>{
   const errEl=sal.querySelector('#inc_err');
   const t=String(inp.value).replace(/[$,\s]/g,'');
-  const bad=t!==''&&(!isFinite(+t)||+t<0), yearly=+(inp.dataset.yearlyExact||0), over=!bad&&typeof INC_MAX!=='undefined'&&yearly>INC_MAX.amt;
+  const bad=t!==''&&(!isFinite(+t)||+t<0), yearly=+(inp.dataset.yearlyExact||0), over=!bad&&typeof INC_MAX!=='undefined'&&ypIncSetupGross(yearly,ypIncSetup.includesSuper)>INC_MAX.amt;
   if(bad||over){ /* keep the last good salary saved, and put it back in the box when they leave it */
    errEl.textContent=bad?'Please enter numbers only.':'Yearly pay is capped at $200,000.';errEl.hidden=false;
-   const back=()=>{inp.removeEventListener('blur',back);inp.value=lastGood;ypIncSetup.draft=lastGood;ypIncSetup.yearlyExact=exactFromInput();inp.dataset.yearlyExact=String(ypIncSetup.yearlyExact);errEl.hidden=true;errEl.textContent='';refreshFigures();if(typeof mount.__ypReady==='function')mount.__ypReady();};
+   const back=()=>{inp.removeEventListener('blur',back);inp.value=lastGood;ypIncSetup.includesSuper=lastGoodSuper;paintSuper();ypIncSetup.draft=lastGood;ypIncSetup.yearlyExact=exactFromInput();inp.dataset.yearlyExact=String(ypIncSetup.yearlyExact);errEl.hidden=true;errEl.textContent='';refreshFigures();if(typeof mount.__ypReady==='function')mount.__ypReady();};
    if(inp.__ypBack)inp.removeEventListener('blur',inp.__ypBack);inp.__ypBack=back;inp.addEventListener('blur',back);
    return;}
   if(inp.__ypBack){inp.removeEventListener('blur',inp.__ypBack);inp.__ypBack=null;}
-  lastGood=String(inp.value);
+  lastGood=String(inp.value);lastGoodSuper=!!ypIncSetup.includesSuper;
   errEl.hidden=true;errEl.textContent='';
-  if(typeof incSave==='function')incSave(false);
+  if(typeof incSave==='function'){
+   const entered=inp.dataset.yearlyExact;
+   inp.dataset.yearlyExact=String(ypIncSetupGross(yearly,ypIncSetup.includesSuper));
+   try{incSave(false);}finally{inp.dataset.yearlyExact=entered;}
+  }
+  rememberSuper();
   if(G.income&&typeof ypIncomeEnsurePayRows==='function')ypIncomeEnsurePayRows(G.income); /* same empty payment rows the old Edit Salary save left behind */
   refreshFigures();
   if(typeof mount.__ypReady==='function')mount.__ypReady();
  };
+ const paintSuper=()=>{sal.querySelectorAll('[data-inc-super]').forEach(x=>{const on=(x.dataset.incSuper==='included')===!!ypIncSetup.includesSuper;x.classList.toggle('on',on);x.setAttribute('aria-checked',String(on));});};
+ sal.querySelectorAll('[data-inc-super]').forEach(x=>x.addEventListener('click',()=>{
+  const next=x.dataset.incSuper==='included';
+  if(next===!!ypIncSetup.includesSuper)return;
+  ypIncSetup.includesSuper=next;paintSuper();ypIncSetup.draft=inp.value;
+  if(inp.value.trim()===''){rememberSuper();refreshFigures();return;}
+  commit();
+ }));
  const regroup=()=>{const v=inp.value,g=ypIncGroup(v);if(g===v)return;const pos=inp.selectionStart==null?v.length:inp.selectionStart;const digitsBefore=v.slice(0,pos).replace(/,/g,'').length;inp.value=g;let k=0,i=0;while(i<g.length&&k<digitsBefore){if(g[i]!==',')k++;i++;}try{inp.setSelectionRange(i,i);}catch(e){}};
  inp.addEventListener('input',()=>{regroup();ypIncSetup.draft=inp.value;ypIncSetup.yearlyExact=exactFromInput();inp.dataset.yearlyExact=String(ypIncSetup.yearlyExact);commit();});
  const btn=sal.querySelector('#inc-paid'),menu=sal.querySelector('#inc-paid-list');
@@ -3283,6 +3333,10 @@ function ypIncomeSetupRender(mount){
   ypIncSetup.paid=next;inp.dataset.paid=next;btn.textContent=o.textContent;
   menu.querySelectorAll('[data-paid]').forEach(x=>x.setAttribute('aria-selected',String(x===o)));
   closeMenu();
+  if(inp.value.trim()===''||lastGood===inp.value||ypIncSetup.draft===inp.value){
+   const tt=String(inp.value).replace(/[$,\s]/g,'');
+   if(tt===''||(isFinite(+tt)&&+tt>=0&&ypIncSetupGross(+ypIncSetup.yearlyExact||0,ypIncSetup.includesSuper)<=INC_MAX.amt))rememberSuper();
+  }
  }));
  sheet.addEventListener('pointerdown',e=>{if(!menu.hidden&&!btn.contains(e.target)&&!menu.contains(e.target))closeMenu();});
  take.querySelectorAll('[data-inc-period]').forEach(b=>b.addEventListener('click',()=>{G.income=Object.assign({},G.income||{},{view:b.dataset.incPeriod});if(typeof save==='function')save();ypIncSetup.draft=inp.value;ypIncFeedChanged(mount);}));
