@@ -3288,9 +3288,9 @@ function ypIncomeSetupRedesignCss(d){if(d===document)return;const old=d.getEleme
  '#s-income .yp-inc-setup .yp-inc-take-big{font-size: 33.212px !important;}',
  '#s-income .yp-inc-setup .yp-inc-take-big{font-size: 31.5514px !important;}',
  '#s-income:has(#f-income.yp-inc-redesign) #h-income{font-size:24px!important}',
- '#s-income .yp-inc-setup .yp-b-money input#inc_gross{font-size:41px!important;color:#3d4a63!important;outline:none}',
- '#s-income .yp-inc-setup .yp-b-money .cur{font-size:24.3px!important;color:#8a95a8!important}',
- '#s-income .yp-inc-setup .yp-inc-take-big{font-size:31.5px!important;color:#3d4a63!important}',
+ '#s-income .yp-inc-setup .yp-b-money input#inc_gross{font-size:32px!important;font-weight:600!important;color:#5b6782!important;outline:none}',
+ '#s-income .yp-inc-setup .yp-b-money .cur{font-size:20px!important;color:#8a95a8!important}',
+ '#s-income .yp-inc-setup .yp-inc-take-big{font-size:25px!important;font-weight:600!important;color:#5b6782!important}',
  '#s-income .yp-inc-setup .yp-b-money input#inc_gross::placeholder{color:#8a95a8;opacity:1}',
  '@supports not (field-sizing:content){#s-income .yp-inc-setup .yp-b-money input#inc_gross{width:var(--yp-inc-width,160px)!important}}',
  '#s-income #f-income.yp-inc-redesign{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}',
@@ -3359,7 +3359,7 @@ function ypIncomeSetupRender(mount){
   const note=take.querySelector('#yp-inc-setup-take-note');
   note.textContent='After tax and Medicare.';
   take.querySelector('#yp-inc-setup-mini').innerHTML=miniHTML();
-  const value=sal.querySelector('#inc_gross');if(value)value.style.setProperty('--yp-inc-width',Math.max(2,String(value.value||'0').length)*25+4+'px');
+  const value=sal.querySelector('#inc_gross');if(value)value.style.setProperty('--yp-inc-width',Math.max(2,String(value.value||'0').length)*20+4+'px');
   brk.querySelector('#yp-inc-setup-break-head').textContent=YP_INC_SETUP_PERIOD[p]||'Your Week';
   brk.querySelector('#yp-inc-setup-break-sum').innerHTML=summary();
   take.querySelectorAll('[data-inc-period]').forEach(b=>{const on=b.dataset.incPeriod===p;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
