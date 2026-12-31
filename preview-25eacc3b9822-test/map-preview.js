@@ -3291,6 +3291,10 @@ function ypIncomeSetupRedesignCss(d){if(d===document)return;const old=d.getEleme
  '#s-income .yp-inc-setup .yp-b-money input#inc_gross{font-size:32px!important;font-weight:600!important;color:#5b6782!important;outline:none}',
  '#s-income .yp-inc-setup .yp-b-money .cur{font-size:20px!important;color:#8a95a8!important}',
  '#s-income .yp-inc-setup .yp-inc-take-big{font-size:25px!important;font-weight:600!important;color:#5b6782!important}',
+ '#s-income .yp-inc-setup .yp-inc-take-big,#s-income .yp-inc-setup .yp-inc-take-note,#s-income .yp-inc-setup #yp-inc-setup-break{display:none!important}',
+ '#s-income .yp-inc-setup .yp-inc-break-body{display:block!important}',
+ '#s-income .yp-inc-setup .yp-inc-take-lab{display:block;margin-bottom:12px!important}',
+ '#s-income .yp-inc-setup #yp-inc-setup-break-head{margin-top:18px!important}',
  '#s-income .yp-inc-setup .yp-b-money input#inc_gross::placeholder{color:#8a95a8;opacity:1}',
  '@supports not (field-sizing:content){#s-income .yp-inc-setup .yp-b-money input#inc_gross{width:var(--yp-inc-width,160px)!important}}',
  '#s-income #f-income.yp-inc-redesign{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}',
@@ -3340,7 +3344,7 @@ function ypIncomeSetupRender(mount){
  /* 4. Pay breakdown, tucked behind a tap, for the same period as the take-home figure. */
  const brk=d.createElement('div');brk.className='yp-inc-break';
  const brkHTML=()=>{const p=ypIncPeriod();return '<button type="button" class="yp-inc-break-btn" id="yp-inc-setup-break" aria-expanded="'+(ypIncSetup.breakOpen?'true':'false')+'" aria-controls="yp-inc-setup-break-body"><span>'+(ypIncSetup.breakOpen?'Hide Pay Breakdown':'See Pay Breakdown')+'</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
-  +'<div class="yp-inc-break-body" id="yp-inc-setup-break-body"'+(ypIncSetup.breakOpen?'':' hidden')+'><h3 class="yp-own-head-label" id="yp-inc-setup-break-head">'+(YP_INC_SETUP_PERIOD[p]||'Your Week')+'</h3><div id="yp-inc-setup-break-sum">'+ypPayCalcSummaryFor(ypRealLifeFigures().grossYr,p,{box:true})+'</div><p class="yp-feed-note">For your salary, before other income.</p></div>';};
+  +'<div class="yp-inc-break-body" id="yp-inc-setup-break-body"><h3 class="yp-own-head-label" id="yp-inc-setup-break-head">'+(YP_INC_SETUP_PERIOD[p]||'Your Week')+'</h3><div id="yp-inc-setup-break-sum">'+ypPayCalcSummaryFor(ypRealLifeFigures().grossYr,p,{box:true})+'</div></div>';};
  brk.innerHTML=brkHTML();card.appendChild(brk);
  brk.querySelectorAll('.yp-pc-line .lbl').forEach(lab=>{if(lab.textContent==='Employer Super')lab.textContent='Super';});
  /* Live updates while typing: save the salary the same way Save did, then refresh the figures in place so the keyboard stays up. */
