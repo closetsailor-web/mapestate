@@ -3335,7 +3335,7 @@ function ypIncomeSetupRender(mount){
  const takeHTML=()=>{const p=ypIncPeriod();return '<span class="yp-inc-take-lab">Estimated Take-Home Pay '+ypIncPeriodLabel(p)+'</span><b class="yp-inc-take-big" id="yp-inc-setup-take-big">'+fm(ypRealLifePeriodFigures(p).income)+'</b>'
   +'<p class="yp-inc-take-note" id="yp-inc-setup-take-note">After tax and Medicare.</p>'
   +'<div class="seg" role="radiogroup" aria-label="Show Take-Home Per">'+YP_INC_PERIODS.map(x=>'<button type="button" role="radio" data-inc-period="'+x[0]+'" aria-checked="'+(x[0]===p?'true':'false')+'" class="'+(x[0]===p?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
-  +'<div class="yp-inc-mini" id="yp-inc-setup-mini">'+miniHTML()+'</div>';};
+  +'<div class="yp-inc-mini" id="yp-inc-setup-mini" style="display:none" aria-hidden="true">'+miniHTML()+'</div>';};
  take.innerHTML=takeHTML();const card=d.createElement('div');card.className='yp-inc-summary';card.appendChild(take);sheet.appendChild(card);
  /* 4. Pay breakdown, tucked behind a tap, for the same period as the take-home figure. */
  const brk=d.createElement('div');brk.className='yp-inc-break';
