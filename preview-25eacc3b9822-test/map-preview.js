@@ -3305,6 +3305,7 @@ function ypIncomeSetupRedesignCss(d){if(d===document)return;const old=d.getEleme
  '#s-income .yp-inc-setup .yp-b-pair{gap:8px!important}',
  '#s-income .yp-inc-setup .yp-inc-opts-row{margin-top:0!important}',
  '#s-income .yp-inc-setup .yp-inc-sal{margin-bottom:16px!important}',
+ '#s-income .yp-inc-setup .yp-inc-q{font:500 13px/1.4 Inter,system-ui,sans-serif!important;color:#3d4a63!important}',
  '#s-income .yp-inc-setup .yp-b-money input#inc_gross::placeholder{color:#8a95a8;opacity:1}',
  '@supports not (field-sizing:content){#s-income .yp-inc-setup .yp-b-money input#inc_gross{width:var(--yp-inc-width,160px)!important}}',
  '#s-income #f-income.yp-inc-redesign{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}',
