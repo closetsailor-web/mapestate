@@ -7,6 +7,7 @@ let bInFlow = false;
 let bTakeHomeOverride = null;
 let bStartSaved = false; /* dates-budsave: set by Save Budget on the start-setup expenses step */
 let bStartEditing = false;
+let bStartClosed = false; /* X closes the start-flow editor and keeps the draft */
 const TFN_ID = 'total-for-now';
 const TFN_NAME = 'Total For Now';
 
@@ -1344,7 +1345,7 @@ function ypBudgetMountList(root, opts){
   return parts;
 }
 function renderBudgetList(){
-  if(bInFlow && bStartSaved && !bStartEditing) return ypBudgetRenderSavedSummary();
+  if(bInFlow && (bStartSaved || bStartClosed) && !bStartEditing) return ypBudgetRenderSavedSummary();
   const sheet = bEl('sheet');
   const body = bEl('sheetBody');
   if(!sheet || !body || !bDraft) return;
@@ -2381,6 +2382,14 @@ function ypBudgetStartStepParts(hide){
   const tot = form.querySelector('.total'); /* the old dark Your Budget bar stays hidden; the summary shows the total */
   if(tot){ tot.hidden = true; tot.style.display = 'none'; }
 }
+/* While the start-flow Budget and Bills editor is open, only that card is shown. */
+function ypBudgetFocusStart(open){
+ if(!bInFlow) return;
+ const doc=bDoc(),form=doc.getElementById('f-exp'),sc=form&&form.closest('#s-expenses');
+ if(!sc) return;
+ sc.classList.toggle('yp-budget-editing',!!open);
+}
+
 function ypBudgetRenderSavedSummary(){
   const sheet = bEl('sheet');
   const body = bEl('sheetBody');
@@ -2398,10 +2407,12 @@ function ypBudgetRenderSavedSummary(){
     bStartEditing = true;
     ypBudgetStartStepParts(false);
     renderBudgetList();
+    ypBudgetFocusStart(true);
     ypBudgetLayoutStartCard();
     try{ sheet.scrollIntoView({block:'start'}); }catch(e){}
   });
-  ypBudgetStartStepParts(true);
+  ypBudgetStartStepParts(!(bStartClosed && !bStartSaved));
+  ypBudgetFocusStart(false);
   sheet.style.height = 'auto';
   sheet.style.maxHeight = 'none';
   sheet.style.minHeight = '0';
@@ -2410,6 +2421,7 @@ function ypBudgetRenderSavedSummary(){
 function ypBudgetDismissStartSheet(wk){
   if(bInFlow && bDraft){
     bStartSaved = true;
+    bStartClosed = false;
     bStartEditing = false;
     ypBudgetRenderSavedSummary();
     try{ bEl('sheet').scrollIntoView({block:'nearest'}); }catch(e){}
@@ -2536,10 +2548,15 @@ function ypBudgetSyncTotalForNow(amount, period){
 
 function ypBudgetLayoutStartCard(){
   if(!bInFlow) return;
-  if(bStartSaved && !bStartEditing) return;
+  if((bStartSaved || bStartClosed) && !bStartEditing) return;
   const sheet = bEl('sheet');
   const doc = bDoc();
   if(!sheet || !doc.defaultView) return;
+  if(doc.getElementById('s-expenses')?.classList.contains('yp-budget-editing')){
+    sheet.style.height = '';
+    sheet.style.maxHeight = '';
+    return;
+  }
   const vh = doc.defaultView.innerHeight || 0;
   const scrollEl = doc.getElementById('s-expenses') || doc.scrollingElement;
   const scrollY = (scrollEl && scrollEl.scrollTop) || 0;
@@ -2566,7 +2583,11 @@ function ypBudgetInjectFlowCss(idoc){
     '#sheetBody{flex:1 1 auto;min-height:0;padding:0;overflow:hidden;display:flex;flex-direction:column}',
     '#s-expenses.screen.on{height:100%;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}',
     '#s-expenses #f-exp{padding-bottom:28px}',
-    '#sheet.yp-budget-sheet.yp-b-in-flow{position:relative !important;left:auto !important;top:auto !important;right:auto !important;bottom:auto !important;transform:none !important;display:flex;flex-direction:column;overflow:hidden;width:100%;max-width:none;margin:10px 0 12px;z-index:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);border-radius:24px;background:#eef1f6;min-height:520px}'
+    '#sheet.yp-budget-sheet.yp-b-in-flow{position:relative !important;left:auto !important;top:auto !important;right:auto !important;bottom:auto !important;transform:none !important;display:flex;flex-direction:column;overflow:hidden;width:100%;max-width:none;margin:10px 0 12px;z-index:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);border-radius:24px;background:#eef1f6;min-height:520px}',
+    "#s-expenses.yp-budget-editing{background:#fff;overflow:hidden}",
+    "#s-expenses.yp-budget-editing > :not(#f-exp),#s-expenses.yp-budget-editing #f-exp > :not(#sheet){display:none!important}",
+    "#s-expenses.yp-budget-editing #f-exp{display:block;flex:1;margin:0;padding:calc(env(safe-area-inset-top,0px) + 16px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:0;background:#fff;box-shadow:none;min-height:0;height:100%;box-sizing:border-box;overflow:hidden}",
+    "#s-expenses.yp-budget-editing #f-exp > #sheet.yp-budget-sheet.yp-b-in-flow{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 16px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;left:12px!important;right:12px!important;height:auto!important;max-height:none!important;min-height:0;margin:0;width:auto!important;z-index:20;box-sizing:border-box}",
   ].join('\n');
   (idoc.head || idoc.documentElement).appendChild(st);
 }
@@ -2575,7 +2596,13 @@ function ypBudgetCloseStartHead(){
   /* X on the start-flow card must never unmount the form. If an item editor is open, go back to the list. */
   if(!bInFlow) return;
   const sheet = bEl('sheet');
-  if(sheet && sheet.querySelector('.yp-b-back')) renderBudgetList();
+  if(sheet && sheet.querySelector('.yp-b-back')){ renderBudgetList(); return; }
+  if(!bDraft) return;
+  bStartClosed = true;
+  bStartEditing = false;
+  ypBudgetRenderSavedSummary();
+  const sc = bDoc().getElementById('s-expenses');
+  if(sc) sc.scrollTop = 0;
 }
 
 function ypBudgetMountStartFlow(iframeWindow, opts){
@@ -2640,9 +2667,10 @@ function ypBudgetMountStartFlow(iframeWindow, opts){
   const amt = (typeof opts.getTotalForNow === 'function') ? opts.getTotalForNow() : opts.totalForNow;
   const freq = (typeof opts.getFreq === 'function') ? opts.getFreq() : opts.freq;
   ypBudgetSyncTotalForNow(amt, freq || 'week');
-  if(bStartSaved && !bStartEditing){ ypBudgetRenderSavedSummary(); return true; }
+  if((bStartSaved || bStartClosed) && !bStartEditing){ ypBudgetRenderSavedSummary(); return true; }
   ypBudgetStartStepParts(false);
   renderBudgetList();
+  ypBudgetFocusStart(true);
   ypBudgetLayoutStartCard();
 
   if(!idoc.__ypBudgetLayoutBound){
@@ -2654,6 +2682,11 @@ function ypBudgetMountStartFlow(iframeWindow, opts){
 }
 
 function ypBudgetClearStartFlow(){
+  if(bRootDoc){
+    const sc=bRootDoc.getElementById('s-expenses');
+    if(sc)sc.classList.remove('yp-budget-editing');
+  }
+  bStartClosed = false;
   bStartSaved = false;
   bStartEditing = false;
   bRootDoc = null;
