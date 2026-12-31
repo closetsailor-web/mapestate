@@ -3295,6 +3295,10 @@ function ypIncomeSetupRedesignCss(d){if(d===document)return;const old=d.getEleme
  '#s-income .yp-inc-setup .yp-inc-break-body{display:block!important}',
  '#s-income .yp-inc-setup .yp-inc-take-lab{display:block;margin-bottom:12px!important}',
  '#s-income .yp-inc-setup #yp-inc-setup-break-head{margin-top:18px!important}',
+ '#s-income .yp-inc-setup .yp-inc-opts-row{display:flex!important;align-items:center;justify-content:center;gap:18px;margin-top:4px}',
+ '#s-income .yp-inc-setup .yp-inc-opts-row > .yp-b-rep-field{margin:0!important;position:relative}',
+ '#s-income .yp-inc-setup .yp-inc-opts-row .yp-inc-super-row{margin:0!important}',
+ '#s-income .yp-inc-setup .yp-pc-legend{display:none!important}',
  '#s-income .yp-inc-setup .yp-b-money input#inc_gross::placeholder{color:#8a95a8;opacity:1}',
  '@supports not (field-sizing:content){#s-income .yp-inc-setup .yp-b-money input#inc_gross{width:var(--yp-inc-width,160px)!important}}',
  '#s-income #f-income.yp-inc-redesign{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}',
@@ -3331,6 +3335,7 @@ function ypIncomeSetupRender(mount){
   +'<div class="yp-inc-super-row"><label class="yp-inc-super-check" for="yp-inc-includes-super"><input type="checkbox" id="yp-inc-includes-super"'+(ypIncSetup.includesSuper?' checked':'')+'><span>Includes Super</span></label></div>'
   +'<p class="yp-inc-err" id="inc_err" role="alert" hidden></p>';
  sheet.appendChild(sal);
+ {const pf=sal.querySelector('.yp-b-pair > .yp-b-rep-field'),sr=sal.querySelector('.yp-inc-super-row');if(pf&&sr){const row=d.createElement('div');row.className='yp-inc-opts-row';pf.parentNode.appendChild(row);row.appendChild(pf);row.appendChild(sr);}}
  /* 2. Estimated take-home, once, with one small Weekly / Fortnightly / Monthly switch. */
  /* The short breakdown uses the same pay calculation as the full breakdown. */
  const miniHTML=()=>{const p=ypIncPeriod(),g=Math.max(0,+ypRealLifeFigures().grossYr||0),c=g>0?ypPayCalc({yearlyGross:g}):null,sl=c?(c[p]||c.weekly):null;
