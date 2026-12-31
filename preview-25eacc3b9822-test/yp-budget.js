@@ -669,7 +669,7 @@ function ypBudgetInjectCss(){
   background:#eef1f6;
 }
 #sheet.yp-budget-sheet .yp-b-scroll::-webkit-scrollbar { display:none; }
-.yp-b-hint { margin:0 4px 10px; font-size:13px; line-height:1.4; color:#b8410a; font-weight:400; }
+.yp-b-hint { margin:0 4px 10px; font-size:13px; line-height:1.4; color:#1e40af; font-weight:400; }
 
 .yp-b-sum {
   display:grid; grid-template-columns:118px 1fr; gap:2px 14px; align-items:center;
@@ -685,8 +685,8 @@ function ypBudgetInjectCss(){
   margin:6px 0 0; font-size:30px; font-weight:700; letter-spacing:-.6px; color:#0b2545;
   line-height:1.05; font-variant-numeric:tabular-nums;
 }
-.yp-b-sum-left { margin:6px 0 0; font-size:14px; font-weight:400; line-height:1.3; color:#b8410a; }
-.yp-b-sum-left b { font-weight:600; font-variant-numeric:tabular-nums; color:#b8410a; }
+.yp-b-sum-left { margin:6px 0 0; font-size:14px; font-weight:400; line-height:1.3; color:#1e40af; }
+.yp-b-sum-left b { font-weight:600; font-variant-numeric:tabular-nums; color:#1e40af; }
 .yp-b-sum-left.over, .yp-b-sum-left.over b { color:#b8410a; }
 .yp-b-legend { grid-column:1 / -1; margin-top:4px; }
 .yp-b-leg { display:flex; align-items:baseline; gap:6px; min-height:24px; font-size:15px; font-weight:400; }

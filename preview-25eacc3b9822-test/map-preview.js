@@ -3512,7 +3512,7 @@ function ypIncOpenSource(key,mount){
 function ypIncomeFeedSave(mount){if(incSave(false)!==true)return;ypIncFeed.open=false;ypIncFeed.draft=null;ypIncFeed.paid='year';ypIncFeed.yearlyExact=null;ypIncFeedChanged(mount);}
 function ypIncFeedChanged(mount){if(mount&&mount.isConnected&&typeof mount.__ypRedraw==='function'){mount.__ypRedraw();return;}const f=document.getElementById('yp-feed');if(f)f.dataset.key='';ypSyncFeed();} /* after a save: the start flow redraws its own copy of the card, the feed re-renders */
 /* Signup Step 1: the start flow page (#flowframe) shows this same Income Streams card, the take-home summary over the card body, saving into the same G.income. */
-function ypIncomeMountStartFlow(host,opts){if(!host)return false;opts=opts||{};const d=host.ownerDocument;const heading=d.getElementById('h-income');if(heading)heading.textContent='What Do You Earn?';
+function ypIncomeMountStartFlow(host,opts){if(!host)return false;opts=opts||{};const d=host.ownerDocument;const heading=d.getElementById('h-income');if(heading)heading.textContent='Your Gross Annual Income?';
  ypIncFeed.open=false;ypIncFeed.src=null;ypIncFeed.draft=null;ypIncFeed.yearlyExact=null;ypIncFeed.paid='year';
  ypIncSetup={paid:'year',yearlyExact:null,draft:null,otherOpen:false,breakOpen:false};
  host.classList.add('yp-inc-flow');host.textContent='';const body=d.createElement('div');body.id='yp-money-income-mount';host.append(body); /* dates396 simple setup: the take-home shows once, under the salary question */
