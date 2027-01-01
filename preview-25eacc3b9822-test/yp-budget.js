@@ -2411,6 +2411,13 @@ function ypBudgetRenderSavedSummary(){
     ypBudgetLayoutStartCard();
     try{ sheet.scrollIntoView({block:'start'}); }catch(e){}
   });
+  if(edit){
+    body.querySelector('#yp-b-scroll').addEventListener('click',e=>{
+      if(e.target.closest('button,a,input,select,textarea')) return;
+      edit.click();
+    });
+    body.querySelector('#yp-b-scroll').style.cursor='pointer';
+  }
   ypBudgetStartStepParts(!(bStartClosed && !bStartSaved));
   ypBudgetFocusStart(false);
   sheet.style.height = 'auto';
@@ -2668,6 +2675,8 @@ function ypBudgetMountStartFlow(iframeWindow, opts){
   const amt = (typeof opts.getTotalForNow === 'function') ? opts.getTotalForNow() : opts.totalForNow;
   const freq = (typeof opts.getFreq === 'function') ? opts.getFreq() : opts.freq;
   ypBudgetSyncTotalForNow(amt, freq || 'week');
+  /* Step 2 starts with its normal screen; only the player opens the full-screen editor. */
+  if(!bStartSaved && !bStartEditing) bStartClosed = true;
   if((bStartSaved || bStartClosed) && !bStartEditing){ ypBudgetRenderSavedSummary(); return true; }
   ypBudgetStartStepParts(false);
   renderBudgetList();
