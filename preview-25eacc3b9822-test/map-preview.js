@@ -2545,7 +2545,7 @@ function ypInstallHandoff(){
  if(window.__ypHandoff)return;window.__ypHandoff=1;
  if(typeof listOpen==='function'){const orig=listOpen;window.listOpen=function(){if(ypStartHandoff)return;ypExclusive('listings');const result=orig.apply(this,arguments);ypArmListings();return result;};}
  if(typeof hwSummary==='function'){const orig=hwSummary;window.hwSummary=function(){if(ypStartHandoff)return;return orig.apply(this,arguments);};}
- if(typeof statusDone==='function'){const orig=statusDone;window.statusDone=function(kind){ypStartHandoff=true;let result;try{result=orig.apply(this,arguments);}finally{ypStartHandoff=false;}ypInstallBottomNav();if(kind==='rent')ypOpenListingMap('rent');return result;};}
+ if(typeof statusDone==='function'){const orig=statusDone;window.statusDone=function(kind){ypStartHandoff=true;let result;try{result=orig.apply(this,arguments);}finally{ypStartHandoff=false;}ypInstallBottomNav();if(kind==='rent')ypOpenStartRentalListings();return result;};}
  if(ypGameUI()&&typeof UI.sale==='function')UI.sale=function(){ypOpenListingsMenu();};
  ypHookUnownedSaleOpen();
 }
@@ -2714,11 +2714,19 @@ window.ypEnterRealMap=ypEnterRealMap;
 window.ypDistanceM=ypDistanceM;
 window.ypDestination=ypDestination;
 window.ypOpenRentalDetail=ypOpenRentalDetail;
+function ypOpenStartRentalListings(){
+ const st=ypListingsState();st.tab='rent';
+ delete st.types.rent;st.min.rent=null;st.max.rent=null;st.beds.rent=null;st.baths.rent=null;
+ window.__ypListKind='rent';document.documentElement.dataset.ypKind='rent';
+ ypSyncRentChoice();
+ ypOpenListingsScreen();
+}
 function ypResumeChooseHomeMap(){
  if(typeof G==='undefined'||!G||!G.started||!G.statusPick||G.homeChosen||G.clockOn||(G.week|0)>0)return;
  if(document.getElementById('flow')||document.getElementById('status'))return;
  if(document.documentElement.classList.contains('yp-map-on'))return;
  const kind=G.statusPick==='buy'?'sale':G.statusPick==='room'?'room':G.statusPick==='family'?'family':'rent';
+ if(G.statusPick==='rent'){ypOpenStartRentalListings();return;}
  if(typeof ypOpenListingMap==='function')ypOpenListingMap(kind);
 }
 setTimeout(ypResumeChooseHomeMap,0);
@@ -3828,3 +3836,556 @@ hook('ypOpenSaleDetail');hook('ypOpenRentalDetail');})();
 /* If the over-feed card goes away some other way (an action button, a re-render), drop the over-feed state so later map cards stay normal. */
 (function(){let queued=false;const check=()=>{queued=false;if(!ypOverFeed)return;if(document.getElementById('yp-sale-detail')||document.getElementById('yp-rent-detail')){ypOverFeed.shown=true;return;}if(!ypOverFeed.shown)return;ypOverFeedEnd();};
 new MutationObserver(()=>{if(!ypOverFeed||queued)return;queued=true;setTimeout(check,60);}).observe(document.body,{childList:true});})();
+
+
+/* Make editable money amounts easy to tap, in the app and in the start-flow frame. */
+(function(){
+ if(window.__ypAmountTaps)return;
+ window.__ypAmountTaps=1;
+
+ const ids=new Set([
+  'inc_gross','yp-b-amt','yp-b-cat-amt','yp-inc-amt','yp-pc-amt',
+  'yp-paydown-amt','yp-dep-amount','yp-offer-amount','yp_savings_in',
+  'sav-in','ex-total-for-now','yp-ask-amount','yp-counter-amount',
+  'yp-rent-amount','yp-board-amount','yp-bd-amount','yp-co-offer-input',
+  'yp-player-offer-amount','yp-pay-ask-amt','lh_board','myprot','offer',
+  'voffer','askp','resv','depin','goal_price'
+ ]);
+ const states=new WeakMap(),docs=new WeakSet();
+ const fieldSelector='input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]):not([type=date])';
+ const interactive='button,a,select,textarea,summary,[role=button],[role=tab],[role=switch],[contenteditable=true]';
+
+ function el(t){return t&&t.nodeType===1?t:t&&t.parentElement;}
+ function isInput(t){return !!t&&t.tagName==='INPUT';}
+ function editable(i){return isInput(i)&&['text','number','tel',''].includes(i.type);}
+ function currency(p,i){
+  if(!p)return false;
+  return [...p.children].some(c=>c!==i&&c.children.length===0&&c.textContent.trim()==='$');
+ }
+ function isMoney(i){
+  if(!editable(i))return false;
+  if(ids.has(i.id))return true;
+  const p=i.parentElement;
+  if(!p)return false;
+  if(p.matches('.yp-hlc-in'))return i.dataset.kind==='money';
+  if(p.matches('.yp-bill-amt-field,.yp-b-money,.yp-pay-money,.yp-pay-ask-money,.yp-bd-money,.money13,.yp-pc-money')){
+   return p.matches('.yp-pc-money')?currency(p,i):true;
+  }
+  if(i.classList.contains('yp-co-input')&&i.inputMode==='numeric')return true;
+  const others=p.querySelectorAll('input:not([type=hidden]),select,textarea,button');
+  return others.length===1&&others[0]===i&&currency(p,i);
+ }
+ function available(i){
+  return i.isConnected&&!i.disabled&&(!i.readOnly||(i.id==='yp_savings_in'&&!!i.ownerDocument.getElementById('yp-savings-edit')));
+ }
+ function state(i){
+  let s=states.get(i);
+  if(!s){s={timers:[],edit:null};states.set(i,s);}
+  return s;
+ }
+ function cancel(i){const s=state(i);s.timers.forEach(clearTimeout);s.timers=[];}
+ function selection(i){
+  try{return i.type==='number'?null:{start:i.selectionStart,end:i.selectionEnd};}catch(e){return null;}
+ }
+ function set(i,a,b=a){
+  if(!i||!i.isConnected||i.ownerDocument.activeElement!==i||i.type==='number')return;
+  try{i.setSelectionRange(a,b);}catch(e){}
+ }
+ function end(i){if(i&&!i.readOnly)set(i,i.value.length);}
+ function laterEnd(i){
+  cancel(i);
+  end(i);
+  const s=state(i);
+  for(const ms of [0,60,250]){
+   s.timers.push(setTimeout(()=>{if(i.ownerDocument.activeElement===i)end(i);},ms));
+  }
+ }
+ function activate(i){
+  if(!available(i))return false;
+  const d=i.ownerDocument;
+  prepare(i);
+  if(i.readOnly&&i.id==='yp_savings_in'){
+   const edit=d.getElementById('yp-savings-edit');
+   if(edit)edit.click();
+  }
+  if(i.readOnly)return false;
+  makeSelectable(i);
+  try{if(d.activeElement!==i)i.focus({preventScroll:true});}catch(e){i.focus();}
+  if(d.activeElement!==i)restoreNumber(i);
+  laterEnd(i);
+  return d.activeElement===i;
+ }
+
+ function visible(e){
+  if(!e||!e.isConnected)return false;
+  const r=e.getBoundingClientRect();
+  if(r.width<=0||r.height<=0)return false;
+  const c=e.ownerDocument.defaultView.getComputedStyle(e);
+  return c.visibility!=='hidden'&&c.display!=='none';
+ }
+ function area(i){
+  let base=i, p=i.parentElement;
+  if(p){
+   const controls=[...p.querySelectorAll('input:not([type=hidden]),select,textarea,button,a')];
+   if(controls.length===1&&controls[0]===i){
+    const text=[...p.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+    const extra=[...p.children].filter(c=>c!==i);
+    const small=extra.every(c=>c.matches('span,i,em,b')&&c.textContent.trim().length<=12);
+    const pr=p.getBoundingClientRect(),ir=i.getBoundingClientRect();
+    if((currency(p,i)||p.matches('.yp-hlc-in,.yp-bill-amt-field')) ||
+       (!text&&extra.length===0&&Math.abs(pr.height-ir.height)<=24)){
+      if(small||p.matches('.yp-bill-amt-field'))base=p;
+    }
+   }
+  }
+
+  let row=base;
+  const explicit=i.closest('.yp-hlc-row,.yp-hlc-wide,.er13');
+  let field=i.closest('.yp-b-field,.field,#fd-savings-edit');
+  if(explicit)row=explicit;
+  else if(field)row=field;
+  else if(i.id==='yp-co-offer-input')row=i.parentElement;
+
+  const br=base.getBoundingClientRect(),ir=i.getBoundingClientRect();
+  let left=br.left,right=br.right,top=br.top,bottom=br.bottom;
+
+  // Extend through surrounding containers that form the same horizontal row.
+  for(let a=(row===base?base.parentElement:row),n=0;a&&n<4;a=a.parentElement,n++){
+   if(a===i.ownerDocument.body||a===i.ownerDocument.documentElement)break;
+   const ar=a.getBoundingClientRect();
+   const controls=[...a.querySelectorAll('input:not([type=hidden]),select,textarea,button,a,[role=button]')].filter(c=>c!==i&&!c.contains(i));
+   if(controls.length)break;
+   const sameLine=ar.height<=Math.max(76,br.height+24);
+   const labelled=a===field;
+   if(!sameLine&&!labelled)break;
+   if(ar.width>Math.max(br.width,1)&&ar.width<=br.width+500){
+    row=a;
+    break;
+   }
+  }
+  const rr=row.getBoundingClientRect();
+  left=Math.min(left,rr.left);right=Math.max(right,rr.right);
+
+  // Include a neighbouring currency prefix outside the input's own wrapper.
+  let prev=i.previousElementSibling;
+  if(prev&&prev.children.length===0&&prev.textContent.trim()==='$'){
+   const q=prev.getBoundingClientRect();left=Math.min(left,q.left);
+  }
+
+  if(bottom-top<44){
+   const mid=(top+bottom)/2;
+   top=mid-22;bottom=mid+22;
+  }
+  // Avoid leaving the input itself outside the hit area.
+  left=Math.min(left,ir.left);right=Math.max(right,ir.right);
+  top=Math.min(top,ir.top);bottom=Math.max(bottom,ir.bottom);
+  return {input:i,base,row,left,right,top,bottom};
+ }
+
+ function locate(d,t,x,y){
+  t=el(t);if(!t)return null;
+  if(isInput(t)){
+   return isMoney(t)&&available(t)?area(t):null;
+  }
+  if(t.closest('select,textarea,input'))return null;
+
+  const directLabel=t.closest('label');
+  if(directLabel&&directLabel.control){
+   const c=directLabel.control;
+   if(isMoney(c)&&available(c))return area(c);
+   // Never redirect a tap intended for another form control.
+   return null;
+  }
+  let best=null,dist=Infinity;
+  for(const i of d.querySelectorAll(fieldSelector)){
+   if(!isMoney(i)||!available(i)||!visible(i))continue;
+   const a=area(i);
+   if(x<a.left||x>a.right||y<a.top||y>a.bottom)continue;
+   const control=t.closest(interactive);
+   if(control&&!(control.contains(i)))continue;
+
+   const parent=i.parentElement;
+   const related=a.row.contains(t)||a.base.contains(t)||
+      (t.contains(i)&&t!==d.body&&t!==d.documentElement)||
+      (parent&&parent.contains(t));
+   if(!related)continue;
+   const ir=i.getBoundingClientRect();
+   const dd=Math.abs(y-(ir.top+ir.bottom)/2);
+   if(dd<dist){dist=dd;best=a;}
+  }
+  return best;
+ }
+
+ // Number inputs do not expose caret selection. Use a decimal text field
+ // while editing, then restore the original input when editing ends.
+ function makeSelectable(i){
+  if(!isMoney(i)||i.type!=='number'||i.readOnly||i.disabled)return;
+  try{if(i.validity&&i.validity.badInput)return;}catch(e){}
+  const value=i.value;
+  state(i).numeric=true;
+  i.setAttribute('data-yp-amount-number','');
+  i.type='text';
+  if(i.value!==value)i.value=value;
+ }
+ function restoreNumber(i){
+  if(!isInput(i)||!states.has(i)||!state(i).numeric)return;
+  state(i).numeric=false;
+  const value=i.value;
+  i.type='number';
+  i.removeAttribute('data-yp-amount-number');
+  if(i.value!==value)i.value=value;
+ }
+
+ function prepare(i){
+  if(!isMoney(i))return;
+  if(!['decimal','numeric'].includes(i.getAttribute('inputmode'))){
+   i.setAttribute('inputmode','decimal');
+  }
+ }
+
+ function openBill(d,id){
+  const row=[...d.querySelectorAll('.yp-bill-row')].find(r=>r.dataset.id===id);
+  return row&&row.querySelector('.yp-bill-body .yp-bill-amt-field input');
+ }
+
+ function attach(d){
+  if(!d||docs.has(d)||!d.documentElement)return;
+  docs.add(d);
+  const w=d.defaultView;
+  let gesture=null;
+  let suppressClick=0;
+  let lastTouch=0;
+
+  // iOS sends click events through elements marked as clickable.
+  const css=d.createElement('style');
+  css.id='yp-amount-tap-css';
+  css.textContent='[data-inc-src],.yp-b-money,.ctl.money,.yp-hlc-in,.yp-pay-money,.yp-bd-money,.yp-bill-amt-field,.yp-pay-ask-money,.money13{cursor:text}'+
+    '[data-inc-src]{cursor:pointer}'+
+    'input[data-yp-amount-tap]{touch-action:manipulation}';
+  (d.head||d.documentElement).appendChild(css);
+
+  function scan(){
+   for(const i of d.querySelectorAll('input')){
+    if(isMoney(i)){
+     prepare(i);
+     if(!i.hasAttribute('data-yp-amount-tap'))i.setAttribute('data-yp-amount-tap','');
+     font(i);
+    }
+   }
+   for(const f of d.querySelectorAll('iframe'))frame(f);
+  }
+
+  function start(e,x,y){
+   const a=locate(d,e.target,x,y);
+   gesture={x,y,time:Date.now(),target:el(e.target),input:a&&a.input,moved:false};
+  }
+  function simple(e,x,y){
+   return !!gesture&&!gesture.moved&&Math.hypot(x-gesture.x,y-gesture.y)<=10&&Date.now()-gesture.time<550;
+  }
+
+  d.addEventListener('touchstart',e=>{
+   suppressClick=0;
+   if(e.touches.length!==1){gesture=null;return;}
+   const t=e.touches[0];start(e,t.clientX,t.clientY);
+  },{capture:true,passive:true});
+  d.addEventListener('touchmove',e=>{
+   if(!gesture||!e.touches.length)return;
+   const t=e.touches[0];
+   if(Math.hypot(t.clientX-gesture.x,t.clientY-gesture.y)>10)gesture.moved=true;
+  },{capture:true,passive:true});
+  d.addEventListener('touchcancel',()=>{gesture=null;},{capture:true,passive:true});
+  d.addEventListener('touchend',e=>{
+   const t=e.changedTouches&&e.changedTouches[0];
+   if(!t||!gesture)return;
+   const g=gesture;
+   if(!simple(e,t.clientX,t.clientY)){if(g.input)gesture=null;return;}
+   const target=el(e.target);
+   const a=locate(d,target,t.clientX,t.clientY);
+   if(!a)return;
+   // Preserve a long press so existing text selection remains available.
+   if(Date.now()-g.time>=550)return;
+   if(g.input&&g.input!==a.input)return;
+   if(activate(a.input)){
+    if(e.cancelable)e.preventDefault();
+    suppressClick=Date.now();
+    lastTouch=Date.now();
+    gesture.input=a.input;
+   }
+  },{capture:true,passive:false});
+
+  d.addEventListener('mousedown',e=>{
+   if(e.button!==0)return;
+   const a=locate(d,e.target,e.clientX,e.clientY);
+   if(!a)return;
+   start(e,e.clientX,e.clientY);
+   if(el(e.target)!==a.input){
+    e.preventDefault();
+    activate(a.input);
+   }else if(a.input.readOnly){
+    e.preventDefault();activate(a.input);
+   }
+  },true);
+
+  d.addEventListener('click',e=>{
+   if(suppressClick&&Date.now()-suppressClick<700){
+    // Compatibility event after a handled touch.
+    const a=locate(d,e.target,e.clientX,e.clientY);
+    if(a){e.preventDefault();e.stopPropagation();suppressClick=0;return;}
+   }
+   const a=locate(d,e.target,e.clientX,e.clientY);
+   if(a){
+    const sel=selection(a.input);
+    // Keep deliberate mouse drag selections.
+    if(Date.now()-lastTouch>700&&gesture&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>10&&sel&&sel.start!==sel.end)return;
+    activate(a.input);
+    if(el(e.target)!==a.input){
+     const lab=el(e.target)&&el(e.target).closest('label');
+     if(lab)e.preventDefault();
+    }
+    return;
+   }
+
+   const target=el(e.target);
+   if(!target)return;
+   // Displayed amounts: let the existing row open its editor, then focus the amount.
+   const source=target.closest('[data-inc-src]');
+   const budget=target.closest('[data-open-iid],[data-k].yp-b-row');
+   const bill=target.closest('.yp-bill-toggle');
+   let root=null;
+   if(source)root=source.closest('#yp-money-income-mount')||d;
+   else if(budget&&budget.closest('#s-expenses,#sheet,#yp-money-budget-list,#yp-money-income-mount'))root=d;
+   else if(bill)root=d;
+   if(!root)return;
+
+   const billRow=bill&&bill.closest('.yp-bill-row');
+   const billId=billRow&&billRow.dataset.id;
+   const billAmount=bill&&target.closest('.yp-bill-val');
+   if(bill&&!billAmount)return;
+   const wasOpen=bill&&bill.getAttribute('aria-expanded')==='true';
+
+   setTimeout(()=>{
+    let input=null;
+    if(source){
+     const f=d.getElementById('yp-money-income-form');
+     const sf=d.getElementById('yp-money-income-src-form');
+     input=(source.dataset.incSrc==='salary'?f:sf)?.querySelector('input#inc_gross,input#yp-inc-amt,input#yp-b-amt');
+    }else if(bill){
+     input=openBill(d,billId);
+     if(wasOpen)input=null;
+    }else if(budget){
+     input=[...d.querySelectorAll('#yp-b-amt,#yp-inc-amt')].find(visible);
+    }
+    if(input&&visible(input))activate(input);
+   },0);
+  },true);
+
+  // Refocus synchronously after the existing row handler has created the editor.
+  w.addEventListener('click',e=>{
+   const target=el(e.target);if(!target)return;
+   const source=target.closest('[data-inc-src]');
+   const budget=target.closest('[data-open-iid],[data-k].yp-b-row');
+   const bill=target.closest('.yp-bill-toggle');
+   if(!source&&!budget&&!bill)return;
+   focusOpened(d,source,budget,bill,target);
+  },false);
+
+  d.addEventListener('focusin',e=>{
+   const i=e.target;
+   if(isMoney(i)&&!i.readOnly){prepare(i);font(i);makeSelectable(i);laterEnd(i);}
+  },true);
+  d.addEventListener('focusout',e=>{if(isMoney(e.target)){cancel(e.target);restoreNumber(e.target);}},true);
+  d.addEventListener('keydown',e=>{if(isMoney(e.target))cancel(e.target);},true);
+
+  d.addEventListener('beforeinput',e=>{
+   const i=e.target;if(!isMoney(i))return;
+   cancel(i);
+   if(state(i).numeric&&e.cancelable&&e.data&&!/^[0-9.,eE+\-]+$/.test(e.data)){e.preventDefault();return;}
+   state(i).before={value:i.value,sel:selection(i)};
+  },true);
+
+  d.addEventListener('input',e=>{
+   const i=e.target;if(!isMoney(i)||i.type==='number')return;
+   cancel(i);
+   const raw=i.value,sel=selection(i),s=state(i);
+   if(!sel||sel.start==null)return;
+   const edit={raw,sel};
+   s.edit=edit;
+   const restore=()=>{
+    if(s.edit!==edit)return;
+    const now=i.value;
+    if(d.activeElement!==i)return;
+    if(sel.start!==sel.end){
+     if(now!==raw){
+       set(i,mapPos(raw,now,sel.start),mapPos(raw,now,sel.end));
+     }
+     return;
+    }
+    if(sel.start>=raw.length){end(i);return;}
+    if(now!==raw)set(i,mapPos(raw,now,sel.start));
+   };
+   queueMicrotask(restore);
+  },true);
+
+  let queued=false;
+  const observer=new MutationObserver(muts=>{
+   let relevant=false;
+   for(const m of muts){
+    for(const n of m.addedNodes){
+     if(n.nodeType===1&&(n.matches('input,iframe')||n.querySelector('input,iframe'))){relevant=true;break;}
+    }
+    if(relevant)break;
+   }
+   if(relevant&&!queued){
+    queued=true;
+    setTimeout(()=>{queued=false;scan();},0);
+   }
+  });
+  observer.observe(d.documentElement||d,{childList:true,subtree:true});
+  scan();
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',scan,{once:true});
+  w.addEventListener('resize',()=>{for(const i of d.querySelectorAll('input[data-yp-amount-tap]'))resizeFont(i);});
+ }
+
+ function focusOpened(d,source,budget,bill,target){
+  let input=null;
+  if(source){
+   const f=d.getElementById(source.dataset.incSrc==='salary'?'yp-money-income-form':'yp-money-income-src-form');
+   if(f)input=[...f.querySelectorAll('input')].find(i=>isMoney(i)&&visible(i));
+  }else if(bill){
+   if(!target.closest('.yp-bill-val'))return;
+   const old=bill.closest('.yp-bill-row');
+   if(old)input=openBill(d,old.dataset.id);
+  }else if(budget&&visible(budget)){
+   // Budget rows can remain visible behind their editor.
+   input=[...d.querySelectorAll('#yp-b-amt,#yp-inc-amt')].find(i=>isMoney(i)&&visible(i));
+  }else if(budget){
+   input=[...d.querySelectorAll('#yp-b-amt,#yp-inc-amt')].find(i=>isMoney(i)&&visible(i));
+  }
+  if(input&&visible(input))activate(input);
+ }
+
+ function mapPos(raw,now,pos){
+  if(pos>=raw.length)return now.length;
+  const sig=c=>/[0-9.\-]/.test(c);
+  let count=0;
+  for(let j=0;j<pos;j++)if(sig(raw[j]))count++;
+  if(count===0)return now.charAt(0)==='$'?1:0;
+  let k=0;
+  for(let j=0;j<now.length;j++){
+   if(sig(now[j]))k++;
+   if(k===count)return j+1;
+  }
+  return now.length;
+ }
+
+ // Use a 16px editing font while retaining the displayed text size.
+ function font(i){
+  const s=state(i);
+  if(s.font||!visible(i))return;
+  const c=i.ownerDocument.defaultView.getComputedStyle(i);
+  const size=parseFloat(c.fontSize);
+  if(!size||size>=16)return;
+  if(c.transform&&c.transform!=='none')return;
+
+  const width=i.offsetWidth,height=i.offsetHeight;
+  if(!width||!height)return;
+  const k=size/16;
+  const original=i.getAttribute('style');
+  const props={};
+  for(const p of ['font-size','line-height','width','height','min-width','max-width','min-height','max-height','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left','border-top-width','border-right-width','border-bottom-width','border-left-width','border-radius','letter-spacing','transform','transform-origin','flex-grow','flex-shrink','flex-basis','box-sizing']){
+   props[p]=[i.style.getPropertyValue(p),i.style.getPropertyPriority(p)];
+  }
+  const pc=i.ownerDocument.defaultView.getComputedStyle(i.parentElement);
+  const flex=/flex/.test(pc.display);
+  const grid=/grid/.test(pc.display);
+  const align=c.alignSelf!=='auto'?c.alignSelf:pc.alignItems;
+  const centered=(flex||grid)&&/center|normal|stretch/.test(align)&&!(c.alignSelf==='stretch');
+  s.font={props,k,width,height,original};
+  const put=(p,v)=>i.style.setProperty(p,v,'important');
+  const num=p=>parseFloat(c[p])||0;
+
+  // Read all computed values before changing any style.
+  const saved={};
+  for(const p of ['padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left','border-top-width','border-right-width','border-bottom-width','border-left-width'])saved[p]=parseFloat(c.getPropertyValue(p))||0;
+  const line=parseFloat(c.lineHeight),letter=parseFloat(c.letterSpacing),radius=c.borderRadius;
+
+  put('box-sizing','border-box');
+  put('font-size','16px');
+  if(line)put('line-height',(line/k)+'px');
+  if(letter)put('letter-spacing',(letter/k)+'px');
+  put('width',(width/k)+'px');put('height',(height/k)+'px');
+  put('min-width','0');put('max-width','none');put('min-height','0');put('max-height','none');
+  for(const p of ['padding','border']){
+   for(const side of ['top','right','bottom','left']){
+    const key=p==='padding'?'padding-'+side:'border-'+side+'-width';
+    put(key,(saved[key]/k)+'px');
+   }
+  }
+  if(radius&&radius!=='0px')put('border-radius',radius.split(/\s+/).map(v=>v.endsWith('px')?(parseFloat(v)/k)+'px':v).join(' '));
+
+  const dw=width/k-width,dh=height/k-height;
+  const parentCentered=flex&&/center/.test(pc.justifyContent);
+  const parentEnd=flex&&/flex-end|end|right/.test(pc.justifyContent);
+  // The amount input itself may be the flexible part of its wrapper.
+  put('flex-grow','0');put('flex-shrink','0');put('flex-basis','auto');
+
+  if(parentCentered){
+   put('margin-left',(saved['margin-left']-dw/2)+'px');
+   put('margin-right',(saved['margin-right']-dw/2)+'px');
+   s.font.ox='center';
+  }else if(parentEnd){
+   put('margin-left',(saved['margin-left']-dw)+'px');
+   s.font.ox='right';
+  }else{
+   put('margin-right',(saved['margin-right']-dw)+'px');
+   s.font.ox='left';
+  }
+  if(centered){
+   put('margin-top',(saved['margin-top']-dh/2)+'px');
+   put('margin-bottom',(saved['margin-bottom']-dh/2)+'px');
+   s.font.oy='center';
+  }else{
+   put('margin-bottom',(saved['margin-bottom']-dh)+'px');
+   s.font.oy='top';
+  }
+  put('transform-origin',s.font.ox+' '+s.font.oy);
+  put('transform','scale('+k+')');
+  void c;
+ }
+ function resizeFont(i){
+  const s=state(i);if(!s.font)return;
+  for(const [p,[v,pri]] of Object.entries(s.font.props)){
+   if(v)i.style.setProperty(p,v,pri);else i.style.removeProperty(p);
+  }
+  s.font=null;font(i);
+ }
+
+ const frames=new WeakSet();
+ function frame(f){
+  if(frames.has(f))return;
+  frames.add(f);
+  const load=()=>{try{if(f.id==='flowframe'&&f.contentDocument)attach(f.contentDocument);}catch(e){window.__ypAmountTapError=String(e.stack||e);}};
+  f.addEventListener('load',load);
+  load();
+ }
+ function init(){
+  attach(document);
+  // The start-flow frame replaces its initial document when srcdoc loads.
+  setInterval(()=>{
+   const f=document.getElementById('flowframe');
+   if(!f)return;
+   try{
+    if(!frames.has(f))frame(f);
+    else if(f.contentDocument&&!docs.has(f.contentDocument))attach(f.contentDocument);
+   }catch(e){window.__ypAmountTapError=String(e.stack||e);}
+  },300);
+ }
+ if(document.documentElement)init();else document.addEventListener('DOMContentLoaded',init,{once:true});
+
+ window.ypAmountTaps={areas:d=>{
+  d=d||document;
+  return [...d.querySelectorAll('input')].filter(i=>isMoney(i)&&visible(i)).map(i=>{
+   const a=area(i);return {id:i.id,base:a.base.className,row:a.row.className,left:a.left,right:a.right,top:a.top,bottom:a.bottom};
+  });
+ }};
+})();

@@ -2584,7 +2584,8 @@ function ypBudgetInjectFlowCss(idoc){
     '#s-expenses.screen.on{height:100%;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}',
     '#s-expenses #f-exp{padding-bottom:28px}',
     '#sheet.yp-budget-sheet.yp-b-in-flow{position:relative !important;left:auto !important;top:auto !important;right:auto !important;bottom:auto !important;transform:none !important;display:flex;flex-direction:column;overflow:hidden;width:100%;max-width:none;margin:10px 0 12px;z-index:auto;box-shadow:0 20px 50px rgba(0,0,0,.35);border-radius:24px;background:#eef1f6;min-height:520px}',
-    "#s-expenses.yp-budget-editing{background:#fff;overflow:hidden}",
+    /* The fixed sheet depends on this screen's size while the entrance animation transforms it. */
+    "#s-expenses.screen.on.yp-budget-editing{background:#fff;overflow:hidden;height:100vh;height:100dvh;max-height:none;min-height:0;flex:none}",
     "#s-expenses.yp-budget-editing > :not(#f-exp),#s-expenses.yp-budget-editing #f-exp > :not(#sheet){display:none!important}",
     "#s-expenses.yp-budget-editing #f-exp{display:block;flex:1;margin:0;padding:calc(env(safe-area-inset-top,0px) + 16px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:0;background:#fff;box-shadow:none;min-height:0;height:100%;box-sizing:border-box;overflow:hidden}",
     "#s-expenses.yp-budget-editing #f-exp > #sheet.yp-budget-sheet.yp-b-in-flow{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 16px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;left:12px!important;right:12px!important;height:auto!important;max-height:none!important;min-height:0;margin:0;width:auto!important;z-index:20;box-sizing:border-box}",
