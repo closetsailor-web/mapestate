@@ -14,11 +14,25 @@ header b{color:#ff8a33}
 main{max-width:760px;margin:0 auto}
 .ypr-public-card{padding:16px;background:#fff;border-radius:24px;border-top:6px solid #1e40af;box-shadow:0 6px 16px rgba(11,37,69,.08)}
 .ypr-public-title{margin:0 0 16px;font:700 22px/1.25 Inter,system-ui,sans-serif;color:#ff8a33;overflow-wrap:anywhere}
+@media(max-width:700px){
+.ypr-public-resume{padding:14px 8px 8px}
+.ypr-public-resume>.ypr-public-title{padding:0 6px}
+.ypr-public-resume>.ypr-actions{padding:0 6px}
+.ypr-public-resume .ypr-preview{margin-bottom:0;overflow-x:hidden}
+.ypr-public-resume .ypr-public-phone{width:100%;border-radius:8px}
+}
+@media(min-width:701px){
+body{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.ypr-public-resume{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 20px;padding:20px}
+.ypr-public-resume>.ypr-public-title{grid-column:1;margin:0;font-size:26px}
+.ypr-public-resume>.ypr-actions{grid-column:2;justify-content:flex-end;margin:0}
+.ypr-public-resume .ypr-preview{grid-column:1/-1;margin:18px 0 0}
+}
 </style>
 </head>
 <body>
 <header>Your <b>Plot</b></header>
 <main id="ypr-public"></main>
-<script src="yp-resume.js?v=dates412" defer></script>
+<script src="yp-resume.js?v=dates413" defer></script>
 </body>
 </html>
