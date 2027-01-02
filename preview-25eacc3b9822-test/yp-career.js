@@ -556,7 +556,7 @@ function css(){
     P+'h3.yp-cr-h{margin:14px 0 8px;font:700 18px/1.25 Inter,system-ui,sans-serif;color:#14213d;letter-spacing:0}',
     P+'.yp-cr-sec:first-child h3.yp-cr-h{margin-top:4px}',
     PE('.yp-cr-sub')+'{display:block;margin:12px 0 4px;font:600 15px/1.3 Inter,system-ui,sans-serif;color:#14213d}',
-    PF('p.yp-cr-hint')+'{margin:0 0 8px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}',
+    PF('p.yp-cr-hint')+'{margin:0 0 8px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left}',
     PF('p.yp-cr-status')+'{margin:6px 0 0;font-size:14.5px;line-height:1.35;color:#5a6780;text-align:left;min-height:0}',
     PF('p.yp-cr-status:empty')+'{display:none}',
     /* Same look as the suburb search field and its suggestions */

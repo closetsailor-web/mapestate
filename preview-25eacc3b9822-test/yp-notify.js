@@ -1046,7 +1046,7 @@ html.yp-home #yp-bills,html.yp-home #yp-process-bills,html.yp-home #yp-bill-due,
 .yp-bill-val.yp-bill-val-empty{font-weight:500;color:#5a6780}
 .yp-bill-chev{display:inline-flex;align-items:center;justify-content:center;width:20px;color:#6b7a90;font-size:15px;line-height:1}
 .yp-bill-body{display:flex;flex-direction:column;gap:6px;padding-top:4px}.yp-bill-body[hidden],.yp-bill-row:not(.yp-open) .yp-bill-body{display:none}
-.yp-bill-blank-hint{margin:0 0 4px;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#b8410a;text-align:left}
+.yp-bill-blank-hint{margin:0 0 4px;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#3d4a63;text-align:left}
 
 .yp-bill-row.yp-bill-add{background:#fff;border:2px solid #0b2545}
 .yp-bill-name{margin:0;font:700 15px/1.3 Inter,system-ui,sans-serif;color:#0b2545;text-align:left}

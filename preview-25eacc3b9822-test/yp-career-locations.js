@@ -408,7 +408,14 @@
   if(sharedSync.loaded&&!force)return;
   var p=privacy();
   sharedSync.busy=true;
-  Promise.resolve(c.sb.rpc('yp_resume_share_privacy_set',{p_contact:p.contactOnShared===true,p_photo:p.photoOnShared===true})).then(function(r){
+  var detailsReady=Promise.resolve();
+  try{
+   if(window.ypResume&&typeof window.ypResume.syncSharedDetails==='function')
+    detailsReady=Promise.resolve(window.ypResume.syncSharedDetails()).catch(function(){});
+  }catch(e){}
+  detailsReady.then(function(){
+   return c.sb.rpc('yp_resume_share_privacy_set',{p_contact:p.contactOnShared===true,p_photo:p.photoOnShared===true});
+  }).then(function(r){
    if(r&&!r.error)sharedSync.loaded=true;
   },function(){}).then(function(){
    sharedSync.busy=false;

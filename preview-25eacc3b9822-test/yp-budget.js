@@ -743,7 +743,7 @@ function ypBudgetInjectCss(){
 .yp-b-iico.zero { background:#9aa5b8; }
 .yp-b-copy { flex:1; min-width:0; }
 .yp-b-copy strong { display:block; font-size:15px; font-weight:400; color:#14213d; line-height:1.3; }
-.yp-b-copy small { display:block; margin-top:1px; font-size:12px; font-weight:400; color:#b8410a; }
+.yp-b-copy small { display:block; margin-top:1px; font-size:12px; font-weight:400; color:#3d4a63; }
 .yp-b-pill {
   flex:none; background:#eef1f6; border-radius:999px; padding:3px 8px; min-width:44px;
   text-align:right; font-size:14px; font-weight:400; font-variant-numeric:tabular-nums;
@@ -836,7 +836,7 @@ function ypBudgetInjectCss(){
   font:600 14px Inter,system-ui,sans-serif; color:#5a6780; cursor:pointer;
 }
 .yp-b-seg button.on { background:#0a3a8c; color:#fff; }
-.yp-b-conv { margin:0 2px 8px; font-size:13px; line-height:1.4; color:#b8410a; font-weight:400; }
+.yp-b-conv { margin:0 2px 8px; font-size:13px; line-height:1.4; color:#3d4a63; font-weight:400; }
 .yp-b-err { margin:4px 2px 0; font-size:13px; line-height:1.35; color:#b8410a; font-weight:400; min-height:18px; }
 .yp-b-btn-delete {
   display:flex; align-items:center; justify-content:center; width:100%; min-height:48px;

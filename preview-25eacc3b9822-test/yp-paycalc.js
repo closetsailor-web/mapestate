@@ -302,11 +302,11 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl svg{width:18px;height:18px;color:#5a6780;flex:none}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl.open{border-color:#1557c0;box-shadow:0 0 0 4px rgba(21,87,192,.15)}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ctl.open svg{transform:rotate(180deg);color:#1557c0}
-:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hint{margin:-2px 2px 8px;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-hint{margin:-2px 2px 8px;font:500 13px/1.35 Inter,system-ui,sans-serif;color:#3d4a63}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #dfe5ef;border-radius:16px;min-height:48px;padding:6px 10px 6px 14px;margin:0 0 8px;width:100%;text-align:left;cursor:pointer;color:#14213d;font:inherit}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .copy{flex:1;min-width:0}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle strong{display:block;font-size:14.5px;font-weight:750}
-:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub{display:block;font-size:11.5px;color:#b8410a;font-weight:500;line-height:1.3;margin-top:1px}
+:is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle .sub{display:block;font-size:11.5px;color:#3d4a63;font-weight:500;line-height:1.3;margin-top:1px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-sw{width:48px;height:28px;border-radius:999px;background:#cfd6e2;position:relative;flex:none}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(11,37,69,.25);transition:left .15s ease}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-toggle.on .yp-pc-sw{background:#1557c0}
@@ -341,7 +341,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.tax .amt,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.med .amt,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.tax .lbl,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.med .lbl{color:#3d4a63}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.super .amt{color:#1557c0}
-:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#3d4a63}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:8px;padding-top:8px;border-top:1px solid #e3e9f2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .lbl,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .amt{color:#0a3a8c;font-weight:800}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take .lbl{font-size:13.5px;line-height:1.25;min-width:0}
@@ -369,7 +369,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks span{position:absolute;transform:translateX(-50%);font-size:10px;font-weight:700;color:#5a6780;white-space:nowrap;letter-spacing:-.2px}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks span:nth-child(odd){top:0}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-pc-ticks span:nth-child(even){top:14px}
-#yp-paycalc .yp-pc-footnote{margin:2px 2px 4px;font:500 12.5px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
+#yp-paycalc .yp-pc-footnote{margin:2px 2px 4px;font:500 12.5px/1.35 Inter,system-ui,sans-serif;color:#3d4a63}
 :is(#yp-paycalc,#yp-money-paycalc) .yp-paycalc-link,button.yp-paycalc-link{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:8px 0 0;color:#0a3a8c;font:700 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline}
 
 /* Fit the whole card (header through Done) on an iPhone screen with no keyboard, including SE (667px). */
