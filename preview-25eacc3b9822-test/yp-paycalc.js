@@ -339,7 +339,7 @@ html.yp-home #yp-paycalc{background:rgba(11,37,69,.28)}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line + .yp-pc-line{border-top:1px solid #e3e9f2}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .lbl{font-size:13px;font-weight:600;min-width:0;line-height:1.25}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line .amt{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.tax .amt,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.med .amt{color:#b8410a}
+:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.tax .amt,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.med .amt,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.tax .lbl,:is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.med .lbl{color:#3d4a63}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-line.super .amt{color:#1557c0}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-superhint{margin:2px 0 6px;font:500 12px/1.35 Inter,system-ui,sans-serif;color:#b8410a}
 :is(#yp-paycalc,#yp-money-paycalc, .yp-pc-embed) .yp-pc-take{margin-top:8px;padding-top:8px;border-top:1px solid #e3e9f2;display:flex;align-items:baseline;justify-content:space-between;gap:8px}

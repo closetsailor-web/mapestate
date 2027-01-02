@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates416";
+window.YP_BUILD="dates417";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -1392,6 +1392,8 @@ html.yp-region-open .maplibregl-control-container,html.yp-region-open .maplibreg
 #yp-living .yp-money-out .yp-money-title,.yp-fin-host .yp-money-out .yp-money-title,#bankbox .yp-money-out .yp-money-title{color:#b8410a}
 #yp-living .yp-money-in .yp-money-val,.yp-fin-host .yp-money-in .yp-money-val,#bankbox .yp-money-in .yp-money-val{color:#1a478a}
 #yp-living .yp-money-out .yp-money-val,.yp-fin-host .yp-money-out .yp-money-val,#bankbox .yp-money-out .yp-money-val{color:#b8410a}
+.fgrid:has(>#goal_sub){grid-template-columns:1fr!important}
+#yp-living .yp-money-group.yp-money-total-expenses .yp-money-title,#yp-living .yp-money-group.yp-money-total-expenses .yp-money-val,.yp-fin-host .yp-money-group.yp-money-total-expenses .yp-money-title,.yp-fin-host .yp-money-group.yp-money-total-expenses .yp-money-val,#bankbox .yp-money-group.yp-money-total-expenses .yp-money-title,#bankbox .yp-money-group.yp-money-total-expenses .yp-money-val{color:#3d4a63}
 
 #bankbox .yp-flow-list{margin:0}
 #bankbox .yp-money-group,#bankbox .yp-flow>div{text-align:left}
@@ -1878,7 +1880,7 @@ html.yp-home #yp-listview-btn,body.sheetopen #yp-listview-btn{display:none!impor
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Simulation paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
 <script src="yp-config.js?v=dates333"></script>
-<script src="yp-budget.js?v=dates416"></script>
+<script src="yp-budget.js?v=dates417"></script>
 <script>window.YP_TEST_BACKUPS=true;/* Test copy only: turns on Choose From Backups on the Log In screen (yp-cloud.js also checks the folder and the TEST project). Remove before going live. */</script>
 <script src="yp-cloud.js?v=dates333"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
@@ -3273,7 +3275,7 @@ function flowOpen(screen){if(document.getElementById('flow'))return;let html;try
 window.flowFinish=function(d){d=d||{};window.ypFlowRelogin=false;try{if(typeof ypBudgetClearStartFlow==='function')ypBudgetClearStartFlow();}catch(_){}try{const a=document.activeElement;a&&a.blur&&a.blur();const fr=document.getElementById('flowframe');fr&&fr.contentDocument&&fr.contentDocument.activeElement&&fr.contentDocument.activeElement.blur();}catch(_){}window.UNSHIFT&&UNSHIFT();const nick=String(d.nick||'').replace(/[^A-Za-z0-9_.-]/g,'').slice(0,16);G.username=nick.length>=3?nick:'player'+Math.floor(1000+Math.random()*9000);
   if(typeof ypIncFeed!=='undefined'){ypIncFeed.open=false;ypIncFeed.src=null;ypIncFeed.draft=null;ypIncFeed.doc=null;}
   const ex=(typeof ypBudgetMigrateEx==='function')?ypBudgetMigrateEx(d.exp,0):{v:2,groups:[],deleted:[]};
-  const sav=Math.max(0,Math.min((typeof INC_MAX!=='undefined'&&INC_MAX.savings)||1e7,Math.round(+d.savings||0)));G.income=Object.assign({},G.income||{},{freq:'annual',partner:0,other:0,debt:0,ex,exp:Math.round(expMonthly(ex)*100)/100,set:true,expSet:1,savings:sav,bandStep:PAY_BAND_STEP}); /* Step 1 saved the income into G.income already */if(typeof ypBorrowView==='function')ypBorrowView.cache=null;G.cash=CFG.startCash; /* fixed $30,000 */try{if(typeof ypBillsSyncFromExpenses==='function')ypBillsSyncFromExpenses();}catch(e){}
+  const sav=Math.max(0,Math.min((typeof INC_MAX!=='undefined'&&INC_MAX.savings)||1e7,Math.round(+d.savings||0)));G.income=Object.assign({},G.income||{},{freq:'annual',partner:0,other:0,debt:0,ex,exp:Math.round(expMonthly(ex)*100)/100,set:true,expSet:1,savings:sav,bandStep:PAY_BAND_STEP}); /* Step 1 saved the income into G.income already */if(typeof ypBorrowView==='function')ypBorrowView.cache=null;G.cash=sav>0?sav:CFG.startCash; /* the savings entered in onboarding, or the default $30,000 when none were entered */try{if(typeof ypBillsSyncFromExpenses==='function')ypBillsSyncFromExpenses();}catch(e){}
   let k=BUNDY_SUBS.findIndex(R=>R.n===d.start);if(k<0&&d.start&&window.FLOW_SUBS.includes(d.start)){/* suburb without its own rent figures: use the nearest covered suburb's */try{const g=GEN[G.cur],s0=g&&g.subs.find(x=>x.name===d.start);if(s0&&s0.blocks){let bd=1e30;g.real.forEach((R,i)=>{if(!R.blocks)return;const dd=(R.x-s0.cx)**2+(R.y-s0.cy)**2;if(dd<bd){bd=dd;k=i;}});}}catch(_){}if(k<0)k=0;}if(k>=0&&d.start){G.rental=Object.assign({},G.rental||{},{k});G.startSub=d.start;}save();
   const w=document.getElementById('flow');if(w)w.remove();document.documentElement.classList.remove('flow-open');statusScreen(()=>onboard(2));if(d.from==='signup'&&G.ypIntroNew==null){G.ypIntroNew='pending';save();}if(G.ypIntroNew==='pending')ypIntroShow(0);if(k>=0)setTimeout(()=>flowFly(d.start),60);};
 function flowFly(n){const g=GEN[G.cur];if(!g)return;const ls=g.lots.filter(l=>g.subs[l.si]&&g.subs[l.si].name===n&&lotOpen(l.id));if(!ls.length)return;const x0=Math.min(...ls.map(l=>l.x)),x1=Math.max(...ls.map(l=>l.x+l.w)),y0=Math.min(...ls.map(l=>l.y)),y1=Math.max(...ls.map(l=>l.y+l.h));w3(w=>w.fit(x0,y0,x1,y1,false));}
@@ -4410,27 +4412,27 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 }
 
 </script>
-<script src="yp-paycalc.js?v=dates416"></script>
-<script src="yp-income-form.js?v=dates416"></script>
-<script src="map-preview.js?v=dates416"></script>
-<script src="player-market.js?v=dates416"></script>
+<script src="yp-paycalc.js?v=dates417"></script>
+<script src="yp-income-form.js?v=dates417"></script>
+<script src="map-preview.js?v=dates417"></script>
+<script src="player-market.js?v=dates417"></script>
 <script src="yp-market-cloud.js?v=dates339"></script>
-<script src="car-yard.js?v=dates416"></script>
+<script src="car-yard.js?v=dates417"></script>
 <script src="yp-units.js?v=dates375"></script>
 <script src="yp-admin.js?v=dates381"></script>
-<script src="overture-layer.js?v=dates416"></script>
-<script src="yp-notify.js?v=dates416"></script>
-<script src="yp-career.js?v=dates416"></script>
-<script src="yp-skills.js?v=dates416"></script>
-<script src="yp-workexp.js?v=dates416"></script>
-<script src="yp-education.js?v=dates416"></script>
-<script src="yp-certs.js?v=dates416"></script>
-<script src="yp-resume.js?v=dates416"></script>
+<script src="overture-layer.js?v=dates417"></script>
+<script src="yp-notify.js?v=dates417"></script>
+<script src="yp-career.js?v=dates417"></script>
+<script src="yp-skills.js?v=dates417"></script>
+<script src="yp-workexp.js?v=dates417"></script>
+<script src="yp-education.js?v=dates417"></script>
+<script src="yp-certs.js?v=dates417"></script>
+<script src="yp-resume.js?v=dates417"></script>
 <script src="yp-career-locations.js?v=dates415"></script>
 <script src="yp-refresh.js?v=dates333"></script>
 <script src="yp-connections.js?v=dates341"></script>
-<script src="yp-share-rental.js?v=dates416"></script>
-<script src="yp-co-ownership.js?v=dates416"></script>
+<script src="yp-share-rental.js?v=dates417"></script>
+<script src="yp-co-ownership.js?v=dates417"></script>
 <script src="yp-boarding.js?v=dates372"></script>
 <script src="yp-home-loan-calc.js?v=dates364"></script>
 <script src="yp-week-pill.js?v=dates409"></script>

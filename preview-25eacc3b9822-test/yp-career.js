@@ -456,7 +456,7 @@ function ypCareerHeldFeedRows(list,plural,id,kind){
   }
   list.forEach(function(t){
     var open=!!(feedEdit&&feedEdit.id===t.id);
-    var row=typeof ypFeedRow==='function'?ypFeedRow({icon:'doc',tone:t.expired?'out':'in',k:t.name,sub:t.exp?(t.exp+(t.remind?', Remind Me On':'')):'No Expiry Date'}):el('div');
+    var row=typeof ypFeedRow==='function'?ypFeedRow({icon:'doc',tone:t.expired?'out':'in',k:t.name,sub:t.exp?(t.exp+(t.remind?', Reminder Set':'')):'No Expiry Date'}):el('div');
     row.setAttribute('role','button');row.tabIndex=0;row.dataset.tid=t.id;
     row.setAttribute('aria-expanded',open?'true':'false');
     row.setAttribute('aria-label','Edit '+t.name);

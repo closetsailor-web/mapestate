@@ -1389,7 +1389,7 @@ function paintShare(){
  }
  var active=document.activeElement,focus=active&&old.contains(active)?active.id:null;
  var pos=focus&&typeof active.selectionStart==='number'?active.selectionStart:null;
- var next=shareCard();if(!next){old.remove();return;}old.replaceWith(next);
+ var next=shareCard();if(!next){old.remove();return;}rrShare(next);old.replaceWith(next);
  if(focus){var f=document.getElementById(focus);if(f){f.focus({preventScroll:true});try{if(pos!=null)f.setSelectionRange(pos,pos);}catch(e){}}}
 }
 function loadShares(force){
@@ -1415,7 +1415,7 @@ function shareCard(){
  var pw=field(form,'share-password','Resume Password',ui.password,'password','new-password',72,function(v){ui.password=v;});
  pw.minLength=8;pw.placeholder='Enter A Password';
  form.appendChild(para('Use at least 8 characters. Give the password to the person separately.','ypr-meta'));
- form.appendChild(para('The link shares a copy of this resume as it is now, including the contact details shown on it.','ypr-meta'));
+ form.appendChild(para('The link shares a copy of this resume as it is now. Phone and email are hidden on shared links while Show Phone And Email is off, and your photo is hidden while Show My Photo On My Shared Resume is off.','ypr-meta'));
  var err=el('p','ypr-error');err.setAttribute('role','alert');form.appendChild(err);
  var a=actions(form),create=el('button','ypr-btn ypr-primary',ui.shareBusy?'Please Wait…':'Create Link And QR Code');
  create.type='submit';create.id='ypr-create-share';create.disabled=ui.shareBusy;a.appendChild(create);
@@ -1425,7 +1425,9 @@ function shareCard(){
   if(password.length<8||new TextEncoder().encode(password).length>72){err.textContent='Use a password with at least 8 characters and at most 72 bytes.';pw.focus();return;}
   ui.shareBusy=true;create.disabled=true;create.textContent='Please Wait…';
   var uid=u.id;
-  ownerRPC('yp_resume_share_create',{p_resume:sharedSnapshot(),p_password:password}).then(function(s){
+  var priv=privacySettings();
+  ownerRPC('yp_resume_share_privacy_set',{p_contact:priv.contactOnShared,p_photo:priv.photoOnShared}).catch(function(){}).then(function(){
+  return ownerRPC('yp_resume_share_create',{p_resume:sharedSnapshot(),p_password:password});}).then(function(s){
    if(!user()||user().id!==uid)return;
    ui.shares=[s].concat(arr(ui.shares).filter(function(x){return x.id!==s.id;}));
    ui.qr=s.id;ui.password='';ui.shareError='';ui.message='Your shared resume link is ready.';
@@ -1482,6 +1484,254 @@ function shareCard(){
  return finish(c,'share');
 }
 
+
+/* Ryan-style Resume body. Only the sections below the profile card and Download PDF / Send Resume are restyled. */
+function rrSvg(inner,width){
+ var s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');
+ s.setAttribute('stroke-width',width||'1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+ s.setAttribute('aria-hidden','true');s.innerHTML=inner;return s;
+}
+var RR_CLOCK='<circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path>';
+var RR_BRIEFCASE='<rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>';
+var RR_CHECK='<path d="m5 12 5 5 9-10"></path>';
+var RR_STAR='<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path>';
+var RR_BADGE='<circle cx="12" cy="9" r="6"></circle><path d="m9 9 2 2 4-4M8.5 14 7 22l5-3 5 3-1.5-8"></path>';
+var RR_FOLDER='<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>';
+function rrFactIcon(label){
+ if(label==='Years Of Experience')return RR_CLOCK;
+ if(label==='Jobs Held')return RR_BRIEFCASE;
+ if(label==='Skills')return RR_STAR;
+ if(label==='Tickets And Certificates')return RR_BADGE;
+ if(label==='Projects')return RR_FOLDER;
+ return RR_STAR;
+}
+function rrTitle(head){
+ var h=head&&head.querySelector('.ypr-heading');
+ if(!h||h.querySelector('.rr-mark'))return;
+ h.classList.add('rr-title');
+ var mark=el('span','rr-mark');mark.setAttribute('aria-hidden','true');
+ var text=el('span','rr-title-text');
+ while(h.firstChild)text.appendChild(h.firstChild);
+ h.append(mark,text);
+ head.classList.add('rr-head');
+}
+function rrSection(c){
+ if(!c||c.classList.contains('rr-sec'))return;
+ c.classList.add('rr-sec');
+ rrTitle(c.querySelector(':scope > .ypr-head'));
+}
+function rrAbout(c){
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(b)b.classList.add('rr-body');
+ c.querySelectorAll('.ypr-summary-text').forEach(function(p){p.classList.add('rr-text');});
+ c.querySelectorAll('.ypx-worktypes').forEach(function(row){
+  row.classList.add('rr-pills');
+  var label=row.querySelector('.ypx-worktypes-label');if(label)label.classList.add('rr-pill-label');
+  row.querySelectorAll('.ypx-worktype').forEach(function(p){p.classList.add('rr-pill');});
+ });
+}
+function rrServices(c){
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(!b)return;
+ Array.from(b.querySelectorAll(':scope > .ypx-service')).forEach(function(row){
+  row.classList.add('rr-service');
+  var i=row.querySelector('.ypr-icon');if(i)i.classList.add('rr-svc-icon');
+  var body=row.querySelector('.ypr-credential-body');
+  if(body){while(body.firstChild)row.appendChild(body.firstChild);body.remove();}
+  var line=row.querySelector('.ypr-meta');
+  if(line){var p=el('p','',line.textContent);line.replaceWith(p);}
+ });
+}
+function rrFacts(c){
+ rrSection(c);
+ var grid=c.querySelector('.ypx-facts');
+ if(!grid)return;
+ grid.classList.add('rr-facts');
+ Array.from(grid.children).forEach(function(item){
+  item.classList.add('rr-fact');
+  if(!item.querySelector('svg')){
+   var label=item.querySelector('span');
+   item.insertBefore(rrSvg(rrFactIcon(label?clean(label.textContent):'')),item.firstChild);
+  }
+ });
+}
+function rrTestimonials(c){
+ rrSection(c);
+ c.querySelectorAll('figure.ypx-quote').forEach(function(fig){
+  fig.classList.add('rr-quote');
+  var mark=fig.querySelector('.ypx-quote-mark');if(mark)mark.remove();
+  var q=fig.querySelector('blockquote');
+  if(q&&!q.querySelector('.rr-q')){
+   var open=el('span','rr-q rr-q-open','\u201c');open.setAttribute('aria-hidden','true');
+   var close=el('span','rr-q rr-q-close','\u201d');close.setAttribute('aria-hidden','true');
+   q.insertBefore(open,q.firstChild);q.appendChild(close);
+  }
+ });
+}
+function rrWork(c){
+ rrSection(c);
+ var list=c.querySelector(':scope > .ypr-list');
+ if(!list||list.tagName==='OL')return;
+ var ol=el('ol','rr-time');
+ if(!c.querySelector(':scope > .rr-sub')){
+  var sub=el('div','rr-sub');
+  sub.appendChild(rrSvg(RR_BRIEFCASE));
+  sub.appendChild(el('h3','','Experience'));
+  list.before(sub);
+ }
+ Array.from(list.children).forEach(function(job){
+  var li=el('li',job.classList.contains('ypr-current')?'rr-now':'');
+  var body=job.querySelector('.ypr-job-body')||job;
+  Array.from(body.childNodes).forEach(function(n){
+   if(n.nodeType===1&&n.classList.contains('ypr-date'))n.classList.add('rr-chip');
+   if(n.nodeType===1&&n.classList.contains('ypr-company'))n.classList.add('rr-org');
+   if(n.nodeType===1&&n.classList.contains('ypr-meta'))n.classList.add('rr-place');
+   li.appendChild(n);
+  });
+  ol.appendChild(li);
+ });
+ list.replaceWith(ol);
+}
+function rrProjects(c){
+ rrSection(c);
+ var list=c.querySelector(':scope > .ypr-project-list');
+ if(!list)return;
+ var ol=el('ol','rr-time rr-projects');
+ Array.from(list.querySelectorAll(':scope > .ypr-project')).forEach(function(item){
+  var li=el('li','');
+  li.setAttribute('data-ypr-project',item.getAttribute('data-ypr-project')||'');
+  var when=item.querySelector('.ypr-project-when');
+  var date=when&&when.querySelector('.ypr-date');
+  if(date){date.classList.add('rr-chip');li.appendChild(date);}
+  var pic=item.querySelector('.ypr-project-pic, img');
+  if(pic)li.appendChild(pic);
+  var body=item.querySelector('.ypr-project-body')||item;
+  Array.from(body.children).forEach(function(n){
+   if(n.classList.contains('ypr-project-when'))return;
+   if(n.classList.contains('ypr-project-role'))n.classList.add('rr-org');
+   if(n.classList.contains('ypr-project-employer'))n.classList.add('rr-place');
+   li.appendChild(n);
+  });
+  if(date&&/Present/.test(date.textContent))li.classList.add('rr-now');
+  ol.appendChild(li);
+ });
+ list.replaceWith(ol);
+}
+function rrSkills(c){
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(b)b.classList.add('rr-body','rr-skills');
+ c.querySelectorAll('.ypr-chip').forEach(function(chip){
+  chip.classList.add('rr-skill');
+  var bar=chip.querySelector('.ypr-skill-bar');
+  if(!bar){chip.classList.add('rr-skill-plain');return;}
+  var top=el('div','rr-skill-top');
+  var name=chip.querySelector('b'),level=chip.querySelector('span');
+  if(name)top.appendChild(name);
+  if(level)top.appendChild(level);
+  chip.insertBefore(top,bar);
+  bar.classList.add('rr-bar');
+ });
+}
+function rrCredentials(c){
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(!b)return;
+ var ul=el('ul','rr-list');
+ Array.from(b.querySelectorAll(':scope > .ypr-credential')).forEach(function(row){
+  var li=el('li','');
+  li.appendChild(rrSvg(RR_CHECK,'2.2'));
+  var body=row.querySelector('.ypr-credential-body');
+  var wrap=el('div','');
+  if(body)Array.from(body.childNodes).forEach(function(n){
+   if(n.nodeType===1&&n.tagName==='H3'){var strong=el('b','',n.textContent);wrap.appendChild(strong);}
+   else if(n.nodeType===1&&n.classList.contains('ypr-meta'))wrap.appendChild(el('span','',n.textContent));
+   else wrap.appendChild(n);
+  });
+  li.appendChild(wrap);ul.appendChild(li);
+ });
+ b.replaceWith(ul);
+}
+function rrEducation(c){
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(!b||b.tagName==='OL')return;
+ var ol=el('ol','rr-time');
+ Array.from(b.querySelectorAll(':scope > .ypr-job')).forEach(function(job){
+  var li=el('li','');
+  var body=job.querySelector('.ypr-credential-body')||job;
+  var title=body.querySelector('.ypr-title');
+  var place=body.querySelector('.ypr-company');
+  var metas=Array.from(body.querySelectorAll('.ypr-meta'));
+  var parts=[];
+  metas.forEach(function(m){clean(m.textContent).split(' | ').forEach(function(x){if(x)parts.push(x);});});
+  var chipText='';
+  var rest=[];
+  parts.forEach(function(x){
+   if(!chipText&&(/^\d{4}$/.test(x)||x==='Still Studying'))chipText=x;
+   else rest.push(x);
+  });
+  if(chipText)li.appendChild(el('span','rr-chip',chipText));
+  if(title)li.appendChild(el('h3','',title.textContent));
+  if(place)li.appendChild(el('p','rr-org',place.textContent));
+  if(rest.length)li.appendChild(el('p','rr-place',rest.join(' | ')));
+  ol.appendChild(li);
+ });
+ b.replaceWith(ol);
+}
+function rrLanguages(c){
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(b)b.classList.add('rr-body','rr-langs');
+ c.querySelectorAll('.ypr-chip').forEach(function(chip){
+  chip.classList.add('rr-lang');
+  var dots=chip.querySelector('.ypx-dots');
+  if(!dots)return;
+  var on=dots.querySelectorAll('.ypx-dot-on').length;
+  var filled=Math.round(on/4*10);
+  var row=el('div','rr-dots');row.setAttribute('aria-hidden','true');
+  for(var i=1;i<=10;i++)row.appendChild(el('i',i<=filled?'on':''));
+  dots.replaceWith(row);
+ });
+}
+function rrShare(c){
+ if(!c)return;
+ rrSection(c);
+ var b=c.querySelector(':scope > .ypr-box');
+ if(b){
+  b.classList.add('rr-body','rr-share');
+  b.querySelectorAll(':scope > .ypr-text').forEach(function(p){p.classList.add('rr-text');});
+  b.querySelectorAll('.ypr-meta').forEach(function(p){p.classList.add('rr-meta');});
+ }
+}
+function ryanizeResume(nodes){
+ var page=null;
+ nodes.forEach(function(n){
+  if(!n||!n.id)return;
+  if(n.id==='yp-resume-about'||n.id==='yp-resume-work-types'||n.id==='yp-resume-current-status')rrAbout(n);
+  else if(n.id==='yp-resume-services')rrServices(n);
+  else if(n.id==='yp-resume-facts')rrFacts(n);
+  else if(n.id==='yp-resume-testimonials')rrTestimonials(n);
+  else if(n.id==='yp-resume-work')rrWork(n);
+  else if(n.id==='yp-resume-projects')rrProjects(n);
+  else if(n.id==='yp-resume-skills')rrSkills(n);
+  else if(n.id==='yp-resume-credentials')rrCredentials(n);
+  else if(n.id==='yp-resume-education')rrEducation(n);
+  else if(n.id==='yp-resume-languages')rrLanguages(n);
+  else if(n.id==='yp-resume-share')rrShare(n);
+ });
+ var body=nodes.filter(function(n){return n&&n.classList&&n.classList.contains('rr-sec');});
+ if(!body.length)return nodes;
+ page=el('div','rr-page');page.id='rr-page';
+ var at=nodes.indexOf(body[0]);
+ body.forEach(function(n){page.appendChild(n);});
+ nodes.splice(at,0,page);
+ return nodes.filter(function(n){return !(n&&n.classList&&n.classList.contains('rr-sec'));});
+}
+
 function render(){
  addCSS();
  var out=[],d=career(),r=saved();
@@ -1510,7 +1760,7 @@ function render(){
   // Keep active shares accessible while the owner edits their details.
   if(ui.shares&&ui.shares.length)out.push(shareCard());
  }
- return out;
+ return ryanizeResume(out);
 }
 function key(){
  var u=user();
@@ -1698,6 +1948,8 @@ s.textContent+="\n#yp-feed .ypr-summary-text{white-space:pre-wrap}\n#yp-feed #yp
  var refined=document.createElement('style');refined.id='yp-resume-refined-css';
  refined.textContent="/* Resume viewer refinement: original Your Plot styles */\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick){margin-bottom:16px;padding:20px;border:1px solid rgba(30,64,175,.07);border-radius:22px;background:#fff;box-shadow:0 2px 4px rgba(11,37,69,.035),0 10px 28px rgba(11,37,69,.08);box-sizing:border-box;min-width:0;overflow-wrap:anywhere}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick)> .ypr-head{margin:0 0 18px;padding:0 0 14px;min-height:0;border-bottom:1px solid #e5eaf3}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick)> .ypr-head .ypr-heading{font-size:22px;font-weight:750;line-height:1.25;letter-spacing:-.025em;color:#1e40af;padding-left:17px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick)> .ypr-head .ypr-heading::before{top:.38em;width:7px;height:7px;background:#ff8a33;box-shadow:0 0 0 3px rgba(255,138,51,.13)}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-title{margin:0 0 4px;font-size:17px;font-weight:700;line-height:1.35;letter-spacing:-.012em;color:#14213d}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-company{margin:3px 0 2px;font-size:14px;font-weight:600;line-height:1.5;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-meta{font-size:12.5px;line-height:1.55;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-text{margin-bottom:12px;font-size:14px;line-height:1.65;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-label{margin:14px 0 6px;font-size:13px;font-weight:700;line-height:1.4;color:#1e40af}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-bullets{padding-left:18px;font-size:14px;line-height:1.6;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-bullets li::marker{color:#8fa5cf}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-bullets li+li{margin-top:4px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline{position:relative;margin:0 0 0 7px;padding:0 0 0 24px;border-left:0;background:linear-gradient(#d5deef,#d5deef) left top/1px 100% no-repeat}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job{position:relative;padding:0 0 22px;margin:0;border:0}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job + .ypr-job{padding-top:22px;border-top:1px solid #e5eaf3}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job:last-child{padding-bottom:0}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job::before{content:\"\";position:absolute;left:-31px;top:5px;width:15px;height:15px;border:2px solid #1e40af;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #fff;box-sizing:border-box;z-index:1}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job + .ypr-job::before{top:27px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job::after{content:\"\";display:block;position:absolute;left:-25.5px;top:10.5px;width:4px;height:4px;border-radius:50%;background:#1e40af;z-index:2}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job + .ypr-job::after{top:32.5px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job.ypr-current::before{border-color:#ff8a33;background:#fff}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline .ypr-job.ypr-current::after{background:#ff8a33}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-date{display:inline-block;max-width:100%;margin:0 0 10px;padding:4px 10px;border:1px solid #dce5f6;border-radius:999px;background:#f0f4fc;color:#1e40af;font-size:11.5px;font-weight:650;line-height:1.4;box-sizing:border-box}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-list{gap:12px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-service,#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project,#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-quote{padding:14px;border:1px solid #e5eaf3;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(11,37,69,.045);box-sizing:border-box;min-width:0;overflow-wrap:anywhere}\n#yp-feed[data-section='resume'] .ypr-card#yp-resume-credentials .ypr-credential{padding:14px;border:1px solid #e5eaf3;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(11,37,69,.045);box-sizing:border-box;min-width:0;overflow-wrap:anywhere}\n#yp-feed[data-section='resume'] .ypr-card#yp-resume-credentials .ypr-credential + .ypr-credential{margin-top:12px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-service .ypr-title{font-size:16px;font-weight:700;line-height:1.35}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-service .ypr-meta{margin:4px 0 0;font-size:14px;line-height:1.6}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-service{gap:12px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-service .ypr-icon{width:42px;height:42px;border-radius:14px;background:#eef2fc;flex:none}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-facts{gap:12px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-fact,#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-chip{padding:14px 12px;border:1px solid #e5eaf3;border-radius:14px;background:#f7f9fd;box-shadow:none;box-sizing:border-box;min-width:0}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-fact b{font-size:28px;font-weight:750;line-height:1.2;margin-bottom:5px;color:#1e40af}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-fact span{font-size:12.5px;line-height:1.5;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-chips{gap:12px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-chip b{font-size:14px;line-height:1.4;color:#14213d}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-chip span,#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-langs .ypr-chip span{font-size:12.5px;line-height:1.5;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-skill-bar{height:5px;margin-top:10px;background:#e3e9f5}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-skill-bar i{background:#1e40af}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-quote blockquote{margin:0 0 12px;font-size:14px;line-height:1.7;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-quote figcaption{padding-top:10px;margin-top:0;border-top:1px solid #e5eaf3;gap:2px 8px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-quote figcaption b{color:#14213d;font-size:14px;line-height:1.4}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-quote figcaption span{line-height:1.5}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project-body{padding:16px;gap:4px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project-name{font-size:17px;font-weight:700;line-height:1.35;color:#14213d;margin-bottom:6px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project p{line-height:1.6}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project-when{margin-top:10px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project-when .ypr-date{margin:0}\n#yp-feed[data-section='resume'] .ypr-card#yp-resume-education .ypr-edu-timeline .ypr-job .ypr-credential{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;align-items:flex-start}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-worktypes{margin-top:16px;padding-top:14px;border-top:1px solid #e5eaf3;gap:7px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-worktypes-solo{margin-top:0;padding-top:0;border-top:0}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-worktypes-label{font-size:13px;font-weight:650;color:#3d4a63}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-worktype{padding:5px 11px;font-size:12px;line-height:1.4}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-worktype-neutral{background:#f4f6fb;color:#3d4a63;border:1px solid #d6deeb;padding:4px 10px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-status-row{margin-top:12px;padding-top:12px}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) #yp-resume-work .ypr-projects{margin-top:20px;padding-top:18px;border-top:1px solid #e5eaf3}\n#yp-feed[data-section='resume'] #yp-resume-quick{margin-bottom:16px}\n@media (max-width:375px){#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick){padding:16px;border-radius:20px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) > .ypr-head .ypr-heading{font-size:20px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-timeline{padding-left:24px}}\n@media (max-width:340px){#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick){padding:14px;border-radius:18px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) > .ypr-head .ypr-heading{font-size:19px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-chips,#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-facts{gap:8px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-fact b{font-size:24px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypx-fact,#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-chip{padding:10px 8px}#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project-body{padding:12px}}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card#yp-resume-share>.ypr-box>.ypr-text{margin-bottom:14px}\n#yp-feed#yp-feed[data-section='career'] .ypx-career .yp-own-head-label{color:#1e40af}\n#yp-feed#yp-feed[data-section='resume'] .ypr-card[id^='yp-resume-']:not(.ypr-profile-card):not(.ypr-quick) .ypr-project{padding:0}";
  document.head.appendChild(refined);
+ var ryan=document.createElement('style');ryan.id='yp-resume-ryan-css';ryan.textContent="#yp-feed#yp-feed[data-section='resume'] .rr-page{\n  display:block;\n  width:calc(100% + 24px);\n  max-width:none;\n  margin:0 -12px 0;\n  background:#fff;\n  color:#3d4a63;\n  font-family:Inter,system-ui,sans-serif;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sec{margin:0;padding:0;background:#fff;border:0;box-shadow:none;border-radius:0}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-head{\n  position:relative;\n  padding:22px 22px 16px;\n  border-bottom:1px solid #e6ebf3;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-title{\n  position:relative;\n  display:inline-block;\n  margin:0;\n  padding:0;\n  color:#1e40af;\n  font:700 26px/1.15 Inter,system-ui,sans-serif;\n  letter-spacing:-0.02em;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-mark{\n  position:absolute;\n  left:-12px;\n  top:-9px;\n  width:36px;\n  height:36px;\n  border-radius:50%;\n  background:#f0f4fc;\n  z-index:0;\n  pointer-events:none;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-title{position:relative;isolation:isolate}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-title-text{\n  position:relative;\n  z-index:1;\n  display:inline;\n  margin:0;\n  padding:0;\n  letter-spacing:inherit;\n  word-spacing:inherit;\n  font-kerning:normal;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-body{padding:22px 24px 28px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-text{margin:0;color:#3d4a63;font:400 16px/1.65 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #e6ebf3}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pill-label{color:#3d4a63;font:700 14px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pill{display:inline-flex;align-items:center;min-height:28px;padding:4px 12px;border-radius:999px;background:#eaf0fc;color:#1e40af;font:600 13px/1.2 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service{padding:28px 28px 30px;text-align:center;border-bottom:1px solid #e6ebf3}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service:last-child{border-bottom:0}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-svc-icon{width:72px;height:72px;margin:0 auto 16px;border-radius:50%;background:#1e40af;color:#fff;display:flex;align-items:center;justify-content:center}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-svc-icon svg{width:34px;height:34px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service h3{margin:0 0 8px;color:#102544;font:700 18px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service p{margin:0 auto;max-width:320px;color:#3d4a63;font:400 15px/1.55 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-facts{display:grid;grid-template-columns:1fr 1fr}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact{padding:28px 12px 30px;text-align:center;border-bottom:1px solid #e6ebf3}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact:nth-child(odd){border-right:1px solid #e6ebf3}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact svg{width:36px;height:36px;color:#b8410a;margin:0 auto 10px;display:block}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact b{display:block;color:#102544;font:800 42px/1 Inter,system-ui,sans-serif;letter-spacing:-0.03em}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact span{display:block;margin-top:8px;color:#3d4a63;font:500 14px/1.35 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote{margin:0;padding:28px 28px 32px;text-align:center}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote blockquote{position:relative;margin:0;padding:8px 18px 0;color:#3d4a63;font:italic 400 18px/1.6 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-q{color:#b8410a;font:700 42px/0.6 Georgia,serif;font-style:normal}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-q-open{margin-right:6px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-q-close{margin-left:6px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption{margin-top:18px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption b{display:block;color:#102544;font:700 16px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption span{display:block;margin-top:3px;color:#3d4a63;font:400 14px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption em{display:inline-block;margin-top:8px;color:#1e40af;font:600 12px/1 Inter,system-ui,sans-serif;font-style:normal}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub{display:flex;align-items:center;gap:10px;padding:22px 24px 8px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub svg{width:26px;height:26px;color:#b8410a;flex:0 0 auto}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub h3{margin:0;color:#102544;font:800 16px/1.2 Inter,system-ui,sans-serif;letter-spacing:0.04em;text-transform:uppercase}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time{list-style:none;margin:8px 0 0;padding:0 22px 8px 28px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time li{position:relative;margin:0;padding:8px 0 26px 28px;border-left:1px solid #d6deeb}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time li:last-child{border-left-color:transparent;padding-bottom:22px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time li::before{content:\"\";position:absolute;left:-7px;top:14px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #c5d0e2;box-sizing:border-box}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time li.rr-now::before{border-color:#b8410a;background:#fff;box-shadow:inset 0 0 0 3px #b8410a}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-chip{display:inline-block;margin:0 0 10px;padding:3px 10px;border:1px solid #c9d7f5;border-radius:6px;color:#1e40af;font:600 13px/1.3 Inter,system-ui,sans-serif;background:#fff}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time h3{margin:0 0 4px;color:#102544;font:700 18px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-org{margin:0;color:#3d4a63;font:500 14px/1.4 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-place{margin:2px 0 0;color:#3d4a63;font:400 14px/1.4 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time h4{margin:14px 0 6px;color:#1e40af;font:700 14px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time ul{margin:0;padding:0 0 0 18px;color:#3d4a63;font:400 14px/1.5 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time li + li{border-top:0}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skills{padding-top:8px;padding-bottom:12px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill{padding:14px 0}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill b{color:#3d4a63;font:500 16px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill span{color:#1e40af;font:600 13px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-bar{height:6px;border-radius:99px;background:#e6ebf3;overflow:hidden}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-bar i{display:block;height:100%;background:#1e40af;border-radius:99px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill-plain{padding:10px 0}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list{list-style:none;margin:0;padding:10px 24px 18px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eef2f7}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list li:last-child{border-bottom:0}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list svg{width:18px;height:18px;margin-top:3px;color:#1e40af;flex:0 0 auto}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list b{display:block;color:#102544;font:700 16px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list span{display:block;margin-top:2px;color:#3d4a63;font:400 14px/1.4 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-langs{padding-top:18px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-lang b{display:block;color:#3d4a63;font:500 16px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-lang span{display:block;margin-top:2px;color:#1e40af;font:600 13px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-dots{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-dots i{width:12px;height:12px;border-radius:50%;background:#e4e9f2;display:block}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-dots i.on{background:#1e40af}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share .ypr-field{margin-top:16px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share label{display:block;margin-bottom:6px;color:#3d4a63;font:700 13px/1.3 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share .ypr-input{width:100%;min-height:46px;padding:10px 12px;border:1px solid #d6deeb;border-radius:12px;background:#f7f9fc;color:#3d4a63;font:400 15px Inter,system-ui,sans-serif;box-sizing:border-box}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-meta{margin:8px 0 0;color:#3d4a63;font:400 13px/1.45 Inter,system-ui,sans-serif}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share .ypr-actions{margin-top:16px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share .ypr-btn{width:100%;min-height:46px;border:0;border-radius:12px;font:700 15px Inter,system-ui,sans-serif}\n#yp-feed#yp-feed .ypr-profile-card{position:relative}\n\n#yp-feed#yp-feed #yp-resume-quick.ypr-quick{margin-bottom:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time ul{list-style:disc;padding-left:18px}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time ul li{position:static;margin:0;padding:0;border:0;list-style:disc}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time ul li::before{content:none;display:none}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time ul li + li{margin-top:4px}\n\n#yp-feed[data-section='resume'] .rr-page{margin-bottom:-16px;padding-bottom:16px}\n#yp-feed[data-section='resume'] .rr-sub h3{color:#1e40af}\n#yp-feed[data-section='resume'] .rr-page .rr-pill.ypx-worktype-neutral{background:#f4f6fb;color:#3d4a63;border:1px solid #d6deeb;padding:3px 10px}\n#yp-feed[data-section='resume'] .rr-projects img{display:block;width:100%;max-width:320px;height:auto;margin:0 0 10px;border-radius:12px}\n#yp-feed[data-section='resume'] .rr-facts .rr-fact:last-child:nth-child(odd){grid-column:1/-1;border-right:0}\n#yp-feed[data-section='resume'] .rr-share .ypr-subtitle,\n#yp-feed[data-section='resume'] .rr-page .ypr-subtitle{color:#1e40af}\n#yp-feed[data-section='resume'] .rr-share .ypr-shared{margin-top:12px}\n#yp-feed[data-section='resume'] .rr-quote + .rr-quote{border-top:1px solid #e6ebf3}\n#yp-feed[data-section='resume'] .rr-lang + .rr-lang{margin-top:18px}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page > .rr-sec.ypr-card{\n  margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;max-width:none;width:100%;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-head{margin:0}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page > .rr-sec.ypr-card[id^='yp-resume-']{\n  margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;background:#fff !important;max-width:none !important;width:100% !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page > .rr-sec.ypr-card[id^='yp-resume-'] > .rr-head{\n  margin:0 !important;padding:22px 22px 16px !important;border-bottom:1px solid #e6ebf3 !important;\n}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-title.ypr-heading{padding:0 !important;margin:0 !important;display:inline-block !important;background:none !important;border:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service.ypr-credential{\n  display:block !important;padding:28px 28px 30px !important;text-align:center !important;border:0 !important;border-bottom:1px solid #e6ebf3 !important;border-radius:0 !important;background:#fff !important;box-shadow:none !important;gap:0 !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service:last-child{border-bottom:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-svc-icon.ypr-icon{\n  width:72px !important;height:72px !important;margin:0 auto 16px !important;border-radius:50% !important;background:#1e40af !important;color:#fff !important;display:flex !important;align-items:center !important;justify-content:center !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-svc-icon svg{width:34px !important;height:34px !important;stroke-width:1.8}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact.ypx-fact{\n  padding:28px 12px 30px !important;text-align:center !important;border:0 !important;border-bottom:1px solid #e6ebf3 !important;border-radius:0 !important;background:#fff !important;box-shadow:none !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact:nth-child(odd){border-right:1px solid #e6ebf3 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote.ypx-quote{\n  margin:0 !important;padding:28px 28px 32px !important;text-align:center !important;border:0 !important;border-radius:0 !important;background:#fff !important;box-shadow:none !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .ypr-chips{display:block !important;grid-template-columns:none !important;gap:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill.ypr-chip{\n  display:block !important;padding:14px 0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;width:auto !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill-plain{padding:10px 0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub h3{color:#1e40af !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-lang.ypr-chip{\n  display:block !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;\n}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .ypx-list{display:block !important;gap:0 !important;padding:0 !important;border:0 !important;background:transparent !important}\n\n/* font-lock */\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-page{color:#3d4a63 !important;font-family:Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-title{color:#1e40af !important;font:700 26px/1.15 Inter,system-ui,sans-serif !important;letter-spacing:-0.02em !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-title-text{letter-spacing:inherit !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-text{color:#3d4a63 !important;font:400 16px/1.65 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pill-label{color:#3d4a63 !important;font:700 14px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pill{color:#1e40af !important;font:600 13px/1.2 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-svc-icon{color:#fff !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service h3{color:#102544 !important;font:700 18px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service p{color:#3d4a63 !important;font:400 15px/1.55 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact svg{color:#b8410a !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact b{color:#102544 !important;font:800 42px/1 Inter,system-ui,sans-serif !important;letter-spacing:-0.03em !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-fact span{color:#3d4a63 !important;font:500 14px/1.35 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote blockquote{color:#3d4a63 !important;font:italic 400 18px/1.6 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-q{color:#b8410a !important;font:700 42px/0.6 Georgia,serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption b{color:#102544 !important;font:700 16px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption span{color:#3d4a63 !important;font:400 14px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption em{color:#1e40af !important;font:600 12px/1 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub svg{color:#b8410a !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub h3{color:#102544 !important;font:800 16px/1.2 Inter,system-ui,sans-serif !important;letter-spacing:0.04em !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-chip{color:#1e40af !important;font:600 13px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time h3{color:#102544 !important;font:700 18px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-org{color:#3d4a63 !important;font:500 14px/1.4 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-place{color:#3d4a63 !important;font:400 14px/1.4 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time h4{color:#1e40af !important;font:700 14px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-time ul{color:#3d4a63 !important;font:400 14px/1.5 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill b{color:#3d4a63 !important;font:500 16px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill span{color:#1e40af !important;font:600 13px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list svg{color:#1e40af !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list b{color:#102544 !important;font:700 16px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-list span{color:#3d4a63 !important;font:400 14px/1.4 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-lang b{color:#3d4a63 !important;font:500 16px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-lang span{color:#1e40af !important;font:600 13px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share label{color:#3d4a63 !important;font:700 13px/1.3 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share .ypr-input{color:#3d4a63 !important;font:400 15px Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-meta{color:#3d4a63 !important;font:400 13px/1.45 Inter,system-ui,sans-serif !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-share .ypr-btn{font:700 15px Inter,system-ui,sans-serif !important}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-sub h3{color:#1e40af !important}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption{display:block !important;margin:18px 0 0 !important;padding:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption b{display:block !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption span{display:block !important;margin-top:3px !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-quote figcaption em{display:inline-block !important;margin-top:8px !important;padding:0 !important;background:transparent !important;border-radius:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-bar.ypr-skill-bar{height:6px !important;margin:0 !important;border-radius:99px !important;background:#e6ebf3 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill.rr-skill-plain{padding:10px 0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill-top{margin-bottom:8px !important}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-skill b{margin:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-text{margin:0 !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pill{padding:4px 12px !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-chip{padding:3px 10px !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-lang b{margin:0 !important}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pills.ypx-status-row{margin-top:16px !important;padding-top:14px !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-service h3{margin:0 0 8px !important}\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-projects h3{margin:0 0 4px !important}\n\n#yp-feed#yp-feed[data-section='resume'] .rr-page .rr-pill.ypx-worktype-neutral{background:#f4f6fb !important;color:#3d4a63 !important;border:1px solid #d6deeb !important;padding:3px 10px !important}\n";document.head.appendChild(ryan);
+ var anchor=document.createElement('style');anchor.id='yp-resume-anchor-css';anchor.textContent="#yp-feed[data-section='resume']{overflow-anchor:none}";document.head.appendChild(anchor);
 }
 window.addEventListener('resize',function(){requestAnimationFrame(fitProfileStats);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitProfileStats);

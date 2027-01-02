@@ -1128,7 +1128,7 @@ function ypBudgetSummaryHtml(ex, opts){
       <span class="yp-b-leg-amt">${bFmt(s.weekly)}</span>
     </div>`).join('');
   return `<div class="yp-b-sum"${idAttr('yp-b-sum')}>
-    ${pieSvg()}
+    ${budgetWk>0?pieSvg():''}
     <div class="yp-b-sum-copy">
       <p class="yp-b-sum-cap">Your Total Budget</p>
       <p class="yp-b-sum-tot"${idAttr('yp-b-sum-tot')}>${bFmt(budgetWk)}</p>
