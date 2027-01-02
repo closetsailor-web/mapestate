@@ -32,7 +32,7 @@
    from this folder. That writes the same id into YP_BUILD and the
    map-preview.js / overture-layer.js ?v= queries so phones load the new files.
    Live also needs its own version.json (same id) when you copy this folder across. */
-window.YP_BUILD="dates411";
+window.YP_BUILD="dates412";
 (function(){
   var KEY="yp.boot.reloaded";
   function visible(){return document.visibilityState!=="hidden";}
@@ -916,6 +916,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
 #ypintro .ypi-dots i.on{background:#b8410a;width:22px;border-radius:5px}
 #ypintro .ypi-btn{display:flex;align-items:center;justify-content:center;width:100%;height:54px;border:0;border-radius:999px;background:#b8410a;color:#fff;font:inherit;font-weight:600;font-size:17px;box-shadow:0 10px 22px rgba(184,65,10,.28);cursor:pointer}
 #ypintro .ypi-back{display:block;width:100%;background:none;border:0;text-align:center;color:#5b6b85;font:inherit;font-weight:500;font-size:15px;padding:12px 0 0;cursor:pointer}
+#ypintro .ypi-career .ypi-art{flex:0 1 400px;height:400px;min-height:260px}
+#ypintro .ypi-career .ypi-art .main{object-fit:contain;object-position:center center;background:transparent}
+#ypintro .ypi-txt.career{margin-top:18px}
+#ypintro .ypi-txt.career p{font-size:15px;line-height:1.4;margin:0 0 10px;color:#3d4a63}
+#ypintro .ypi-txt.career p b{color:#1e40af;font-weight:600}
+#ypintro .ypi-career .ypi-ctl{padding-top:6px}
 </style>
 <meta name="application-name" content="Your Plot"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Your Plot"><meta name="theme-color" content="#0b2545"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest">
 <script>/* Leaflet 1.9.4 (BSD-2-Clause) inlined */
@@ -1872,7 +1878,7 @@ html.yp-home #yp-listview-btn,body.sheetopen #yp-listview-btn{display:none!impor
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div id="spot"></div><div id="coach" role="dialog" aria-live="polite"><button id="coachx" type="button" aria-label="Hide this tip" title="Hide tip (Reno button brings it back)" onclick="tipHide()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="reno"></div><div class="cb"><b>Reno</b><div id="coachtxt"></div><div id="coachbtns"></div><div id="coachnote" style="font-size:12px;color:#4d6890;margin-top:4px;display:none">Simulation paused while you learn</div></div></div><button id="renotip" type="button" aria-label="Show tip" title="Show Reno's tip" onclick="tipShow()"></button><div id="picker"></div>
 <script src="yp-config.js?v=dates333"></script>
-<script src="yp-budget.js?v=dates411"></script>
+<script src="yp-budget.js?v=dates412"></script>
 <script>window.YP_TEST_BACKUPS=true;/* Test copy only: turns on Choose From Backups on the Log In screen (yp-cloud.js also checks the folder and the TEST project). Remove before going live. */</script>
 <script src="yp-cloud.js?v=dates333"></script>
 <script>/* Integrated preview keeps fe.* across reloads. A different build id is left for migrateG; it is not deleted. */
@@ -3437,27 +3443,29 @@ function hwClose(){ypPromoStop();const o=document.getElementById('hwov');if(o)o.
 /* First-time intro pages (Troy's wording, exactly as written): three full pages shown once, right after a new account finishes signing up. */
 const YP_INTRO_PAGES=[
  {img:'images/houses/luxury-inland/day-li-5bed-01.webp',head:'Welcome to <span>Your Plot</span>',t:["Your Plot is a revolutionary platform designed for you to manage your finances and career… with a twist!", "The cool part, Your Plot places you in a real world living simulation."]},
+ {career:true,img:'assets/intro-career-resume.webp',head:'Manage <span>Your Career</span>',t:["In <b>Career</b>, keep your occupation, work experience, projects and education together, and list your skills and their levels.", "Add your tickets, licences and certificates, and set reminders before your tickets and licences expire.", "Add your salary and other income in <b>Money</b> to see your take-home pay.", "In <b>Resume</b>, use your career details to build a resume, choose a layout and download it as a PDF."]},
  {img:'images/buildings/coastal-glass-apartments.webp',head:'Simulate <span>Your Future</span>',t:["We get it — times are tough for a lot of people, and the world is moving fast.", "Staying ahead means being smart about your money, so you can protect the life you want."]},
  {coll:['images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'],head:'Let’s <span>Go</span>',t:["Your Plot compresses 65 years of real life into just 2.5 years — so you can see exactly where your choices lead.", "Board with family, rent with friends, or buy and sell property with your partner. Every application and offer is based on the real finances and income you already manage.", "Good luck!"]}
 ];
 const YP_INTRO_IMGS=[];
 function ypIntroWarm(){try{document.fonts&&document.fonts.load("44px 'Caveat Brush'")}catch(_){}
- ['images/houses/luxury-inland/day-li-5bed-01.webp','images/buildings/coastal-glass-apartments.webp','images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'].forEach(src=>{const im=new Image();im.decoding='sync';im.src=src;YP_INTRO_IMGS.push(im);if(im.decode)im.decode().catch(()=>{});});}
+ ['images/houses/luxury-inland/day-li-5bed-01.webp','images/buildings/coastal-glass-apartments.webp','images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp','assets/intro-career-resume.webp'].forEach(src=>{const im=new Image();im.decoding='sync';im.src=src;YP_INTRO_IMGS.push(im);if(im.decode)im.decode().catch(()=>{});});}
 ypIntroWarm();
 let YP_INTRO_PIC=null;
 function ypIntroPicMake(){try{const im=YP_INTRO_IMGS[0];if(YP_INTRO_PIC||!im||!im.complete||!im.naturalWidth)return;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);YP_INTRO_PIC=c;}catch(_){}}
 ypIntroPicMake();if(!YP_INTRO_PIC&&YP_INTRO_IMGS[0])YP_INTRO_IMGS[0].addEventListener('load',ypIntroPicMake);
 function ypIntroReadyNow(){try{if(document.fonts&&!document.fonts.check("44px 'Caveat Brush'"))return false;}catch(_){return false}
- return YP_INTRO_IMGS.length===6&&YP_INTRO_IMGS.every(im=>im.complete&&im.naturalWidth>0);}
+ return YP_INTRO_IMGS.length===7&&YP_INTRO_IMGS.every(im=>im.complete&&im.naturalWidth>0);}
 function ypIntroReady(){const font=(!document.fonts||document.fonts.check("44px 'Caveat Brush'"))?Promise.resolve():document.fonts.load("44px 'Caveat Brush'").catch(()=>{});
- const srcs=['images/houses/luxury-inland/day-li-5bed-01.webp','images/buildings/coastal-glass-apartments.webp','images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp'];
+ const srcs=['images/houses/luxury-inland/day-li-5bed-01.webp','images/buildings/coastal-glass-apartments.webp','images/buildings/high-rise-tower.webp','assets/rent-keys.webp','assets/agent-office.webp','assets/salesman-v5.webp','assets/intro-career-resume.webp'];
  const imgs=srcs.map(src=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src=src;if(im.complete)res();}));
  return Promise.all([font].concat(imgs));}
 function ypIntroShow(i){i=Math.max(0,Math.min(YP_INTRO_PAGES.length-1,i||0));let o=document.getElementById('ypintro');if(!o){o=document.createElement('div');o.id='ypintro';o.setAttribute('role','dialog');document.body.appendChild(o);}const P=YP_INTRO_PAGES[i],last=i===YP_INTRO_PAGES.length-1;coachHide&&coachHide();
   let art;
+  const layout=YP_INTRO_PAGES.slice(0,i+1).filter(x=>!x.career).length;
   if(P.coll){const xs=['8px','132px','256px'];art=`<div class="ypi-coll"><img class="big" decoding="sync" src="${P.coll[0]}" alt="">`+P.coll.slice(1).map((s,k)=>`<img class="sm" decoding="sync" style="left:${xs[k]}${k===1?';top:60.753%':''}" src="${s}" alt="">`).join('')+`</div>`;}
   else art=`<img class="main" decoding="sync" src="${P.img}" alt="">`+((i===0&&YP_INTRO_PIC)?`<canvas class="main" aria-hidden="true"></canvas>`:'');
-  o.innerHTML=`<div class="ypi-page"><div class="ypi-hdr"><i class="ypico" aria-hidden="true"></i><div class="logo">Your <b>Plot</b></div></div><div class="ypi-art${i<2?' tall':''}">${art}</div><div class="ypi-txt p${i+1}"><h1>${P.head}<svg class="ypi-ul" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path d="M4 7 C60 2 140 9 210 4 C250 2 275 6 296 3 L294 8 C260 10 200 7 150 9 C90 11 40 8 6 10 Z" fill="#e8742a"/></svg></h1>${P.t.map(x=>`<p>${x}</p>`).join('')}</div><div class="ypi-ctl"><div class="ypi-dots">${YP_INTRO_PAGES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="ypi-btn" id="ypi_next" onclick="${last?'ypIntroDone()':`ypIntroShow(${i+1})`}">${last?'Got it':'Next'}</button>${i>0?`<button class="ypi-back" id="ypi_back" onclick="ypIntroShow(${i-1})">Back</button>`:''}</div></div>`;o.scrollTop=0;o.scrollLeft=0;
+  o.innerHTML=`<div class="ypi-page${P.career?' ypi-career':''}"><div class="ypi-hdr"><i class="ypico" aria-hidden="true"></i><div class="logo">Your <b>Plot</b></div></div><div class="ypi-art${!P.career&&layout<=2?' tall':''}">${art}</div><div class="ypi-txt ${P.career?'career':'p'+layout}"><h1>${P.head}<svg class="ypi-ul" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path d="M4 7 C60 2 140 9 210 4 C250 2 275 6 296 3 L294 8 C260 10 200 7 150 9 C90 11 40 8 6 10 Z" fill="#e8742a"/></svg></h1>${P.t.map(x=>`<p>${x}</p>`).join('')}</div><div class="ypi-ctl"><div class="ypi-dots">${YP_INTRO_PAGES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><button class="ypi-btn" id="ypi_next" onclick="${last?'ypIntroDone()':`ypIntroShow(${i+1})`}">${last?'Got it':'Next'}</button>${i>0?`<button class="ypi-back" id="ypi_back" onclick="ypIntroShow(${i-1})">Back</button>`:''}</div></div>`;o.scrollTop=0;o.scrollLeft=0;
   {const cv=o.querySelector('canvas.main');if(cv&&YP_INTRO_PIC){cv.width=YP_INTRO_PIC.width;cv.height=YP_INTRO_PIC.height;cv.getContext('2d').drawImage(YP_INTRO_PIC,0,0);}}
   if(!o.dataset.ready){
     const show=()=>{o.dataset.ready='1';o.classList.remove('ypi-wait');o.scrollLeft=0;};
@@ -4402,26 +4410,26 @@ W3D.ready = true; if (window.W3D_BOOT) window.W3D_BOOT();
 }
 
 </script>
-<script src="yp-paycalc.js?v=dates411"></script>
-<script src="yp-income-form.js?v=dates411"></script>
-<script src="map-preview.js?v=dates411"></script>
-<script src="player-market.js?v=dates411"></script>
+<script src="yp-paycalc.js?v=dates412"></script>
+<script src="yp-income-form.js?v=dates412"></script>
+<script src="map-preview.js?v=dates412"></script>
+<script src="player-market.js?v=dates412"></script>
 <script src="yp-market-cloud.js?v=dates339"></script>
-<script src="car-yard.js?v=dates411"></script>
+<script src="car-yard.js?v=dates412"></script>
 <script src="yp-units.js?v=dates375"></script>
 <script src="yp-admin.js?v=dates381"></script>
-<script src="overture-layer.js?v=dates411"></script>
-<script src="yp-notify.js?v=dates411"></script>
-<script src="yp-career.js?v=dates411"></script>
-<script src="yp-skills.js?v=dates411"></script>
-<script src="yp-workexp.js?v=dates411"></script>
-<script src="yp-education.js?v=dates411"></script>
-<script src="yp-certs.js?v=dates411"></script>
-<script src="yp-resume.js?v=dates411"></script>
+<script src="overture-layer.js?v=dates412"></script>
+<script src="yp-notify.js?v=dates412"></script>
+<script src="yp-career.js?v=dates412"></script>
+<script src="yp-skills.js?v=dates412"></script>
+<script src="yp-workexp.js?v=dates412"></script>
+<script src="yp-education.js?v=dates412"></script>
+<script src="yp-certs.js?v=dates412"></script>
+<script src="yp-resume.js?v=dates412"></script>
 <script src="yp-refresh.js?v=dates333"></script>
 <script src="yp-connections.js?v=dates341"></script>
-<script src="yp-share-rental.js?v=dates411"></script>
-<script src="yp-co-ownership.js?v=dates411"></script>
+<script src="yp-share-rental.js?v=dates412"></script>
+<script src="yp-co-ownership.js?v=dates412"></script>
 <script src="yp-boarding.js?v=dates372"></script>
 <script src="yp-home-loan-calc.js?v=dates364"></script>
 <script src="yp-week-pill.js?v=dates409"></script>

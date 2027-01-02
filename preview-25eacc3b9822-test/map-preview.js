@@ -867,13 +867,15 @@ function ypLandItems(flt,place){
  return {items:out,pending};
 }
 /* A unit for rent opens the normal rental card and Apply To Rent steps, like a house. The unit gets its stock row the first time it is opened. */
-function ypOpenUnitRent(u){const place=window.__ypListCentre||{};const key=ypSuburbKey(place.stockKey||place.label||'');const store=ypReadStock();let r=store.rentals.find(x=>x&&x.footprintId===u.id);
- if(!r){const geo=ypuBlockGeometry(u.rec,u.block),ring=geo&&ypOuterRings(geo)[0],pt=ring&&ypFootprintPoint(ring);if(!key||!pt)return ypuOpenUnit(u);const weekly=ypPreviewWeeklyRent(u.id,{id:u.id});
-  r={id:ypStockId(key,'u-'+u.id),suburbKey:key,placeLabel:String(place.label||''),placement:'footprint',radiusM:2000,centreLon:+place.lon,centreLat:+place.lat,n:100,lon:+pt.lon.toFixed(6),lat:+pt.lat.toFixed(6),weeklyRent:weekly,bond:weekly*4,kind:'game-starter',status:'available',footprintId:u.id,geometry:JSON.parse(JSON.stringify(geo)),pool:'eligible-v2',unit:1};
-  const loc=ypVerifiedLocality(place);if(loc)r.locality=loc;store.rentals.push(r);ypWriteStock(store);}
+function ypOpenUnitRent(u){const place=window.__ypListCentre||{};const official=(typeof ypOfficialSuburb==='function'&&ypOfficialSuburb(u.id))||'';const key=ypSuburbKey(official)||ypSuburbKey(place.stockKey||place.label||'')||'all';const store=ypReadStock();let r=store.rentals.find(x=>x&&x.footprintId===u.id);
+ if(!r){let geo=ypuBlockGeometry(u.rec,u.block);if(!geo){const dot=window.__ypDotMap&&window.__ypDotMap.get(u.id);geo=(dot&&(dot.geometry||(dot.raw&&dot.raw.feature&&dot.raw.feature.geometry)))||null;}if(!geo){try{const f=(ypSearchFeatures()||[]).find(x=>x&&x.properties&&String(x.properties.gameId)===String(u.block));geo=f&&f.geometry||null;}catch(e){}}const ring=geo&&ypOuterRings(geo)[0],pt=ring&&ypFootprintPoint(ring);if(!pt)return ypuOpenUnit(u);const weekly=ypPreviewWeeklyRent(u.id,{id:u.id});
+  r={id:ypStockId(key,'u-'+u.id),suburbKey:key,placeLabel:official||String(place.label||''),placement:'footprint',radiusM:2000,centreLon:+pt.lon,centreLat:+pt.lat,n:100,lon:+pt.lon.toFixed(6),lat:+pt.lat.toFixed(6),weeklyRent:weekly,bond:weekly*4,kind:'game-starter',status:'available',footprintId:u.id,geometry:JSON.parse(JSON.stringify(geo)),pool:'eligible-v2',unit:1};
+  if(official)r.locality=official;else{const loc=ypVerifiedLocality(place);if(loc)r.locality=loc;}store.rentals.push(r);ypWriteStock(store);}
  ypOpenRentalDetail(r.id);}
 /* Rental pictures: a unit, apartment, townhouse or commercial rental shows its building picture from the same picker the building cards use. Houses and villas keep their house picture. */
 function ypRentPicSrc(id,houseSrc){try{const Y=window.ypUnits;const rec=Y&&Y.data&&Y.data.ready&&typeof ypBuildingRecOf==='function'?ypBuildingRecOf(String(id||'')):null;const ov=typeof ypTypeOverride==='function'?ypTypeOverride(String(id||'')):'';if(ov)return ov==='House'||ov==='Villa'?houseSrc:Y.pic(String(id||'')).src;if(rec&&(rec.t==='U'||rec.t==='T'||rec.t==='C'))return Y.pic(rec).src;if(!rec){const lp=ypBuildingPic(String(id||''));if(lp&&lp.tag==='Land')return lp.src;}}catch(e){}return houseSrc;}
+/* A unit or apartment for sale opens the same buy sheet as a house for sale. */
+function ypOpenUnitSale(u){ypOpenSaleDetail(ypuUnitFeature(u));}
 function ypOpenVillaRent(id,feature){const r=(ypReadStock().rentals||[]).find(x=>x&&(x.id===id||x.footprintId===id));if(r)ypOpenRentalDetail(r.id);else ypOpenSaleDetail(feature);}
 /* Apartment units for sale or rent inside the circle, from the same unit stock the building lists use. */
 function ypAptItems(kind,flt,place){
@@ -887,7 +889,7 @@ function ypAptItems(kind,flt,place){
   const sig=rec.key+'|'+gid;if(seen.has(sig))continue;seen.add(sig);
   const official=ypOfficialSuburb(gid);if(!official){pending=true;ypPublicCode(gid);continue;}if(suburb&&ypSuburbKey(official)!==ypSuburbKey(suburb))continue;
   ypuUnitsOf(rec,gid).forEach(u=>{if(u.code!==want)return;let st=null;try{st=ypuState(u);}catch(e){}if(st&&st.yours)return;const price=kind==='sale'?(st?st.ask:ypHomeSalePrice(u.id)):(st?st.rent:ypHomeWeeklyRent(u.id));const typ=ypUnits.isApartment(rec)?'Apartment':'Unit';if(!want2(typ)||!ypListingsMatch(flt,typ,price,{pid:u.id,raw:{id:u.id}}))return;
-   out.push({id:u.id,kind,type:typ,lon:pt.lon,lat:pt.lat,price,geometry:f.geometry,raw:{id:u.id,feature:ypuUnitFeature(u),official,lon:pt.lon,lat:pt.lat},open:()=>kind==='rent'?ypOpenUnitRent(u):ypuOpenUnit(u)});});}
+   out.push({id:u.id,kind,type:typ,lon:pt.lon,lat:pt.lat,price,geometry:f.geometry,raw:{id:u.id,feature:ypuUnitFeature(u),official,lon:pt.lon,lat:pt.lat},open:()=>kind==='rent'?ypOpenUnitRent(u):ypOpenUnitSale(u)});});}
  return {items:out,pending};
 }
 let ypRunTimer=0,ypRunTries=0;
