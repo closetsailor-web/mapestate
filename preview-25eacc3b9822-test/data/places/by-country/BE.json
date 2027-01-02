@@ -1,0 +1,1 @@
+{"v":1,"country":{"id":"BE","parent_id":null,"level":"country","name":"Belgium"},"source":"GeoNames admin1CodesASCII.txt, CC BY 4.0. States only.","places":[{"id":"be-adm1-BRU","parent_id":"BE","level":"state","name":"Brussels Capital"},{"id":"be-adm1-VLG","parent_id":"BE","level":"state","name":"Flanders"},{"id":"be-adm1-WAL","parent_id":"BE","level":"state","name":"Wallonia"}]}

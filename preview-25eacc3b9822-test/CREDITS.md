@@ -22,3 +22,7 @@ Game saves, rental applications, and valuations are separate records. This previ
 ## Suburb codes
 
 Property codes (for example BGR-1514) use the official suburb of each building from "Locality boundaries - Queensland", © State of Queensland (Department of Natural Resources and Mines, Manufacturing and Regional and Rural Development), licensed under Creative Commons Attribution 4.0. https://www.data.qld.gov.au/dataset/locality-boundaries-queensland. Fetched 12 Nov 2026 from the official ArcGIS service (PlanningCadastre/LandParcelPropertyFramework layer 19). The boundaries were used to assign each building a locality; the boundary shapes are not shipped. Codes, prefixes and numbering rules are in `data/codes/localities.json`.
+
+## Place data
+
+Place data: Australian Bureau of Statistics, GeoNames. Australian places come from the ABS Australian Statistical Geography Standard Edition 3 (2021), CC BY 4.0. Other countries and states come from GeoNames, CC BY 4.0.

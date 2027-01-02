@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Shared Resume | Your Plot</title>
+<title>Password Protected Resume · Your Plot</title>
+<meta name="description" content="Enter the password to view this resume.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Your Plot">
+<meta property="og:title" content="Password Protected Resume · Your Plot">
+<meta property="og:description" content="Enter the password to view this resume.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Password Protected Resume · Your Plot">
+<meta name="twitter:description" content="Enter the password to view this resume.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eef2f7;color:#3d4a63;font-family:Inter,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))}
@@ -28,11 +36,23 @@ body{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(32px 
 .ypr-public-resume>.ypr-actions{grid-column:2;justify-content:flex-end;margin:0}
 .ypr-public-resume .ypr-preview{grid-column:1/-1;margin:18px 0 0}
 }
+
+body #ypr-public .ypr-public-card:not(.ypr-public-resume){max-width:460px;margin:24px auto 0;padding:24px 20px;background:#fff;border-radius:24px;color:#3d4a63}
+body #ypr-public .ypr-public-card:not(.ypr-public-resume)>.ypr-public-title{margin-bottom:10px;color:#1e40af}
+body #ypr-public .ypr-public-card:not(.ypr-public-resume)>.ypr-box{margin:0;padding:0;border:0;background:#fff;box-shadow:none;color:#3d4a63}
+body #ypr-public .ypr-public-card:not(.ypr-public-resume) p{line-height:1.5}
+body #ypr-public .ypr-public-card:not(.ypr-public-resume) #ypr-open-share{background:#1e40af;color:#fff;width:100%}
+body #ypr-public .ypr-public-card:not(.ypr-public-resume) #ypr-open-password{color:#3d4a63;border-color:#c9d3e3}
+body #ypr-public .ypr-public-card:not(.ypr-public-resume) #ypr-open-password:focus{outline:2px solid #1e40af;outline-offset:1px}
+@media(min-width:701px){
+body #ypr-public .ypr-public-card:not(.ypr-public-resume){margin-top:64px;padding:32px}
+}
 </style>
 </head>
 <body>
 <header>Your <b>Plot</b></header>
-<main id="ypr-public"></main>
-<script src="yp-resume.js?v=dates415" defer></script>
+<main id="ypr-public"><section class="ypr-public-card"><h1 class="ypr-public-title">Password Protected Resume</h1><div class="ypr-box"><p>Enter the password to view this resume.</p></div></section></main>
+<script src="yp-resume.js?v=dates416" defer></script>
+<script src="resume-view-lock.js?v=1" defer></script>
 </body>
 </html>
